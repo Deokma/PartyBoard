@@ -1,0 +1,17 @@
+.tk-board{position:relative;isolation:isolate;width:100%;min-width:0;min-height:220px;height:100%;overflow:hidden;border-radius:12px;background-color:#314a39;background-image:radial-gradient(ellipse at 42% 34%,#71805b48,transparent 58%),radial-gradient(ellipse at 100% 100%,#1d352cf0,#314b3b0a 70%),repeating-linear-gradient(45deg,#dce1b505 0px,#dce1b505 1px,transparent 1px,transparent 5px);box-shadow:inset 0 0 32px #1a2a27aa;border:1px solid #455b43;touch-action:none}
+.tk-board__surface{position:absolute;inset:0;overflow:hidden}
+.tk-board__surface canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
+.tk-board__surface canvas:active{cursor:grabbing}
+.tk-board__surface canvas:focus-visible{outline:2px solid #f9dca0;outline-offset:-3px}
+.tk-board__controls{position:absolute;z-index:2;right:10px;bottom:10px;display:flex;gap:3px;padding:4px;background:#243a2ee8;border:1px solid #819466;border-radius:9px;box-shadow:0 3px 8px #162c22bb;touch-action:manipulation}
+.tk-board__controls button{appearance:none;width:36px;height:34px;display:grid;place-items:center;min-height:0;padding:0;border-radius:5px;border:1px solid #9aab7a75;color:#f8eed0;background:#536748;line-height:1;font-family:inherit;font-weight:bold;font-size:23px;cursor:pointer}
+.tk-board__controls button:hover,.tk-board__controls button:focus-visible{background:#70845b;outline:2px solid #f9dca0}
+.tk-board__fallback{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d6;text-align:center;padding:1rem}
+.tk-tile-preview{position:relative;isolation:isolate;display:block;width:100%;aspect-ratio:1;overflow:visible;background:#283d2f;border:1px solid #ae9966;border-radius:7px;box-shadow:0 5px 13px #2c302a80,inset 0 0 12px #0f2718;touch-action:manipulation}
+.tk-tile-preview canvas{display:block;width:100%;height:100%;border-radius:5px;transition:transform .19s cubic-bezier(.15,.62,.35,1)}
+.tk-tile-preview__empty{position:absolute;inset:0;display:grid;place-items:center;color:#c2b992;font-size:2rem;font-family:serif}
+.tk-feature{position:absolute;z-index:2;width:clamp(22px,22%,38px);height:auto;aspect-ratio:1;display:grid;place-items:center;min-width:0;min-height:0;padding:0;transform:translate(-50%,-50%);border:2px solid #fff4d0;border-radius:50%;background:#4b432d;color:#fff4d0;font-weight:bold;font-size:1em;line-height:1;box-shadow:0 1px 5px #1a201d;cursor:pointer}
+.tk-feature--city{background:#9d6243}.tk-feature--field{background:#557b4c}.tk-feature--road{background:#a18a58}.tk-feature--monastery{background:#766b81}
+.tk-feature.is-selected,.tk-feature:focus-visible{outline:3px solid #f9d578;outline-offset:2px;box-shadow:0 0 8px #f9d578}
+@media (max-width:600px){.tk-board{min-height:175px;border-radius:8px}.tk-board__controls{right:7px;bottom:7px}.tk-board__controls button{width:35px;height:35px}.tk-feature{min-width:26px}}
+@media(prefers-reduced-motion:reduce){.tk-tile-preview canvas{transition:none}}

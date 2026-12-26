@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.wrangler/
+.vite/
+.env
+.env.*
+!.env.example
+.dev.vars
+*.local
+playwright-report/
+test-results/
+*.log

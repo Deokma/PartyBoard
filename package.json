@@ -1,0 +1,20 @@
+{
+  "name": "partyboard",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.25.0",
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"pnpm --filter @partyboard/server dev\" \"pnpm --filter @partyboard/web dev\"",
+    "build": "pnpm --filter @partyboard/server build && pnpm --filter @partyboard/web build",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "typecheck": "pnpm --filter @partyboard/server typecheck && pnpm --filter @partyboard/web typecheck"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "concurrently": "^9.2.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "@types/node": "^22.15.0"
+  }
+}
