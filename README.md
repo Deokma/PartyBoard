@@ -42,13 +42,17 @@ screenshots are not proof of deployed gameplay.
 
 ## Screenshots
 
-Actual local multiplayer test, with two phone controllers.
+Actual local multiplayer test of the refreshed desktop and phone interface, with two phone controllers.
+
+![PartyBoard landing screen](docs/screenshots/host-home.jpg)
 
 ![Host lobby with two test players](docs/screenshots/host-lobby.jpg)
 
-![The host's game board after the opening turn](docs/screenshots/host-board.jpg)
+![The host's game board after four turns](docs/screenshots/host-board.jpg)
 
-![Phone controller](docs/screenshots/phone-board.jpg)
+![Phone controller during the active turn](docs/screenshots/phone-active-turn.jpg)
+
+![Phone meeple placement](docs/screenshots/phone-meeple.jpg)
 
 ## Architecture
 

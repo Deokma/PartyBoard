@@ -1,17 +1,42 @@
-.tk-board{position:relative;isolation:isolate;width:100%;min-width:0;min-height:220px;height:100%;overflow:hidden;border-radius:12px;background-color:#314a39;background-image:radial-gradient(ellipse at 42% 34%,#71805b48,transparent 58%),radial-gradient(ellipse at 100% 100%,#1d352cf0,#314b3b0a 70%),repeating-linear-gradient(45deg,#dce1b505 0px,#dce1b505 1px,transparent 1px,transparent 5px);box-shadow:inset 0 0 32px #1a2a27aa;border:1px solid #455b43;touch-action:none}
-.tk-board__surface{position:absolute;inset:0;overflow:hidden}
+.tk-board{
+  position:relative;isolation:isolate;width:100%;min-width:0;min-height:220px;height:100%;overflow:hidden;
+  border-radius:13px;border:1px solid #827250;
+  background-color:#293e30;
+  background-image:
+    radial-gradient(ellipse at 42% 34%,#9fb2762c 0%,transparent 54%),
+    radial-gradient(ellipse at 88% 100%,#10251eea 0%,transparent 70%),
+    repeating-linear-gradient(90deg,#d9e3b407 0px,#d9e3b407 1px,transparent 1px,transparent 3px),
+    repeating-linear-gradient(0deg,#172e261a 0px,#172e261a 1px,transparent 1px,transparent 3px);
+  box-shadow:inset 0 0 36px #161f19b8,inset 0 0 0 3px #241d1348,0 6px 12px #160f103d;touch-action:none
+}
+.tk-board::before{
+  content:"";position:absolute;inset:8px;z-index:0;pointer-events:none;opacity:.5;border-radius:8px;
+  background:linear-gradient(#c0ab7778,#c0ab7778) left top/20px 1px no-repeat,linear-gradient(#c0ab7778,#c0ab7778) left top/1px 20px no-repeat,
+             linear-gradient(#c0ab7778,#c0ab7778) right top/20px 1px no-repeat,linear-gradient(#c0ab7778,#c0ab7778) right top/1px 20px no-repeat,
+             linear-gradient(#c0ab7778,#c0ab7778) left bottom/20px 1px no-repeat,linear-gradient(#c0ab7778,#c0ab7778) left bottom/1px 20px no-repeat,
+             linear-gradient(#c0ab7778,#c0ab7778) right bottom/20px 1px no-repeat,linear-gradient(#c0ab7778,#c0ab7778) right bottom/1px 20px no-repeat;
+}
+.tk-board__surface{position:absolute;inset:0;overflow:hidden;z-index:1}
 .tk-board__surface canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none}
 .tk-board__surface canvas:active{cursor:grabbing}
 .tk-board__surface canvas:focus-visible{outline:2px solid #f9dca0;outline-offset:-3px}
-.tk-board__controls{position:absolute;z-index:2;right:10px;bottom:10px;display:flex;gap:3px;padding:4px;background:#243a2ee8;border:1px solid #819466;border-radius:9px;box-shadow:0 3px 8px #162c22bb;touch-action:manipulation}
-.tk-board__controls button{appearance:none;width:36px;height:34px;display:grid;place-items:center;min-height:0;padding:0;border-radius:5px;border:1px solid #9aab7a75;color:#f8eed0;background:#536748;line-height:1;font-family:inherit;font-weight:bold;font-size:23px;cursor:pointer}
-.tk-board__controls button:hover,.tk-board__controls button:focus-visible{background:#70845b;outline:2px solid #f9dca0}
-.tk-board__fallback{position:absolute;inset:0;display:grid;place-items:center;color:#fff4d6;text-align:center;padding:1rem}
-.tk-tile-preview{position:relative;isolation:isolate;display:block;width:100%;aspect-ratio:1;overflow:visible;background:#283d2f;border:1px solid #ae9966;border-radius:7px;box-shadow:0 5px 13px #2c302a80,inset 0 0 12px #0f2718;touch-action:manipulation}
-.tk-tile-preview canvas{display:block;width:100%;height:100%;border-radius:5px;transition:transform .19s cubic-bezier(.15,.62,.35,1)}
+.tk-board__compass{position:absolute;z-index:2;top:15px;left:15px;width:62px;aspect-ratio:1;pointer-events:none;color:#d4be8668;filter:drop-shadow(0 1px 1px #162018)}
+.tk-board__compass svg{display:block;width:100%;height:100%}
+.tk-board__controls{position:absolute;z-index:3;right:13px;bottom:13px;display:flex;gap:4px;padding:5px;background:#1a2a21ed;border:1px solid #a68e60;border-radius:8px;box-shadow:0 4px 11px #101a16bb,inset 0 1px 1px #d4bf8149;touch-action:manipulation}
+.tk-board__controls button{appearance:none;box-sizing:border-box;width:40px;height:37px;display:grid;place-items:center;min-height:0;padding:0;border-radius:4px;border:1px solid #b4a17286;color:#f8e6bb;background:linear-gradient(180deg,#52644b,#334637);line-height:1;font-family:inherit;font-weight:bold;font-size:23px;cursor:pointer;box-shadow:inset 0 1px #e6d09a42,0 2px 2px #121e18}
+.tk-board__controls button:hover,.tk-board__controls button:focus-visible{background:#667858;outline:2px solid #f9dca0}
+.tk-board__controls button:active{transform:translateY(1px);box-shadow:none}
+.tk-board__fallback{position:absolute;inset:0;z-index:2;display:grid;place-items:center;color:#fff4d6;text-align:center;padding:1rem}
+.tk-tile-preview{position:relative;isolation:isolate;display:block;width:100%;aspect-ratio:1;overflow:visible;background:#283d2f;border:1px solid #bea36e;border-radius:7px;box-shadow:0 6px 13px #2c302a80,0 1px 0 1px #7f6647,inset 0 0 12px #0f2718;touch-action:manipulation}
+.tk-tile-preview canvas{display:block;width:100%;height:100%;border-radius:5px;transition:transform .19s cubic-bezier(.15,.62,.35,1);box-shadow:inset 0 0 7px #30281f76}
 .tk-tile-preview__empty{position:absolute;inset:0;display:grid;place-items:center;color:#c2b992;font-size:2rem;font-family:serif}
 .tk-feature{position:absolute;z-index:2;width:clamp(22px,22%,38px);height:auto;aspect-ratio:1;display:grid;place-items:center;min-width:0;min-height:0;padding:0;transform:translate(-50%,-50%);border:2px solid #fff4d0;border-radius:50%;background:#4b432d;color:#fff4d0;font-weight:bold;font-size:1em;line-height:1;box-shadow:0 1px 5px #1a201d;cursor:pointer}
 .tk-feature--city{background:#9d6243}.tk-feature--field{background:#557b4c}.tk-feature--road{background:#a18a58}.tk-feature--monastery{background:#766b81}
 .tk-feature.is-selected,.tk-feature:focus-visible{outline:3px solid #f9d578;outline-offset:2px;box-shadow:0 0 8px #f9d578}
-@media (max-width:600px){.tk-board{min-height:175px;border-radius:8px}.tk-board__controls{right:7px;bottom:7px}.tk-board__controls button{width:35px;height:35px}.tk-feature{min-width:26px}}
+@media (max-width:740px){
+  .tk-board{min-height:175px;border-radius:8px;box-shadow:inset 0 0 16px #161f198e}
+  .tk-board__compass{display:none}.tk-board::before{display:none}
+  .tk-board__controls{right:7px;bottom:7px;gap:3px;padding:4px}
+  .tk-board__controls button{width:35px;height:35px}.tk-feature{min-width:26px}
+}
 @media(prefers-reduced-motion:reduce){.tk-tile-preview canvas{transition:none}}

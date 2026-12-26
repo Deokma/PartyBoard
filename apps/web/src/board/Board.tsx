@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { TILE_DEFS, featureComponents, type PublicGame, type PlacedTile } from '../../../../packages/games/tile-kingdom/src/index';
-import { featureAnchor, rotatePoint, tileCanvas, TILE_SIZE } from './art';
+import { featureAnchor, rotatePoint, tileCanvas, TILE_SIZE, TILE_TEXTURE_SIZE } from './art';
 import './board.css';
 
 type Position = {x:number;y:number};
@@ -32,17 +32,19 @@ const colorFor=(p:string,colors?:Record<string,string>)=>{
 };
 function marker(color:string,selected=false):Graphics {
   const g=new Graphics();
-  g.circle(1.5,2.8,12).fill({color:'#30291f',alpha:.32});
-  g.circle(0,0,11.8).fill({color:'#30291e',alpha:.86}).stroke({width:1.6,color:'#f5e6bf'});
-  g.circle(0,0,9.3).fill({color,alpha:1});
-  // Tiny standing herald: the playing piece has independent head, arms and legs.
-  g.circle(0,-4.7,2.3).fill('#fff5d8');
-  g.roundRect(-3,-1.7,6,6,1.1).fill('#fff5d8');
-  g.roundRect(-5,-1.5,3.8,2.8,1).fill('#fff5d8');
-  g.roundRect(1.2,-1.5,3.8,2.8,1).fill('#fff5d8');
-  g.roundRect(-3.2,3.1,2.5,3.9,.7).fill('#fff5d8');
-  g.roundRect(.7,3.1,2.5,3.9,.7).fill('#fff5d8');
-  if(selected)g.circle(0,0,14).stroke({width:2.6,color:'#f8d77f'});
+  // Carved wooden tabletop piece: a warm brass footing, coloured lacquer,
+  // crisp silhouette and subtle light rather than a flat avatar badge.
+  g.ellipse(2.8,5,13.2,9.3).fill({color:'#293022',alpha:.32});
+  g.ellipse(0,6.6,11.3,5.6).fill('#443e2b').stroke({color:'#e4c486',width:1.15});
+  g.ellipse(0,5.7,9.4,4.1).fill('#a78b53').stroke({color:'#655239',width:.75});
+  const body=[-3.1,-13.1,3.1,-13.1,5.3,-9.6,4.1,-6.7,8.5,-4.8,10.6,-1.7,8.4,.8,4.9,-1.3,4.7,3.2,6.6,7.8,1.3,7.8,0,4.2,-1.3,7.8,-6.6,7.8,-4.7,3.2,-4.9,-1.3,-8.4,.8,-10.6,-1.7,-8.5,-4.8,-4.1,-6.7,-5.3,-9.6];
+  g.poly(body.map((v,i)=>v+(i%2?1.7:1.4))).fill({color:'#383321',alpha:.9});
+  g.poly(body).fill(color).stroke({color:'#352d22',width:1.45});
+  g.moveTo(-2.2,-11.8).lineTo(-4,-9.5).lineTo(-2.8,-6.7).lineTo(-8,-3.9).lineTo(-9,-2.1).stroke({color:'#fff4d0',width:.95,alpha:.72});
+  g.moveTo(-3.2,-.25).lineTo(-3.4,3.05).lineTo(-4.6,6.4).stroke({color:'#fff5da',width:.8,alpha:.52});
+  g.moveTo(2.8,-5.1).lineTo(2.3,.3).lineTo(3.2,4.8).stroke({color:'#2d261d',width:.75,alpha:.4});
+  g.circle(-1.5,-10.2,1.15).fill({color:'#fff1d2',alpha:.45});
+  if(selected)g.ellipse(0,0,14.4,15.2).stroke({width:2.6,color:'#f8d77f'});
   return g;
 }
 type Entering = {sprite:Sprite,age:number,base:number};
@@ -53,6 +55,7 @@ class BoardScene {
   effects=new Container();
   highlights:{graphic:Graphics;age:number}[]=[];
   previousCompleted=new Set<string>();
+  previousMeeples=new Set<string>();
   camera={x:0,y:0,scale:1};
   target={x:0,y:0,scale:1};
   width=0;
@@ -150,9 +153,9 @@ class BoardScene {
     const game=props.game;
     this.entering=[];
     this.clearLayer(this.terrain);this.clearLayer(this.overlay);
-    if(!game){this.prevKeys.clear();this.previousCompleted.clear();this.clearLayer(this.effects);this.highlights=[];this.manual=false;this.initialized=false;this.invalidate();return;}
+    if(!game){this.prevKeys.clear();this.previousCompleted.clear();this.previousMeeples.clear();this.clearLayer(this.effects);this.highlights=[];this.manual=false;this.initialized=false;this.invalidate();return;}
     const newKeys=new Set(game.board.map(key));
-    if(newKeys.size<this.prevKeys.size){this.manual=false;this.previousCompleted.clear();this.clearLayer(this.effects);this.highlights=[];}
+    if(newKeys.size<this.prevKeys.size){this.manual=false;this.previousCompleted.clear();this.previousMeeples.clear();this.clearLayer(this.effects);this.highlights=[];}
     const boardChanged=newKeys.size!==this.prevKeys.size||[...newKeys].some(k=>!this.prevKeys.has(k));
     if(boardChanged||!this.initialized){
       const completed=featureComponents(game.board).filter(c=>c.kind!=='field'&&c.complete);
@@ -162,17 +165,27 @@ class BoardScene {
         for(const node of component.nodes){
           const tile=node.tile,f=node.feature;
           const [x,y]=rotatePoint(featureAnchor(f),tile.rotation);
-          glow.circle(tile.x*size+x,tile.y*size+y,15).fill({color:'#ffd96e',alpha:.34}).stroke({width:2.1,color:'#fff5bd',alpha:.95});
-          glow.roundRect(tile.x*size+4,tile.y*size+4,size-8,size-8,5).stroke({width:2,color:'#ffdb73',alpha:.9});
+                    const gx=tile.x*size+x,gy=tile.y*size+y;
+          glow.circle(gx,gy,17).fill({color:'#ffdc73',alpha:.22}).stroke({width:1.7,color:'#fff5bd',alpha:.97});
+          glow.circle(gx,gy,12.5).stroke({width:.6,color:'#f8e8ad',alpha:.96});
+          glow.rect(tile.x*size+2,tile.y*size+2,size-4,size-4).stroke({width:2.1,color:'#e6b958',alpha:.78});
+          for(let i=0;i<8;i++){
+            const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
+            glow.moveTo(gx+u*19,gy+v*19).lineTo(gx+u*23,gy+v*23).stroke({width:1.15,color:'#fff4c2',alpha:.94});
+          }
         }
         glow.alpha=.2;this.effects.addChild(glow);this.highlights.push({graphic:glow,age:0});
       }
       this.previousCompleted=new Set(completed.map(c=>c.key));
     }
-    const shadows=new Graphics();
-    for(const tile of game.board)shadows.roundRect(tile.x*size+2,tile.y*size+4,size,size,3);
-    shadows.fill({color:'#172d23',alpha:.56});
-    this.terrain.addChild(shadows);
+    const shadows=new Graphics(),edge=new Graphics();
+    for(const tile of game.board){
+      const x=tile.x*size,y=tile.y*size;
+      shadows.roundRect(x+5,y+7,size,size,2);
+      edge.roundRect(x+.6,y+2.6,size-1,size+1.5,1.6);
+    }
+    shadows.fill({color:'#172117',alpha:.52});edge.fill('#746441').stroke({color:'#352f20',width:.81});
+    this.terrain.addChild(shadows,edge);
     for(const tile of game.board){
       const sprite=this.sprite(tile);this.terrain.addChild(sprite);
       if(this.initialized&&!this.prevKeys.has(key(tile))){
@@ -211,7 +224,9 @@ class BoardScene {
       const border=new Graphics().rect(x*size+1,y*size+1,size-2,size-2).stroke({color:'#f8dc92',width:2,alpha:.73});
       this.overlay.addChild(border);
     }
+    const currentMeeples=new Set<string>();
     for(const m of game.meeples){
+      const mk=[m.x,m.y,m.player,m.featureId].join(':');currentMeeples.add(mk);
       const tile=game.board.find(t=>t.x===m.x&&t.y===m.y);
       const f=tile&&TILE_DEFS[tile.tileId]?.features.find(f=>f.id===m.featureId);
       if(!tile||!f)continue;
@@ -219,7 +234,13 @@ class BoardScene {
       const piece=marker(colorFor(m.player,props.colors));
       piece.position.set(tile.x*size+x,tile.y*size+y);
       this.overlay.addChild(piece);
+      if(this.initialized&&!this.previousMeeples.has(mk)){
+        const px=tile.x*size+x,py=tile.y*size+y;
+        const toast=new Graphics().circle(px,py,15.4).stroke({color:'#f8d78e',alpha:.8,width:1.8}).circle(px,py,18.1).stroke({color:'#fff6d5',alpha:.45,width:.65});
+        this.effects.addChild(toast);this.highlights.push({graphic:toast,age:540});
+      }
     }
+    this.previousMeeples=currentMeeples;
     if(game.phase==='meeple'&&game.lastPlaced&&props.onFeatureSelect){
       const tile=game.board.find(t=>t.x===game.lastPlaced!.x&&t.y===game.lastPlaced!.y);
       if(tile)for(const f of TILE_DEFS[tile.tileId]?.features??[]){
@@ -243,7 +264,10 @@ class BoardScene {
     const minX=Math.min(...all.map(t=>t.x))*size,minY=Math.min(...all.map(t=>t.y))*size;
     const maxX=(Math.max(...all.map(t=>t.x))+1)*size,maxY=(Math.max(...all.map(t=>t.y))+1)*size;
     const pad=Math.min(34,Math.min(this.width,this.height)*.08);
-    const factor=clamp(Math.min((this.width-pad*2)/(maxX-minX),(this.height-pad*2)/(maxY-minY)),.08,1.45);
+    // The shared display can fill the room with the opening tiles. Keep the
+    // familiar, modest controller framing on smaller/interactive screens.
+    const hostWide=this.width>=750&&!this.props.onSelect&&!this.props.onFeatureSelect&&this.props.hints===false;
+    const factor=clamp(Math.min((this.width-pad*2)/(maxX-minX),(this.height-pad*2)/(maxY-minY)),.08,hostWide?2.45:1.45);
     this.target={scale:factor,x:this.width/2-(minX+maxX)*factor/2,y:this.height/2-(minY+maxY)*factor/2};
     if(immediate){this.camera={...this.target};this.applyCamera();}this.invalidate();
   }
@@ -344,7 +368,8 @@ export function Board(props:BoardProps){
   },[]);
   useEffect(()=>scene.current?.sync(latest.current),[props.game,props.rotation,props.selected?.x,props.selected?.y,props.selectedFeature,props.colors,props.hints,!!props.onFeatureSelect,!!props.onSelect]);
   return <section className={`tk-board ${props.className??''}`}>
-    <div className="tk-board__surface" ref={host}/>
+    <div className="tk-board__surface" data-testid="game-board" ref={host}/>
+    <div className="tk-board__compass" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeDasharray="1 3"/><path d="M32 6L36 26L56 32L36 36L32 58L28 36L8 32L28 28Z" fill="none" stroke="currentColor" strokeWidth="1.2"/><path d="M32 10V32L28 28Z M54 32H32L36 28Z M32 55V32L36 36Z M10 32H32L28 36Z" fill="currentColor"/><circle cx="32" cy="32" r="3" fill="currentColor"/></svg></div>
     {failed&&<div className="tk-board__fallback" role="status">WebGL unavailable / WebGL недоступен</div>}
     <div className="tk-board__controls" aria-label="Board camera">
       <button type="button" onClick={()=>scene.current?.zoom(.8)} aria-label="Zoom out / Уменьшить">−</button>
@@ -367,15 +392,15 @@ export function TilePreview({tileId,rotation=0,className,features,selectedFeatur
   const c=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
     const ctx=c.current?.getContext('2d');if(!ctx)return;
-    ctx.clearRect(0,0,192,192);
-    if(tileId)ctx.drawImage(tileCanvas(tileId),0,0);
+    ctx.clearRect(0,0,TILE_TEXTURE_SIZE,TILE_TEXTURE_SIZE);
+    if(tileId)ctx.drawImage(tileCanvas(tileId),0,0,TILE_TEXTURE_SIZE,TILE_TEXTURE_SIZE);
   },[tileId]);
   return <div className={`tk-tile-preview ${className??''}`} aria-label={tileId?'Current tile / Текущая плитка':'No tile / Нет плитки'}>
-    <canvas ref={c} width={192} height={192} style={{transform:`rotate(${rotation*90}deg)`}}/>
+    <canvas ref={c} width={TILE_TEXTURE_SIZE} height={TILE_TEXTURE_SIZE} style={{transform:`rotate(${rotation*90}deg)`}}/>
     {!tileId&&<span className="tk-tile-preview__empty">?</span>}
     {tileId&&features&&onFeatureSelect&&TILE_DEFS[tileId]?.features.filter(f=>features.includes(f.id)).map(f=>{
       const [left,top]=rotatePoint(featureAnchor(f),rotation);
-      return <button key={f.id} type="button" aria-label={`${labels[f.kind]} ${f.id}`} aria-pressed={selectedFeature===f.id} title={labels[f.kind]} className={`tk-feature tk-feature--${f.kind}${selectedFeature===f.id?' is-selected':''}`} style={{left:`${left}%`,top:`${top}%`}} onClick={()=>onFeatureSelect(f.id)}>{icons[f.kind]}</button>;
+      return <button key={f.id} type="button" aria-label={labels[f.kind]} aria-pressed={selectedFeature===f.id} title={labels[f.kind]} className={`tk-feature tk-feature--${f.kind}${selectedFeature===f.id?' is-selected':''}`} style={{left:`${left}%`,top:`${top}%`}} onClick={()=>onFeatureSelect(f.id)}>{icons[f.kind]}</button>;
     })}
   </div>;
 }
