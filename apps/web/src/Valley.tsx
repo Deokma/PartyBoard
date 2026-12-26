@@ -1,5 +1,6 @@
 import {useEffect, useRef} from 'react';
 import * as T from 'three';
+import {createKnight} from './ValleyKnight';
 
 const {sin,cos,PI,exp}=Math;
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
@@ -140,8 +141,9 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   const a=i*PI/10;
   box(stone,8+1.12*cos(a),5.24+1.12*sin(a),3.72,.3,.3,.19,0,a);
  }
- box(red,8,6.85,3.76,.74,1.16,.11);
- box(gold,8,6.8,3.84,.32,.32,.06,0,PI/4);
+ // Banner and its emblem are separated from the arch stones and each other in depth.
+ box(red,8,6.85,3.94,.74,1.16,.10);
+ box(gold,8,6.8,4.016,.32,.32,.04,0,PI/4);
  for(const x of [5.99,10.01])tower(x,3.55,7.81,.68);
  for(let i=0;i<145;i++){
   const a=rand()*PI*2,r=4.8+rand()*2.2,x=8+sin(a)*r,z=cos(a)*r;
@@ -177,7 +179,8 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   chimneys.push(new T.Vector3(x+(.76*cos(yaw)-.5*sin(yaw))*s,y+3.14*s,z+(-.5*cos(yaw)-.76*sin(yaw))*s));
  }
  const village=[[3,7,1,.46],[3.9,8.9,.68,-.4],[1.3,9.3,.83,.5],[12.68,7.48,1.12,-.4],[10.32,10,.89,-.64],[14.5,11,1,.16],[7.9,11.5,.87,-.22],[8.95,14.4,1.18,-.78],[-.65,13.9,.87,.34],[-3,11.1,1,.17]];
- for(const [x,z,s,a] of village)house(x,z,s,a);
+ // The small cottage at (3.9,8.9) overlaps the road. Keep its clearing and PRNG sequence.
+ for(const [x,z,s,a] of village){if(x===3.9&&z===8.9){rand();continue}house(x,z,s,a)}
  for(let i=0;i<1300;i++){
   const x=rand()*64-28,z=rand()*41-19,y=hill(x,z);
   if((z>=3&&Math.abs(x-road(z))<2.86+.042*(z-3))||
@@ -219,7 +222,9 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   const bird=new T.Mesh(geometry,new T.MeshBasicMaterial({color:'#39464c',side:T.DoubleSide}));
   scene.add(bird);return bird;
  });
- function animate(t:number){
+ const animateKnight=createKnight(scene,hill,road);
+ function animate(t:number,reduced=false){
+  animateKnight(t,reduced);
   elapsed.value=t;
   clouds.position.x=sin(t*.024)*9;
   for(const flag of flags){
@@ -263,7 +268,7 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   const t=motion.matches?0:time,s=motion.matches?0:scroll;
   camera.position.set(sin(t*.13)*1.48+6*s,13.65+sin(t*.17)*.32-4*s,41-7*s);
   camera.lookAt(0,7.3-4*s,0);sky.position.copy(camera.position);
-  animate(t);renderer.render(scene,camera);dirty=false;
+  animate(t,motion.matches);renderer.render(scene,camera);dirty=false;
  }
  draw(0);onReady();
  return ()=>{
