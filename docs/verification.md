@@ -12,3 +12,10 @@
 - Local E2E: 1280×720 host, two 390×844 mobile contexts, rotation, four placements, one meeple committed, skip, map expand/collapse, reconnect. 23.6 seconds (test).
 - Screenshots are from the actual local integrated multiplayer test.
 - The initial online release was verified with browser room creation, player join, readiness and room close. Backend and hosting settings are unchanged during this refresh.
+
+## Isometric tabletop refresh
+
+- Local Playwright/Edge E2E: passed in 34.0 seconds (37.5 seconds including runner overhead).
+- Real Three.js host renderer at 1280×720: 1021×568 px canvas, 9 tiles after 8 played turns, 1,374 miniature instances. All four original terrain texture images loaded and decoded. Camera orbit by 45°, zoom, pointer-drag pan and fit reset verified.
+- Two independent 390×844 mobile controller contexts, with 362×256 px active-turn map. Placement arrow/rotation, actual tile and figure placement, skip and next turn, hidden/expanded waiting map and active-page reconnect passed. A 320×680 viewport also had no horizontal overflow and primary controls remained reachable.
+- No uncaught browser JavaScript errors observed. Updated README screenshots are from this actual local match. This does not claim public deployment or frame-rate performance on other devices.

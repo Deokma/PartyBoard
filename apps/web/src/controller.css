@@ -72,3 +72,30 @@
 .mobile-match .tk-tile-preview canvas{transition:none}
 @media(min-height:900px){.mobile-match .mobile-board{height:clamp(220px,32dvh,340px)}}
 @media(prefers-reduced-motion:reduce){.mobile-match *, .mobile-match *::before,.mobile-match *::after{animation-duration:0s!important;transition-duration:0s!important}}
+
+/* Fast one-handed placement: the map supplies context, and numbered spaces
+   provide a large-touch fallback without requiring a precise canvas tap. */
+.mobile-match .controller-progress{gap:4px;margin:0}
+.mobile-match .controller-step{padding:4px 3px}
+.mobile-match .controller-step span{width:18px;height:18px}
+.mobile-match .controller-map-bar{min-height:44px}
+.mobile-match .mobile-board{height:clamp(195px,31dvh,275px);min-height:195px}
+.mobile-match .controller-map.expanded .mobile-board{height:min(55dvh,450px)}
+.mobile-match .turn-panel{gap:6px;padding:8px 10px}
+.mobile-match .controller-instruction .eyebrow{display:none}
+.mobile-match .tile-controls{min-height:68px;gap:14px}
+.mobile-match .tile-controls>div{max-width:72px}
+.mobile-match .rotate-button{width:88px;height:60px}
+.mobile-match .placement-list{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:4px;padding:3px;box-sizing:border-box;min-width:0;background:#e8d4a9;border-radius:10px}
+.mobile-match .placement-list button{min-width:0;max-width:none;min-height:44px;flex:none;margin:0;border-radius:7px}
+.mobile-match .placement-list>div.spot-row{display:flex;align-items:center;gap:4px;padding:0 2px;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scroll-snap-type:x proximity;touch-action:pan-x}
+.mobile-match .spot-row button{min-width:46px;font-size:.96rem;scroll-snap-align:center}
+.mobile-match .spot-row button:only-child{width:100%}
+.mobile-match .placement-list .spot-arrow{font-size:1.75rem;background:#3b5a41;color:#fff4d1;line-height:1;border:1px solid #536a45}
+.mobile-match .placement-list .spot-arrow:disabled{opacity:.48}
+.mobile-match .controller-actions .big{min-height:54px}
+.mobile-match .controller-feature-tile{max-width:152px}
+.mobile-match .feature-list button{min-width:94px;min-height:48px}
+@media(min-height:900px){.mobile-match .mobile-board{height:clamp(230px,36dvh,360px)}}
+@media(max-height:740px){.mobile-match .mobile-board{height:clamp(140px,25dvh,190px);min-height:140px}.mobile-match .controller-stats{padding-block:5px}}
+@media(max-width:350px){.mobile-match .controller-identity .player-token{width:29px;height:29px}.mobile-match .controller-identity .player-token svg{width:21px;height:21px}.mobile-match .controller-stats small{font-size:.53rem}.mobile-match .rotate-button{width:72px}.mobile-match .feature-list button{min-width:80px}}

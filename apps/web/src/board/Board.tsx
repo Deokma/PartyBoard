@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { Application, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { TILE_DEFS, featureComponents, type PublicGame, type PlacedTile } from '../../../../packages/games/tile-kingdom/src/index';
 import { featureAnchor, rotatePoint, tileCanvas, TILE_SIZE, TILE_TEXTURE_SIZE } from './art';
@@ -15,6 +15,7 @@ export interface BoardProps {
   colors?: Record<string,string>;
   hints?: boolean;
   className?: string;
+  view?: "2d" | "3d";
 }
 const size=TILE_SIZE;
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
@@ -348,7 +349,7 @@ class BoardScene {
   }
 }
 
-export function Board(props:BoardProps){
+function FlatBoard(props:BoardProps){
   const host=useRef<HTMLDivElement>(null),scene=useRef<BoardScene|null>(null),latest=useRef(props);
   latest.current=props;
   const [failed,setFailed]=useState(false);
@@ -377,6 +378,14 @@ export function Board(props:BoardProps){
       <button type="button" onClick={()=>scene.current?.zoom(1.25)} aria-label="Zoom in / Увеличить">+</button>
     </div>
   </section>;
+}
+const DesktopBoard=lazy(()=>import('./ThreeBoard'));
+export function Board(props:BoardProps){
+  const [fallback,setFallback]=useState(false);
+  if(props.view!=='3d'||fallback)return <FlatBoard {...props}/>;
+  return <Suspense fallback={<section className="tk-board tk-board--3d"><div className="tk-board__render-loading"><span>◇</span><small>Tile Kingdom</small></div></section>}>
+    <DesktopBoard {...props} onFallback={()=>setFallback(true)}/>
+  </Suspense>;
 }
 export interface TilePreviewProps {
   tileId:string|null;

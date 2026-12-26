@@ -42,13 +42,13 @@ screenshots are not proof of deployed gameplay.
 
 ## Screenshots
 
-Actual local multiplayer test of the refreshed desktop and phone interface, with two phone controllers.
+Actual local multiplayer test of the isometric desktop tabletop and two streamlined phone controllers.
 
 ![PartyBoard landing screen](docs/screenshots/host-home.jpg)
 
 ![Host lobby with two test players](docs/screenshots/host-lobby.jpg)
 
-![The host's game board after four turns](docs/screenshots/host-board.jpg)
+![Isometric host board with textured terrain and miniature scenery after eight turns](docs/screenshots/host-board.jpg)
 
 ![Phone controller during the active turn](docs/screenshots/phone-active-turn.jpg)
 
@@ -58,7 +58,7 @@ Actual local multiplayer test of the refreshed desktop and phone interface, with
 
 | Directory | Purpose |
 | --- | --- |
-| `apps/web` | Vite/React menus and phone controllers, PixiJS game board |
+| `apps/web` | Vite/React menus, Three.js isometric host board and PixiJS mobile board |
 | `apps/server` | Cloudflare Worker and authoritative room Durable Object |
 | `packages/protocol` | Shared TypeScript message definitions and runtime validation |
 | `packages/core` | Reusable game/room logic |
@@ -69,7 +69,11 @@ Actual local multiplayer test of the refreshed desktop and phone interface, with
 A room's code maps to a dedicated Durable Object. Secure room sessions identify
 the host and players separately. The backend accepts only legal, current-turn
 actions, persists game state, and publishes versioned public snapshots over
-WebSockets. PixiJS and React only render state and submit requested actions.
+WebSockets. Three.js, PixiJS and React only render state and submit requested actions.
+
+The desktop tabletop uses an orthographic Three.js camera and instanced miniature geometry. Drag to pan, Shift-drag or use the right mouse button to orbit, use the mouse wheel or zoom controls, and choose Fit Board to reset the view. If the 3D renderer cannot initialize, the desktop falls back to the flat board. Mobile controllers retain the compact interactive 2D board.
+
+The original grass, road, roof and stone WebP textures are included in the repository. To regenerate them locally with Pillow and NumPy installed, run `python apps/web/scripts/generate-terrain.py`; no network or asset download is required.
 
 ## Hosting
 

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useRef} from 'react';
 import {Board,TilePreview} from './board';
 import {Crest,PlayerToken,hex} from './screens';
 import type {RoomState,Session,RoomAction} from './network';
@@ -6,8 +6,8 @@ import {copy,type Copy} from './i18n';
 import {TILE_DEFS} from '../../../packages/games/tile-kingdom/src/index';
 import './controller.css';
 const controllerCopy={
- ru:{stepsLabel:'Этапы хода',place:'Плитка',claim:'Фигурка',finish:'Конец',step:'ШАГ',showMap:'Открыть карту',larger:'Увеличить',smaller:'Свернуть',left:'Влево',right:'Вправо',rotateLeft:'Повернуть влево',rotateRight:'Повернуть вправо',positionSelected:'Место выбрано',tapMap:'Коснитесь свободной клетки на карте',position:'Место',ready:'Всё готово!',road:'Дорога',city:'Город',field:'Поле',monastery:'Монастырь'},
- en:{stepsLabel:'Turn progress',place:'Tile',claim:'Meeple',finish:'Done',step:'STEP',showMap:'Open map',larger:'Expand',smaller:'Collapse',left:'Left',right:'Right',rotateLeft:'Rotate left',rotateRight:'Rotate right',positionSelected:'Position selected',tapMap:'Tap a free space on the map',position:'Space',ready:'All set!',road:'Road',city:'City',field:'Field',monastery:'Monastery'}
+ ru:{stepsLabel:'Этапы хода',place:'Плитка',claim:'Фигурка',finish:'Конец',step:'ШАГ',showMap:'Открыть карту',larger:'Увеличить',smaller:'Свернуть',left:'Влево',right:'Вправо',rotateLeft:'Повернуть влево',rotateRight:'Повернуть вправо',positionSelected:'Место выбрано',tapMap:'Коснитесь клетки или выберите место стрелками',tapMapOnly:'Коснитесь свободной клетки на карте',position:'Место',prevSpot:'Предыдущее место',nextSpot:'Следующее место',pickSpot:'Выберите место',ready:'Всё готово!',road:'Дорога',city:'Город',field:'Поле',monastery:'Монастырь'},
+ en:{stepsLabel:'Turn progress',place:'Tile',claim:'Meeple',finish:'Done',step:'STEP',showMap:'Open map',larger:'Expand',smaller:'Collapse',left:'Left',right:'Right',rotateLeft:'Rotate left',rotateRight:'Rotate right',positionSelected:'Position selected',tapMap:'Tap a space or choose using the arrows',tapMapOnly:'Tap a free space on the map',position:'Space',prevSpot:'Previous space',nextSpot:'Next space',pickSpot:'Choose a space',ready:'All set!',road:'Road',city:'City',field:'Field',monastery:'Monastery'}
 };
 const icons={road:'↝',city:'▥',field:'❧',monastery:'✝'} as const;
 
@@ -27,10 +27,14 @@ export function Match({t,state,session,available,send,exit}:{t:Copy;state:RoomSt
  const showMap=turn&&game.phase==='tile'||mapExpanded;
  const colors=Object.fromEntries(state.players.map(p=>[p.id,hex(p.color)]));
  const legal=game.legalPlacements.filter(p=>p.rotation===rotation);
- const canPlace=selected&&legal.some(p=>p.x===selected.x&&p.y===selected.y);
+ const selectedSpotRef=useRef<HTMLButtonElement>(null);
+ const selectedIndex=legal.findIndex(p=>p.x===selected?.x&&p.y===selected?.y);
+ const canPlace=selectedIndex>=0;
+ useEffect(()=>{const el=selectedSpotRef.current,parent=el?.parentElement;if(!el||!parent)return;const chip=el.getBoundingClientRect(),row=parent.getBoundingClientRect();if(chip.left<row.left)parent.scrollLeft+=chip.left-row.left;else if(chip.right>row.right)parent.scrollLeft+=chip.right-row.right},[selectedIndex,rotation]);
+ const chooseSpot=(delta:number)=>{if(!legal.length)return;const next=selectedIndex<0?(delta>0?0:legal.length-1):(selectedIndex+delta+legal.length)%legal.length;setSelected({x:legal[next].x,y:legal[next].y})};
  useEffect(()=>{setRotation(0);setSelected(null);setFeature(null);setMapExpanded(false)},[game.currentPlayer,game.currentTile,game.phase]);
  useEffect(()=>{if(feature&&!game.meepleOptions.includes(feature))setFeature(null)},[game.meepleOptions,feature]);
- const rotate=(r:number)=>{setRotation((rotation+r+4)%4);setSelected(null)};
+ const rotate=(r:number)=>{const next=(rotation+r+4)%4;setRotation(next);if(selected&&!game.legalPlacements.some(p=>p.rotation===next&&p.x===selected.x&&p.y===selected.y))setSelected(null)};
  const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
  const leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
  const finished=state.status==='FINISHED'||game.phase==='finished';
@@ -38,33 +42,37 @@ export function Match({t,state,session,available,send,exit}:{t:Copy;state:RoomSt
  const winner=ranked.filter(p=>p.score===ranked[0]?.score).map(p=>state.players.find(q=>q.id===p.id)?.nickname||'').join(' · ');
  return <main className={'match '+(host?'host-match':'mobile-match')}>
  <div className="match-heading"><div><span className="eyebrow">Tile Kingdom · {state.code}</span><h1 data-testid="game-status">{finished?t.finished:state.paused?t.paused:turn?t.yourTurn:t.turn+': '+(current?.nickname||'—')}</h1><span className="current-player" data-testid="current-player">{current?.nickname||'—'}</span></div><div className="match-meta"><div className="tile-stack"><span>{game.remaining}</span><small>{t.deck}</small></div><Countdown deadline={state.deadline} paused={state.paused} t={t}/>{host&&<><button className="secondary" onClick={()=>send({type:state.paused?'RESUME':'PAUSE'})}>{state.paused?t.resume:t.pause}</button><button className="text-button" data-testid="room-reset" onClick={reset}>{t.reset}</button></>}{!host&&<button className="text-button" onClick={leave} aria-label={t.leave}>×</button>}</div></div>
- {host?<div className="host-game-grid"><div className="board-frame"><Board game={game} colors={colors} hints={false}/>{state.paused&&<div className="pause-overlay">{t.paused}</div>}</div><aside className="scoreboard parchment"><h2>{t.players}</h2>{game.players.map(p=>{const pp=state.players.find(q=>q.id===p.id);return <div className={'score-player '+(p.id===game.currentPlayer?'active':'')} key={p.id}>{pp&&<PlayerToken p={pp}/>}<div><strong>{pp?.nickname||p.id}</strong><small>{p.meeples} {t.meeples.toLowerCase()}</small></div><b key={p.score} data-score={p.score}>{p.score}</b></div>})}<div className="tile-draw"><span className="eyebrow">{t.tile}</span><TilePreview tileId={game.currentTile}/></div><p>{t.rules}</p></aside></div>:<>
+ {host?<div className="host-game-grid"><div className="board-frame"><Board game={game} colors={colors} hints={false} view="3d"/>{state.paused&&<div className="pause-overlay">{t.paused}</div>}</div><aside className="scoreboard parchment"><h2>{t.players}</h2>{game.players.map(p=>{const pp=state.players.find(q=>q.id===p.id);return <div className={'score-player '+(p.id===game.currentPlayer?'active':'')} key={p.id}>{pp&&<PlayerToken p={pp}/>}<div><strong>{pp?.nickname||p.id}</strong><small>{p.meeples} {t.meeples.toLowerCase()}</small></div><b key={p.score} data-score={p.score}>{p.score}</b></div>})}<div className="tile-draw"><span className="eyebrow">{t.tile}</span><TilePreview tileId={game.currentTile}/></div><p>{t.rules}</p></aside></div>:<>
  <div className="controller-stats parchment">
   <div className="controller-identity">{self&&<PlayerToken p={self}/>}<div><small>{t.you}</small><strong>{self?.nickname||'—'}</strong></div></div>
   {pg&&<><div className="controller-stat"><small>{t.score}</small><strong data-testid="personal-score">{pg.score}</strong></div><div className="controller-stat"><small>{t.meeples}</small><strong>{pg.meeples}<span>/7</span></strong></div></>}
  </div>
- {!finished&&<div className="controller-progress" aria-label={ui.stepsLabel}>
+ {turn&&!finished&&<div className="controller-progress" aria-label={ui.stepsLabel}>
    {[ui.place,ui.claim,ui.finish].map((label,i)=><div key={label} className={(i===step&&turn?'active ':i<step&&turn?'done ':'')+'controller-step'}><span>{i<step&&turn?'✓':i+1}</span><b>{label}</b></div>)}
  </div>}
  {!finished&&<section className={'controller-map '+(mapExpanded?'expanded':'')}>
-  <div className="controller-map-bar"><span>{t.board}</span><button type="button" className="controller-map-toggle" onClick={()=>setMapExpanded(v=>!v)} aria-expanded={mapExpanded}>{mapExpanded?ui.smaller:showMap?ui.larger:ui.showMap}<span aria-hidden="true">{mapExpanded?'−':'+'}</span></button></div>
+  <div className="controller-map-bar"><span>{turn&&game.phase==='tile'?ui.pickSpot:t.board}</span><button type="button" className="controller-map-toggle" onClick={()=>setMapExpanded(v=>!v)} aria-expanded={mapExpanded}>{mapExpanded?ui.smaller:showMap?ui.larger:ui.showMap}<span aria-hidden="true">{mapExpanded?'−':'+'}</span></button></div>
   {showMap&&<div className="board-frame mobile-board"><Board game={game} rotation={game.phase==='meeple'?lastTile?.rotation||0:rotation} selected={selected} onSelect={turn&&game.phase==='tile'&&available&&!state.paused?(x,y)=>setSelected({x,y}):undefined} onFeatureSelect={turn&&game.phase==='meeple'&&available&&!state.paused?setFeature:undefined} selectedFeature={feature} colors={colors} hints={turn&&game.phase==='tile'&&state.settings.assistance}/>{state.paused&&<div className="pause-overlay">{t.paused}</div>}</div>}
  </section>}
  {turn&&!finished&&<section className="turn-panel parchment">
  {game.phase==='tile'&&<>
-  <div className="controller-instruction"><span className="eyebrow">{ui.step} 1 / 3</span><h2>{t.selectCell}</h2></div>
+  <div className="controller-instruction"><span className="eyebrow">{ui.place}</span><h2>{t.chooseOrientation}</h2></div>
   <div className="tile-controls"><button data-testid="rotate-ccw" className="rotate-button" disabled={!interactive} onClick={()=>rotate(-1)} aria-label={ui.rotateLeft}>↶<small>{ui.left}</small></button><TilePreview tileId={game.currentTile} rotation={rotation}/><button data-testid="rotate-cw" className="rotate-button" disabled={!interactive} onClick={()=>rotate(1)} aria-label={ui.rotateRight}>↷<small>{ui.right}</small></button></div>
-  <p className="controller-tip" role="status">{selected?ui.positionSelected:legal.length?ui.tapMap:t.noMoves}</p>
-  {state.settings.assistance&&legal.length>0&&<details className="placement-list"><summary>{t.placementHint} <span>{legal.length}</span></summary><div>{legal.map((p,i)=><button type="button" className={selected?.x===p.x&&selected.y===p.y?'selected':''} data-testid={'placement-'+p.x+'-'+p.y} key={p.x+','+p.y} disabled={!interactive} onClick={()=>setSelected({x:p.x,y:p.y})} aria-pressed={selected?.x===p.x&&selected.y===p.y}>{ui.position} {i+1}</button>)}</div></details>}
+  <p className="controller-tip" role="status">{canPlace?ui.positionSelected:legal.length?(state.settings.assistance?ui.tapMap:ui.tapMapOnly):t.noMoves}</p>
+  {state.settings.assistance&&legal.length>0&&<div className="placement-list" role="group" aria-label={t.placementHint}>
+   <button type="button" className="spot-arrow" disabled={!interactive||legal.length===1&&canPlace} onClick={()=>chooseSpot(-1)} aria-label={ui.prevSpot}>‹</button>
+   <div className="spot-row">{legal.map((p,i)=><button type="button" className={selectedIndex===i?'selected':''} data-testid={'placement-'+p.x+'-'+p.y} key={p.x+','+p.y} disabled={!interactive} onClick={()=>setSelected({x:p.x,y:p.y})} ref={selectedIndex===i?selectedSpotRef:undefined} aria-pressed={selectedIndex===i} aria-label={ui.position+' '+(i+1)+' / '+legal.length}>{i+1}</button>)}</div>
+   <button type="button" className="spot-arrow" disabled={!interactive||legal.length===1&&canPlace} onClick={()=>chooseSpot(1)} aria-label={ui.nextSpot}>›</button>
+  </div>}
   <div className="controller-actions"><button data-testid="confirm-tile" className="primary big" disabled={!interactive||!canPlace} onClick={()=>selected&&send({type:'PLACE_TILE',...selected,rotation})}>{t.confirmTile} <span aria-hidden="true">→</span></button></div>
  </>}
  {game.phase==='meeple'&&<>
-  <div className="controller-instruction"><span className="eyebrow">{ui.step} 2 / 3</span><h2>{t.selectFeature}</h2></div>
+  <div className="controller-instruction"><span className="eyebrow">{ui.claim}</span><h2>{t.selectFeature}</h2></div>
   <TilePreview className="controller-feature-tile" tileId={lastTile?.tileId||game.currentTile} rotation={lastTile?.rotation||0} features={game.meepleOptions} selectedFeature={feature} onFeatureSelect={interactive?setFeature:undefined}/>
   <div className="feature-list">{features.map((f,i)=> <button key={f.id} className={feature===f.id?'selected':''} onClick={()=>setFeature(f.id)} disabled={!interactive} aria-pressed={feature===f.id}><span className={'controller-feature-icon '+f.kind} aria-hidden="true">{icons[f.kind]}</span>{ui[f.kind]}{features.filter(other=>other.kind===f.kind).length>1?' '+(features.slice(0,i).filter(other=>other.kind===f.kind).length+1):''}</button>)}</div>
   <div className="controller-actions"><button className="primary big" data-testid="confirm-meeple" disabled={!interactive||!feature} onClick={()=>feature&&send({type:'PLACE_MEEPLE',featureId:feature})}>{t.confirmMeeple}</button><button className="secondary big" data-testid="skip-meeple" disabled={!interactive} onClick={()=>send({type:'SKIP_MEEPLE'})}>{t.skipMeeple}</button></div>
  </>}
- {game.phase==='end'&&<><div className="controller-finish-mark" aria-hidden="true">✓</div><div className="controller-instruction"><span className="eyebrow">{ui.step} 3 / 3</span><h2>{ui.ready}</h2></div><div className="controller-actions"><button className="primary big" data-testid="end-turn" disabled={!interactive} onClick={()=>send({type:'END_TURN'})}>{t.endTurn} <span aria-hidden="true">→</span></button></div></>}
+ {game.phase==='end'&&<><div className="controller-finish-mark" aria-hidden="true">✓</div><div className="controller-instruction"><span className="eyebrow">{ui.finish}</span><h2>{ui.ready}</h2></div><div className="controller-actions"><button className="primary big" data-testid="end-turn" disabled={!interactive} onClick={()=>send({type:'END_TURN'})}>{t.endTurn} <span aria-hidden="true">→</span></button></div></>}
  </section>}
  {!turn&&!finished&&<section className="waiting-turn parchment"><span className="controller-wait-icon" aria-hidden="true">{state.paused?'Ⅱ':'◷'}</span><h2>{state.paused?t.paused:t.otherTurn}</h2><p>{current?.nickname}</p>{current&&<PlayerToken p={current}/>}</section>}
  </>}
