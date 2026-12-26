@@ -110,6 +110,7 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
   await page.goto('/');
   await expect(page.getByTestId('create-room')).toBeInViewport();
   await noHorizontalOverflow(page);
+  await expect(page.locator('.scenery.live canvas')).toBeVisible({timeout:20_000});
   await screenshot(page,'host-home',testInfo);
   await page.getByTestId('create-room').click();
   await page.getByTestId('host-create-submit').click();
@@ -124,6 +125,12 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
       const controller=await browser.newContext({...devices['iPhone 13'],viewport:{width:390,height:844},baseURL:'http://localhost:5173'});
       mobile.push(controller);
       const phone=await controller.newPage();
+      phone.on('request',request=>{
+        const path=new URL(request.url()).pathname;
+        if(request.resourceType()==='script'&&/\/(Valley|ThreeBoard|ThreeScene|three)([.-].*)?\.[jt]sx?$/i.test(path)){
+          errors.push(nickname+' loaded desktop renderer '+path);
+        }
+      });
       phone.on('pageerror',error=>errors.push(nickname+': '+error.message));
       await phone.goto('/');
       await phone.getByTestId('join-room').click();

@@ -90,8 +90,8 @@ function farmTexture(ctx:CanvasRenderingContext2D,x:number,z:number,random:()=>n
 }
 /** The desktop 3D ground is composited from generated material maps and the
  * same exact feature definitions; its edge ports remain shared with 2D. */
-export function surfaceFor(tileId:string,maps:MaterialImages):HTMLCanvasElement{
-  const s=512,c=document.createElement('canvas');c.width=s;c.height=s;
+export function surfaceFor(tileId:string,maps:MaterialImages,s=512):HTMLCanvasElement{
+  const c=document.createElement('canvas');c.width=s;c.height=s;
   const ctx=c.getContext('2d')!;ctx.scale(s/100,s/100);
   const def=TILE_DEFS[tileId],random=rng(hash(tileId+'ground'));
   ctx.fillStyle='#83945a';ctx.fillRect(0,0,100,100);
@@ -138,7 +138,7 @@ export function surfaceFor(tileId:string,maps:MaterialImages):HTMLCanvasElement{
   return c;
 }
 export type PieceKind='masonry'|'roof'|'turret'|'spire'|'wood'|'trunk'|'foliage'|'dark'|'brass'|'banner'|'stone';
-export interface Piece {kind:PieceKind;x:number;z:number;y:number;sx:number;sy:number;sz:number;yaw:number;color:string}
+export interface Piece {chimney?:boolean;kind:PieceKind;x:number;z:number;y:number;sx:number;sy:number;sz:number;yaw:number;color:string}
 const top=.065;
 const world=(n:number)=>n/100-.5;
 function item(kind:PieceKind,x:number,z:number,base:number,sx:number,sy:number,sz:number,color:string,yaw=0):Piece{
@@ -146,14 +146,14 @@ function item(kind:PieceKind,x:number,z:number,base:number,sx:number,sy:number,s
 }
 function house(out:Piece[],x:number,z:number,w:number,d:number,h:number,random:()=>number,chapel=false){
   const stone=chapel?'#e1d8be':['#decdb1','#c5b498','#d6c6ab','#c9bea6'][Math.floor(random()*4)];
-  const roof=chapel?'#6a7475':['#b26949','#ac6349','#b9915d','#85695d','#955241'][Math.floor(random()*5)];
+  const roof=chapel?'#6a7475':['#ed7137','#da5631','#ffae62','#cb5630','#ae4227'][Math.floor(random()*5)];
   out.push(item('masonry',x,z,top,w,h,d,stone));
   out.push(item('roof',x,z,top+h*.96,w*1.2,chapel?.072:.045,d*1.13,roof));
   if(w>.075){
     out.push(item('dark',x,z+d*50+.18,top+.018,w*.15,h*.47,.005,'#5d4b39'));
     out.push(item('dark',x-w*50-.1,z,top+h*.53,.004,h*.20,d*.13,'#5f5545'));
   }
-  if(!chapel&&random()<.38)out.push(item('masonry',x+w*20,z-d*26,top+h+.014,.013,.043,.018,'#a69b83'));
+  if(!chapel&&random()<.38)out.push({...item('masonry',x+w*20,z-d*26,top+h+.014,.013,.043,.018,'#a69b83'),chimney:true});
 }
 function wall(out:Piece[],a:XY,b:XY,h=.105){
   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
@@ -169,19 +169,19 @@ function wall(out:Piece[],a:XY,b:XY,h=.105){
 function tower(out:Piece[],x:number,z:number,h=.16,r=.035,pointed=false){
   out.push(item('turret',x,z,top,r*2,h,r*2,'#d1c6ac'));
   out.push(item('turret',x,z,top+h-.009,r*2.35,.025,r*2.35,'#bdae91'));
-  if(pointed)out.push(item('spire',x,z,top+h+.01,r*2.5,.105,r*2.5,'#786d64'));
+  if(pointed)out.push(item('spire',x,z,top+h+.01,r*2.5,.105,r*2.5,'#b6472f'));
   else for(let j=0;j<6;j++){
     const a=j*Math.PI/3,px=x+Math.cos(a)*r*100*.88,pz=z+Math.sin(a)*r*100*.88;
     out.push(item('stone',px,pz,top+h+.016,.02,.026,.016,'#e1d5bc',-a));
   }
 }
 function tree(out:Piece[],x:number,z:number,r:number,random:()=>number){
-  const tall=r*(.8+random()*.45),color=['#496c3c','#4f7a43','#607e42','#73894a','#3d673d'][Math.floor(random()*5)];
+  const tall=r*(.8+random()*.45),color=['#327457','#3a8646','#64a03c','#88ad38','#246345'][Math.floor(random()*5)];
   out.push(item('trunk',x,z,top,r*.17,tall*.52,r*.17,'#66543e'));
   out.push(item('foliage',x,z,top+tall*.34,r*.94,tall*.95,r*.85,color));
   const lobe=()=>[(random()-.5)*r*35,(random()-.5)*r*35] as XY;
   for(let k=0;k<2;k++){
-    const [a,b]=lobe();out.push(item('foliage',x+a,z+b,top+tall*.36,r*.58,tall*.69,r*.58,k===0?'#60864b':'#78934e'));
+    const [a,b]=lobe();out.push(item('foliage',x+a,z+b,top+tall*.36,r*.58,tall*.69,r*.58,k===0?'#519939':'#8cb839'));
   }
 }
 const modelCache=new Map<string,Piece[]>();

@@ -3,7 +3,11 @@ import {createRoot} from 'react-dom/client';
 import {createRoom,joinRoom,websocketUrl,saveSession,getSession,clearSession,type RoomState,type Session,type RoomAction,type Language,type Connection} from './network';
 import {copy} from './i18n';
 import {Crest,Landscape,JoinPanel,Lobby} from './screens';
+import queen from './art/queen.svg';
 const Match=lazy(()=>import('./match').then(m=>({default:m.Match})));
+import {Landing,Icon} from './Landing';
+import '@fontsource/lora/700.css';
+import '@fontsource-variable/nunito-sans';
 import './style.css';
 
 const nav=(path:string)=>{location.hash=path};
@@ -81,6 +85,7 @@ function App(){
  const doJoin=async(code:string,nickname:string,color:string)=>{setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const exit=()=>{if(session){clearSession(session);setNewSession(null)}nav('/')};
  const go=(dest:string)=>{setFatal('');nav(dest)};
+ useEffect(()=>{window.scrollTo({top:0,behavior:"instant"})},[mode]);
  const isRoom=Boolean(role&&session);
  const lastGame=useRef<{board:number;score:number}|null>(null);
  useEffect(()=>{
@@ -89,16 +94,16 @@ function App(){
   if(previous&&(current.board>previous.board||current.score>previous.score)&&sound>0)playChime(sound,current.score>previous.score);
  },[room.state?.revision,sound]);
  return <div className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
-  <header className="topbar"><button className="brand" onClick={()=>!isRoom&&go('/')} aria-label="PartyBoard"><Crest/><span>Party<span>Board</span></span></button>
+  <header className="topbar"><button className="brand" onClick={()=>!isRoom&&go('/')} aria-label="PartyBoard"><img className="brand-mark" src={queen} alt="" aria-hidden="true"/><span>Party<span>Board</span></span></button>
    <div className="top-controls">{isRoom&&<span className={'connection '+room.connection} data-testid="connection-status"><i/>{t[room.connection==='online'?'connected':room.connection]}</span>}
    {isRoom&&role==='host'&&<button className="icon-btn full" title={t.fullscreen} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.()}}>⛶</button>}
-   <details className="audio"><summary title={t.sound}>{sound?'♫':'♩'}</summary><label>{t.volume}<input aria-label={t.volume} type="range" min="0" max="100" value={sound} onChange={e=>setSound(+e.target.value)}/></label></details>
+   <details className="audio"><summary title={t.sound}><Icon name={sound?'sound':'muted'}/></summary><label>{t.volume}<input aria-label={t.volume} type="range" min="0" max="100" value={sound} onChange={e=>setSound(+e.target.value)}/></label></details>
    <button className="language" onClick={()=>setLang(lang==='ru'?'en':'ru')}>{lang==='ru'?'RU / EN':'EN / RU'}</button>
    </div>
   </header>
   {fatal&&<div role="alert" className="error-banner">{fatal}<button onClick={()=>setFatal('')}>×</button></div>}
   {isRoom&&room.error&&<div role="alert" className="error-banner">{room.error}<button onClick={()=>room.setError('')}>×</button></div>}
-  {!isRoom&&mode==='home'&&<main className="landing"><div className="hero"><Landscape/><div className="hero-ornament" aria-hidden="true"><i/><i/><i/><i/></div><div className="hero-content"><span className="eyebrow"><i/> {t.subtitle}</span><h1 className="hero-title">Party<span>Board</span></h1><h2 className="hero-tagline">{t.tagline}</h2><p>{t.intro}</p><div className="hero-actions"><button className="primary big" data-testid="create-room" onClick={()=>go('/host')}>{t.host}<small>{t.hostNote}</small></button><button className="secondary big" data-testid="join-room" onClick={()=>go('/join')}>{t.join}<small>{t.joinNote}</small></button></div></div><div className="kingdom-plaque"><div className="plaque-crest"><Crest/></div><div><span className="eyebrow">{t.feature}</span><strong>Tile Kingdom</strong></div><span className="plaque-diamond" aria-hidden="true">◆</span></div></div><div className="featured"><div className="mini-icon"><Crest/></div><div><span className="eyebrow">{t.feature}</span><h2>{t.tileName}</h2><p>{t.tileDescription}</p></div><span className="metadata">{t.playerCount} · {t.length}</span></div></main>}
+  {!isRoom&&mode==='home'&&<Landing t={t} go={go}/>}
   {!isRoom&&mode==='host'&&<main className="center-screen host-choice"><button className="text-button" onClick={()=>go('/')}>← {t.back}</button><h1>{t.choose}</h1><div className="game-card"><Landscape/><div className="game-card-caption"><span className="eyebrow">{t.feature}</span><h2>{t.tileName}</h2><p>{t.tileDescription}</p><span className="metadata">{t.playerCount} · {t.length}</span></div></div><button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}>{working?t.joining:t.create}</button></main>}
   {!isRoom&&(mode==='join'||role==='player')&&<JoinPanel t={t} initialCode={code} working={working} onJoin={doJoin} back={()=>go('/')}/>}
   {!isRoom&&role==='host'&&<main className="center-screen"><h2>{t.joinMissing}</h2><button className="primary" onClick={()=>go('/host')}>{t.create}</button></main>}

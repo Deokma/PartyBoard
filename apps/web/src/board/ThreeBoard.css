@@ -1,0 +1,60 @@
+.tk-board.tk-board--3d {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='100' viewBox='0 0 170 100'%3E%3Cg fill='none' stroke='%23e4ffff' stroke-opacity='.115' stroke-width='1.5'%3E%3Cpath d='M5 23q5 3 10 0t10 0t10 0M16 28q5 3 10 0M90 73q5 3 10 0t10 0t10 0M101 78q5 3 10 0'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 45% 36%,#7ebbbb,#528d95 66%,#376c7a);
+  border:0;
+  box-shadow:inset 0 3px 14px #143f5729;
+}
+.tk-board--3d::before { display:none }
+.tk-board--3d .tk-board__controls--3d {
+  right:12px;bottom:12px;gap:2px;padding:4px;border:0;border-radius:16px;
+  background:#fff8e9;box-shadow:0 3px 0 #d9c6a9,0 6px 16px #163a4e40;
+}
+.tk-board--3d .tk-board__controls--3d button {
+  background:none;color:#234859;box-shadow:none;border:0;border-radius:12px;
+}
+.tk-board--3d .tk-board__controls--3d button:hover,
+.tk-board--3d .tk-board__controls--3d button:focus-visible {
+  outline:0;background:#d8e9e5;color:#165751;
+}
+.tk-board--3d .tk-board__controls--3d .tk-effects[aria-pressed=true] {color:#b84b29}
+.tk-board--3d .tk-board__compass {color:#f9fff994;filter:none}
+.tk-board--3d .tk-board__render-loading {color:#fff7e2}
+.tk-world-label { position:absolute;top:0;left:0;pointer-events:none; }
+.tk-award {z-index:1;filter:drop-shadow(0 3px 4px #4e291d44)}
+.tk-pennant {
+  position:absolute;bottom:0;left:0;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  min-width:48px;padding:6px 10px 12px;
+  border-top:3px solid #ffdc8d;
+  background:linear-gradient(to right,#af422f,#d35c37 50%,#af422f);
+  clip-path:polygon(0 0,100% 0,100% 85%,50% 100%,0 85%);
+  color:#fff6ce;font:700 24px/1.2 Georgia,serif;
+  animation:tk-flag 1650ms both;
+}
+.tk-pennant b {display:flex;align-items:center;gap:4px}
+.tk-pennant b::before {
+  content:"";width:11px;height:11px;border-radius:50%;border:2px solid #fff4d8;background:var(--owner);
+}
+@keyframes tk-flag {
+  0% {transform:translate(-50%,20%) scale(.65);opacity:0}
+  18%,70% {opacity:1}
+  22% {transform:translate(-50%,-20%) scale(1.05)}
+  100% {transform:translate(-50%,-70%);opacity:0}
+}
+.tk-smoke::before,.tk-smoke::after,.tk-smoke i {
+  content:"";display:block;position:absolute;left:-4px;top:-4px;width:8px;height:8px;
+  border-radius:50%;background:#fffae7;
+  animation:tk-drift 3.8s linear infinite;animation-delay:var(--phase);
+}
+.tk-smoke::after {animation-delay:calc(var(--phase) - 1.27s)}
+.tk-smoke i {animation-delay:calc(var(--phase) - 2.53s)}
+@keyframes tk-drift {
+  0% {transform:scale(.3);opacity:0}
+  22% {transform:translate(1px,-10px);opacity:.62}
+  100% {transform:translate(22px,-42px) scale(2);opacity:0}
+}
+@media (prefers-reduced-motion: reduce){
+  .tk-board--3d .tk-board__controls--3d .tk-effects {display:none}
+  .tk-world-label {display:none}
+}

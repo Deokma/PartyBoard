@@ -1,11 +1,11 @@
 import {useEffect,useState,type FormEvent,type CSSProperties} from 'react';
 import QRCode from 'qrcode';
-import kingdom from './art/kingdom.svg';
+import kingdom from './art/valley.webp';
 import type {RoomState,Session,Settings,RoomAction,Player} from './network';
 import type {Copy} from './i18n';
 import {palette,hex} from '../../../packages/ui/src/index';
 export {hex} from '../../../packages/ui/src/index';
-export function Crest(){return <svg viewBox="0 0 52 52" fill="none" aria-hidden="true"><path d="M7 6h38v25c0 11-19 18-19 18S7 42 7 31V6Z" fill="#ad753c" stroke="#f0d7a2" strokeWidth="2"/><path d="M14 30V18h5v5h5v-8h5v8h5v-5h5v12H14Z" fill="#f3e5b7" /><path d="M20 30v5m12-5v5m-6-5v9" stroke="#603822" strokeWidth="3" /></svg>}
+export function Crest(){return <svg viewBox="0 0 48 52" aria-hidden="true"><path fill="#144c46" d="M2 4Q24-3 46 4v25Q45 41 24 51 3 41 2 29Z"/><path fill="#227366" d="M24 2Q35 1 44 5v24q-2 11-20 19Z"/><path fill="#fff3cd" d="M9 14h5v5h6v-9h8v9h6v-5h5v19H28v-5a4 4 0 0 0-8 0v5H9Z"/><path fill="#ffb452" d="m24 34 4 4-4 5-4-5Z"/></svg>}
 export function Landscape(){return <img className="landscape" src={kingdom} alt="" aria-hidden="true" draggable={false}/> }
 export function Meeple(){return <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 9a6 6 0 1 1 12 0l-2 5 8 4 2 6-5 2-4-4v9h-5l-1-8-1 8h-5v-9l-4 4-5-2 2-6 10-4Z" fill="currentColor" stroke="rgba(0,0,0,.29)" strokeWidth="1.2" strokeLinejoin="round"/></svg>}
 export function PlayerToken({p}:{p:Player}){return <span className="player-token" style={{'--player-color':hex(p.color)} as CSSProperties}><Meeple/></span>}
