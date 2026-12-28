@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
-import { Landscape } from './screens';
+import landscape from './art/valley.webp';
 import {copy,type Copy} from './i18n';
 import {HomeGuides} from './GameRules';
 import {games,gamePath,themeFor,type Game} from './catalog';
@@ -23,10 +23,20 @@ export function Icon({name}:{name:keyof typeof paths}){
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" aria-hidden="true"><path d={paths[name]}/></svg>;
 }
 
+// Show the complete picture over the local drawing. Progressive WebP decodes
+// otherwise expose half a landscape on a slow first visit.
+function Painting({src,background=false}:{src:string;background?:boolean}){
+  const [loaded,setLoaded]=useState('');
+  return <img src={src} alt="" draggable={false} decoding="async"
+    className={background?'painting landscape':'painting'} data-ready={loaded===src}
+    onLoad={()=>setLoaded(src)} onError={()=>setLoaded('')}/>;
+}
+
 function Scenery(){
   const [live,setLive]=useState(false);
   const [ready,setReady]=useState(false);
   const show=useCallback(()=>setReady(true),[]);
+  const fallback=useCallback(()=>{setReady(false);setLive(false)},[]);
   useEffect(()=>{
     const desktop=matchMedia('(min-width: 861px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     const sync=()=>{
@@ -42,8 +52,8 @@ function Scenery(){
     return ()=>desktop.removeEventListener('change',sync);
   },[]);
   return <div className={'scenery'+(ready?' live':'')} aria-hidden="true">
-    <Landscape/>
-    {live && <Suspense fallback={null}><Valley onReady={show}/></Suspense>}
+    <Painting src={landscape} background/>
+    {live && <Suspense fallback={null}><Valley onReady={show} onFallback={fallback}/></Suspense>}
   </div>;
 }
 
@@ -82,7 +92,8 @@ export function Landing({t,go}:MenuProps){
           {games.map(game=><button key={game.id} className="home-game" style={themeFor(game)}
             data-testid={'home-'+game.id}
             onClick={()=>go(gamePath(game))}>
-            <img src={game.thumb} draggable={false} alt=""/>
+            <GameIcon id={game.id}/>
+            <Painting src={game.thumb}/>
             <span className="shelf-copy">
               <strong>{game.name}</strong>
               <span className="shelf-meta"><span>{game.genre[lang]}</span><span><Icon name="clock"/>{game.minutes} {ru?'мин':'min'}</span></span>
@@ -118,8 +129,10 @@ export function GamePicker({t,go,game,working,make}:MenuProps & {game:Game;worki
       <button className="text-button" onClick={()=>go('/')}><Icon name="right"/>{t.back}</button>
     </div>
     <section className="game-feature">
-      <div className="feature-painting">
-        <img key={game.id} src={game.cover} alt="" draggable={false}/>
+      <div className="feature-painting" key={game.id}>
+        <GameIcon id={game.id}/>
+        <Painting src={game.thumb}/>
+        <Painting src={game.cover}/>
       </div>
       <div className="feature-details">
         <div key={game.id} className="feature-description" aria-live="polite">
@@ -135,7 +148,8 @@ export function GamePicker({t,go,game,working,make}:MenuProps & {game:Game;worki
       {games.map(item=><button key={item.id} style={themeFor(item)}
         data-testid={'choose-'+item.id} aria-pressed={game===item} aria-label={item.name} title={item.name}
         onClick={()=>go(gamePath(item))} disabled={working}>
-        <img src={item.thumb} alt="" draggable={false}/><span>{item.name}</span>
+        <span className="picker-cover"><GameIcon id={item.id}/><Painting src={item.thumb}/></span>
+        <span className="picker-name">{item.name}</span>
       </button>)}
     </nav>
   </main>;

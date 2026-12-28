@@ -279,13 +279,21 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
  };
 }
 
-export default function Valley({onReady}:{onReady:()=>void}){
+export default function Valley({onReady,onFallback}:{onReady:()=>void;onFallback:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null),ready=useRef(onReady);
  ready.current=onReady;
  useEffect(()=>{
   const canvas=ref.current!;
-  if(!canvas.getContext('webgl2',{antialias:navigator.hardwareConcurrency>4&&devicePixelRatio<=2,powerPreference:'low-power'}))return;
-  return createValley(canvas,()=>ready.current());
- },[]);
+  let dispose:(()=>void)|undefined;
+  try{
+   if(!canvas.getContext('webgl2',{antialias:navigator.hardwareConcurrency>4&&devicePixelRatio<=2,powerPreference:'low-power'}))return;
+   canvas.addEventListener('webglcontextlost',onFallback);
+   dispose=createValley(canvas,()=>ready.current());
+  }catch{onFallback()}
+  return ()=>{
+   canvas.removeEventListener('webglcontextlost',onFallback);
+   dispose?.();
+  };
+ },[onFallback]);
  return <canvas aria-hidden="true" ref={ref} style={{position:'absolute',inset:0,width:'100%',height:'100%'}}/>;
 }

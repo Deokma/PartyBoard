@@ -43,6 +43,49 @@ test('reduced motion desktop menu avoids loading Three.js', async ({page}) => {
   await expectLightMenu(page);
 });
 
+test('slow or missing cover art keeps the shelf and the 320 px picker usable',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:320,height:568});
+  let release!:()=>void;
+  const delayed=new Promise<void>(resolve=>{release=resolve});
+  await page.route('**/*.webp*',async route=>{
+    if(route.request().resourceType()!=='image')return route.continue();
+    await delayed;
+    if(/\/(tile(-small)?|valley)\.webp/.test(route.request().url()))return route.abort('failed');
+    return route.continue();
+  });
+  try{
+    await page.goto('/',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('.home-game>svg')).toHaveCount(5);
+    await expect(page.locator('.home-game .painting[data-ready=true]')).toHaveCount(0);
+    await expect(page.getByTestId('create-room')).toBeInViewport({ratio:.99});
+    await expect(page.locator('.scenery')).toHaveCSS('background-image',/url\(.+\)/);
+  }finally{release()}
+  await expect(page.locator('.home-game .painting[data-ready=true]')).toHaveCount(4);
+  await expect(page.getByTestId('home-tile-kingdom').locator('img')).toHaveCSS('opacity','0');
+  await page.getByTestId('home-tile-kingdom').click();
+  await expect(page.locator('.feature-painting>svg')).toBeVisible();
+  await expect(page.locator('.picker-cover svg')).toHaveCount(5);
+  await expect(page.getByTestId('host-create-submit')).toBeInViewport();
+  await page.getByTestId('choose-seven-horizons').click();
+  await expect(page.locator('.feature-painting img[data-ready=true]')).toHaveCount(2);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('losing the graphics context restores the illustrated home screen',async({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  const canvas=page.locator('.scenery.live canvas');
+  await expect(canvas).toBeVisible({timeout:25_000});
+  await canvas.dispatchEvent('webglcontextlost',{cancelable:true});
+  await expect(page.locator('.scenery canvas')).toHaveCount(0);
+  await expect(page.locator('.landscape')).toHaveCSS('opacity','1');
+  await page.getByTestId('join-room').click();
+  await expect(page.getByTestId('join-code')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('role portraits, developments, loot and monster cards retain local drawings if WebP fails', async ({page}) => {
   await page.route('**/*-paintings/*.webp*', route =>
     route.request().resourceType()==='image' ? route.abort('failed') : route.continue()
