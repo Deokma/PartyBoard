@@ -13,6 +13,11 @@ describe("private usage dashboard", () => {
     expect((await usageDashboard(new Request(url,{headers:{Authorization:"Basic "+btoa("owner:wrong")}}),env)).status).toBe(401);
     expect((await usageDashboard(new Request(url,{headers:{...headers,Origin:"https://other.example"}}),env)).status).toBe(403);
     expect((await usageDashboard(new Request(url), {...env, CF_USAGE_PASSWORD: "a!@#-_=+".repeat(4)})).status).toBe(401);
+    expect((await usageDashboard(new Request(url), {...env, CF_ACCOUNT_ID:"invalid"})).status).toBe(401);
+    const badConfig=await usageDashboard(new Request(url,{headers}), {...env, CF_ACCOUNT_ID:"invalid"});
+    expect(badConfig.status).toBe(503);
+    expect(await badConfig.text()).toContain("CF_ACCOUNT_ID is invalid");
+    expect((await usageDashboard(new Request(url,{headers}), {...env, CF_ANALYTICS_TOKEN:""})).status).toBe(503);
     expect(fetch).not.toHaveBeenCalled();
   });
   it("renders real returned figures without secrets and uses UTC windows", async () => {

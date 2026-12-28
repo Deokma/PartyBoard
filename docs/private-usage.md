@@ -17,9 +17,9 @@ npx wrangler secret put CF_ACCOUNT_ID
 npx wrangler secret put CF_USAGE_PASSWORD
 ```
 
-Use a unique random 32+ character password (printable ASCII, including punctuation) (e.g. 32 random bytes
+Use a unique random 32+ character password (including punctuation) (e.g. 32 random bytes
 encoded as hex). Sign in with username owner and this password. Do not put
-the password in a URL. Unconfigured requests receive 404. Properly configured
+the password in a URL. Without a valid password configuration requests receive 404. Once a password is set, authenticated users can diagnose missing analytics configuration. Properly configured
 requests without credentials receive 401. Use HTTPS.
 
 Deploy the updated Worker by the existing production workflow. Open its

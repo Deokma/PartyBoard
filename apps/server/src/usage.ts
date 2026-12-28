@@ -20,9 +20,9 @@ function reply(body: string, status = 200, extra: Record<string, string> = {}) {
 }
 async function authorized(request: Request, password: string): Promise<boolean> {
   const value = request.headers.get("Authorization");
-  if (!value || value.length > 512 || !value.startsWith("Basic ")) return false;
+  if (!value || value.length > 1024 || !value.startsWith("Basic ")) return false;
   let candidate: string;
-  try { candidate = atob(value.slice(6)); } catch { return false; }
+  try { candidate = new TextDecoder("utf-8", {fatal:true}).decode(Uint8Array.from(atob(value.slice(6)), c => c.charCodeAt(0))); } catch { return false; }
   const encoder = new TextEncoder();
   const [a, b] = await Promise.all([candidate, "owner:" + password].map(async value =>
     new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))
@@ -38,7 +38,7 @@ async function query(env: UsageEnv, graphql: string, variables: Record<string, s
   try {
     const response = await fetch(API, {
       method: "POST",
-      headers: { Authorization: "Bearer " + env.CF_ANALYTICS_TOKEN, "Content-Type": "application/json" },
+      headers: { Authorization: "Bearer " + env.CF_ANALYTICS_TOKEN!.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({query: graphql, variables}),
       signal: AbortSignal.timeout(8000),
     });
@@ -79,17 +79,20 @@ function render(now: Date, workers: Account | null, objects: Account | null): st
 }
 export async function usageDashboard(request: Request, env: UsageEnv, now = new Date()): Promise<Response> {
   // Not discoverable through game navigation. Disabled until all secrets are configured.
-  if (!env.CF_ANALYTICS_TOKEN || !/^[0-9a-f]{32}$/i.test(env.CF_ACCOUNT_ID ?? "") ||
-      !/^[\x21-\x7e]{32,128}$/.test(env.CF_USAGE_PASSWORD ?? "")) return reply("Not found",404);
+  const password = env.CF_USAGE_PASSWORD;
+  if (!password || [...password].length < 32 || [...password].length > 128 ||
+      /[\x00-\x20\x7f]/.test(password)) return reply("Not found",404);
   if (request.method !== "GET") return reply("Method not allowed",405,{"Allow":"GET"});
   const url = new URL(request.url);
   if (url.protocol !== "https:" && !["localhost","127.0.0.1"].includes(url.hostname)) return reply("HTTPS required",403);
   const origin = request.headers.get("Origin");
   if (origin && origin !== url.origin) return reply("Forbidden",403);
   if (!await authorized(request,env.CF_USAGE_PASSWORD!)) return reply("Authentication required",401,{"WWW-Authenticate":'Basic realm="PartyBoard private usage", charset="UTF-8"'});
+  if (!env.CF_ANALYTICS_TOKEN?.trim()) return reply("CF_ANALYTICS_TOKEN is missing. Configure the Analytics Read token in the Worker secrets.",503);
+  if (!/^[0-9a-f]{32}$/i.test(env.CF_ACCOUNT_ID?.trim() ?? "")) return reply("CF_ACCOUNT_ID is invalid. Use the 32 hexadecimal character Account ID from Workers & Pages.",503);
   const start = new Date(now); start.setUTCHours(0,0,0,0);
   const prev = new Date(start.getTime()-86400000);
-  const account = env.CF_ACCOUNT_ID!;
+  const account = env.CF_ACCOUNT_ID!.trim();
   const today = start.toISOString().slice(0,10);
   // Dates are derived on the server, not from user input.
   const doQuery = 'query DOUsage($account: string!) { viewer { accounts(filter: {accountTag: $account}) { invocations: durableObjectsInvocationsAdaptiveGroups(filter: {date: "'+today+'"}, limit: 1) { sum { requests } } storage: durableObjectsStorageGroups(filter: {date: "'+today+'"}, limit: 1) { max { storedBytes } } } } }';
