@@ -80,7 +80,7 @@ function render(now: Date, workers: Account | null, objects: Account | null): st
 export async function usageDashboard(request: Request, env: UsageEnv, now = new Date()): Promise<Response> {
   // Not discoverable through game navigation. Disabled until all secrets are configured.
   if (!env.CF_ANALYTICS_TOKEN || !/^[0-9a-f]{32}$/i.test(env.CF_ACCOUNT_ID ?? "") ||
-      !/^[A-Za-z0-9_-]{32,128}$/.test(env.CF_USAGE_PASSWORD ?? "")) return reply("Not found",404);
+      !/^[\x21-\x7e]{32,128}$/.test(env.CF_USAGE_PASSWORD ?? "")) return reply("Not found",404);
   if (request.method !== "GET") return reply("Method not allowed",405,{"Allow":"GET"});
   const url = new URL(request.url);
   if (url.protocol !== "https:" && !["localhost","127.0.0.1"].includes(url.hostname)) return reply("HTTPS required",403);
