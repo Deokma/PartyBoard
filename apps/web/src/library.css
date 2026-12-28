@@ -1,7 +1,9 @@
 /* PartyBoard library. Keep the portcullis and the rider in the open right half. */
 .home-shell:has(.landing) .topbar{position:absolute;inset:0 0 auto;background:none;height:clamp(64px,9vh,100px)}
 .landscape,.scenery,.scenery canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
-.scenery{position:fixed;z-index:-1;background:#a4dbea}
+.scenery{position:fixed;z-index:-1;background:#a4dbea url(./art/foothills.svg?inline) 76% center/cover no-repeat}
+.painting{opacity:0;transition:opacity .2s}
+.painting[data-ready=true]{opacity:1}
 .scenery canvas{opacity:0;transition:opacity .55s}
 .scenery.live canvas{opacity:1}
 .landing{isolation:isolate}
@@ -27,7 +29,16 @@
   content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1.5px #fff5cb78,inset 0 2px 2px #fff8cc6b;
   border-radius:inherit;pointer-events:none
 }
-.home-game img{width:100%;height:91%;position:absolute;top:0;left:0;object-fit:cover;object-position:49% 15%;z-index:-2;transition:transform .55s}
+.home-game,.feature-painting,.picker-cover{
+  color:#fff9e9;
+  background:radial-gradient(ellipse at 50% 24%,color-mix(in srgb,var(--game-color) 85%,#ffcc7e),var(--game-ink) 82%);
+}
+.home-game>svg,.feature-painting>svg,.picker-cover>svg{
+  position:absolute;inset:0;margin:auto;opacity:.92;width:46%;height:46%;stroke-width:1.35;
+  filter:drop-shadow(0 3px 4px #190e1542)
+}
+.home-game>svg{z-index:-3;inset:10% 0 auto;width:36%;height:39%}
+.home-game img{width:100%;height:91%;position:absolute;top:0;left:0;object-fit:cover;object-position:49% 15%;z-index:-2;transition:transform .55s,opacity .2s}
 .home-game:before{
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(0deg,var(--game-ink) 0%,var(--game-ink) 11%,color-mix(in srgb,var(--game-ink) 93%,transparent) 21%,transparent 55%);
@@ -98,7 +109,7 @@
 .picker-nav button{gap:4px}
 .picker-nav svg{transform:rotate(180deg);width:18px}
 .game-feature{display:grid;grid-template-columns:1.18fr 1fr;border-radius:24px;overflow:hidden;position:relative;background:var(--panel);box-shadow:0 16px 42px #233c443b,0 3px 4px #35241415}
-.feature-painting{position:relative;min-height:clamp(325px,50svh,475px);background:var(--game-thumb) center/cover}
+.feature-painting{position:relative;min-height:clamp(325px,50svh,475px)}
 .feature-painting img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .feature-details{padding:clamp(24px,3vw,54px);display:flex;flex-direction:column;justify-content:center;gap:clamp(20px,3.8vh,40px)}
 .feature-description .eyebrow,.feature-facts{color:var(--game-color)}
@@ -115,8 +126,9 @@
   font:700 clamp(.87rem,1.1vw,1.1rem)/1.12 var(--display);letter-spacing:-.025em;text-align:left;
 }
 .game-options button[aria-pressed=true]{background:var(--game-ink);color:var(--cream)}
-.game-options img{width:clamp(42px,4.7vw,72px);aspect-ratio:1/1;object-fit:cover;border-radius:10px}
-.game-options span{min-width:0;overflow-wrap:anywhere}
+.picker-cover{display:block;position:relative;flex:none;width:clamp(42px,4.7vw,72px);aspect-ratio:1;overflow:hidden;border-radius:10px}
+.picker-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.picker-name{min-width:0;overflow-wrap:anywhere}
 
 /* Phones join first. Hosts still have the same five choices. */
 @media(max-width:860px){
@@ -138,8 +150,8 @@
   .feature-facts{gap:10px;font-size:.81rem}
   .game-options{gap:7px}
   .game-options button{flex-direction:column;padding:4px;gap:7px;text-align:center}
-  .game-options img{width:100%;aspect-ratio:1.5/1}
-  .game-options span{margin-bottom:4px}
+  .picker-cover{width:100%;aspect-ratio:1.5/1}
+  .picker-name{margin-bottom:4px}
 }
 @media(max-width:580px){
   .home-game-list{gap:12px 9px}
@@ -164,8 +176,8 @@
   .feature-description .eyebrow{font-size:.66rem}
   .feature-facts{margin:9px 0}
   .feature-description p{font-size:.92rem}
-  .game-options span{display:none}
-  .game-options img{aspect-ratio:1}
+  .picker-name{display:none}
+  .picker-cover{aspect-ratio:1}
   .game-options button{border-radius:12px}
   .home-shell:has(.host-choice) .picker-nav button{min-height:34px;padding-block:4px}
   #guide>div{padding:18px 12px}

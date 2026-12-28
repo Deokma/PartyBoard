@@ -73,9 +73,16 @@ async function firstMove(game: typeof games[number], host: Page, a: Page, b: Pag
       break;
     case 'island-traders':
       await expect(host.getByTestId('island-board')).toBeVisible();
+      await expect(host.locator('.isle-stage')).toHaveAttribute('data-renderer','three',{timeout:25_000});
+      await expect(host.locator('.isle-number')).toHaveCount(18);
       await a.getByTestId('island-position-0').click();
       await a.getByTestId('island-confirm-position').click();
       await expect(host.locator('.island-host')).toHaveAttribute('data-phase','setup-road');
+      await expect(host.locator('.isle-scene canvas')).toHaveAttribute('data-buildings','1');
+      await host.getByTestId('isle-view').click();
+      await expect(host.locator('.island-map.isometric')).toBeVisible();
+      await host.getByTestId('isle-view').click();
+      await expect(host.locator('.isle-scene canvas')).toHaveAttribute('data-buildings','1');
       break;
     case 'seven-horizons':
       for (const phone of [a,b]) await expect(phone.locator('.horizon-card')).toHaveCount(5);

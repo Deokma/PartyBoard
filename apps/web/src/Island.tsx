@@ -4,6 +4,7 @@ import {PlayerToken,hex} from './screens';
 import type {RoomState,Session,RoomAction} from './network';
 import {RESOURCES,COSTS,type Resource,type Resources,type PublicIsland} from '../../../packages/games/island-traders/src/index';
 import {IslandBoard,ResourceGlyph,resourceInfo,resourceLabel,type BuildMode} from './IslandBoard';
+import {IslandDisplay} from './IslandDisplay';
 import './island.css';
 export {IslandPreview} from './IslandBoard';
 
@@ -163,7 +164,7 @@ export function IslandMatch({t,state,session,available,send,exit}:{t:Copy;state:
    </header>
    {host?<div className="island-host-grid">
      <div className="island-board-frame">
-       <IslandBoard game={g} iso colors={colors} ru={ru}/>
+       <IslandDisplay game={g} colors={colors} ru={ru} paused={state.paused||finished}/>
        {legend}
      </div>
      <aside className="island-right">

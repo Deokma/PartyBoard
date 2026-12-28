@@ -1,0 +1,48 @@
+.isle-stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+.isle-stage>.island-map,.isle-scene,.isle-scene canvas,.isle-numbers{
+  position:absolute;inset:0;width:100%;height:100%;
+}
+.isle-scene[data-loaded=false]{visibility:hidden}
+.isle-scene canvas{display:block;touch-action:none;cursor:grab}
+.isle-scene canvas:active{cursor:grabbing}
+.isle-numbers{pointer-events:none;user-select:none;isolation:isolate}
+.isle-number{
+  position:absolute;translate:-50% -50%;width:var(--token);height:var(--token);
+  display:grid;place-items:center;border-radius:50%;
+  font:1000 calc(var(--token)*.58)/1 'Nunito Sans Variable',sans-serif;
+  letter-spacing:-.04em;color:#22354a;font-variant-numeric:tabular-nums;
+  background:linear-gradient(150deg,#fffef0 12%,#ffedc9);
+  border:1px solid #fff9db;
+  box-shadow:inset 0 0 0 1px #b2793a61,0 .085em #a46734,0 .135em #794625,0 .18em .19em #392c1f75;
+}
+.isle-number[data-hot=true]{color:#b03121}
+.isle-number.is-producing{
+  background:#ffd467;border-color:white;
+  box-shadow:0 .09em #af622c,0 0 0 .11em #fff7cf,0 0 .49em .24em #ffcd4c;
+}
+.isle-number.is-blocked{color:#f7ecdf;background:#46526d;border-color:#273144;box-shadow:0 .14em #192e43}
+.isle-views,.isle-camera{
+  position:absolute;display:flex;align-items:center;padding:3px;gap:2px;z-index:1;
+  background:#fff9e9f5;color:#134e58;box-shadow:0 3px #174c5940,0 7px 18px #13465740;
+  border-radius:14px;
+}
+.isle-views{left:15px;top:15px}
+.isle-camera{bottom:14px;right:14px}
+.isle-camera button,.isle-views button{
+  display:grid;place-items:center;border-radius:10px;height:36px;width:36px;
+  min-height:0;line-height:1;font-size:14px;font-weight:900;padding:0;
+}
+.isle-camera svg,.isle-views svg{
+  stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  width:20px;height:20px;
+}
+.isle-views button[aria-pressed=true],.isle-camera button:hover,.isle-views button:hover{background:#d6ece4}
+.isle-camera button:focus-visible,.isle-views button:focus-visible{outline:2px solid #c3522b;outline-offset:-1px}
+@media(min-width:1650px){
+  .isle-camera button,.isle-views button{width:44px;height:44px}
+}
+@media(max-height:650px),(max-width:1080px){
+  .isle-views{top:8px;left:8px}
+  .isle-camera{right:7px;bottom:7px}
+  .isle-camera button,.isle-views button{width:31px;height:31px}
+}

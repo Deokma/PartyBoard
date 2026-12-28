@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#87cfea"/>
+      <stop offset=".58" stop-color="#fff3cd"/>
+    </linearGradient>
+    <path id="pines" d="M0 0l11-37L21 0l14-62L49 0l10-43L72 0z"/>
+    <g id="tower">
+      <path fill="#efd6ae" d="M-19 0v-85h38V0"/>
+      <path fill="#c6a188" d="M0 0v-85h19V0"/>
+      <path fill="#ca583d" d="M-25-81l25-58 25 58z"/>
+      <path fill="#8f3931" d="M0-139l25 58H6z"/>
+      <path stroke="#65483a" stroke-width="5" d="M-7-68v11m14-11v11"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h960v540H0z"/>
+  <circle cx="776" cy="146" r="80" fill="#fff3c4"/>
+  <path fill="#fff9e4" d="M256 100q0-24 32-19 37-41 73 0 41-4 45 19zm280 26q6-17 26-15 28-32 58 0 36-2 37 15zm250 83q7-23 45-22 35-49 90 2 38-1 44 20z"/>
+  <path fill="#a2c6c2" d="M0 208l133-72 190 139 102-115 131 98 67-83 135 118 105-159 97 91v240H0z"/>
+  <path fill="#649e91" d="M0 279q184-99 403 18t557-50v183H0z"/>
+  <g transform="translate(704 308)">
+    <path fill="#db5836" d="M0-178v-35l39 9-35 7v19z"/>
+    <use href="#tower" transform="scale(1.45)"/>
+    <path fill="#f3d9ac" d="M-75 0v-72H75V0"/>
+    <path fill="#843d34" d="M-74-72l25-20h98l22 20z"/>
+    <use href="#tower" x="-60"/>
+    <use href="#tower" x="60"/>
+    <path fill="#5f4438" d="M-14 3v-26a14 14 0 0 1 28 0V3z"/>
+  </g>
+  <path fill="#80ae65" d="M0 325q154-43 389 34T960 287v253H0z"/>
+  <path fill="#b3c871" d="M248 540q344-352 712-192v192z"/>
+  <path fill="#fce0a7" d="M704 304q143 38-2 91t63 145H643q-137-89 42-151t9-85z"/>
+  <g fill="#398276">
+    <use href="#pines" x="550" y="350"/>
+    <use href="#pines" x="823" y="337"/>
+    <use href="#pines" x="882" y="361"/>
+  </g>
+  <path fill="#4a9668" d="M0 428q312-86 561 112H0zm732 112q112-135 228-127v127z"/>
+  <use href="#pines" transform="translate(824 486) scale(2.2)" fill="#22675a"/>
+</svg>
