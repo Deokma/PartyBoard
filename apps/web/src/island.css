@@ -1,0 +1,285 @@
+/* Island Traders · sea chart and cargo. No global palette overrides. */
+.island-preview {
+  height:205px;position:relative;overflow:hidden;background:#197f93;isolation:isolate
+}
+.island-preview>.island-map {width:100%;height:100%;transform:scale(1.25);transform-origin:center}
+.island-preview>span {position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font:700 12px Lora,serif;color:#f9edc9;background:#2b665e;border-radius:5px;padding:4px 8px;white-space:nowrap}
+
+.app:has(.island-match) {background:#bbddd9}
+.app:has(.island-match) .topbar {background:#fffaf0;flex-shrink:0;height:54px;padding-inline:20px}
+.app:has(.island-match) .brand {font-size:1.4rem}
+.app:has(.island-match) .brand .brand-mark {width:31px;height:36px}
+.island-match {
+  --marine:#113f4e;--sea:#097885;--mint:#ccf0e2;--paper:#fff9ec;
+  --salmon:#c2472c;--shade:#577476;--line:#d5ded2;--teal:#086c72;
+  width:100%;color:var(--marine);font-weight:650;font-variant-numeric:tabular-nums
+}
+.island-match .parchment {background:var(--paper);color:inherit;border-radius:17px;box-shadow:0 2px 3px #14445320,0 6px 21px #0e455617}
+.island-match .secondary {color:var(--marine);background:#eff8ed;box-shadow:0 2px #acd1c6}
+.island-match .primary {background:linear-gradient(#e46940,#be4528);box-shadow:inset 0 1px #ffffff42,0 3px #973e2b,0 5px 9px #75342716}
+.island-match button {touch-action:manipulation}
+.island-match button:not(:disabled):focus-visible {outline:3px solid #009afa;outline-offset:2px}
+.island-match :where(.player-token) {flex-shrink:0}
+.island-heading,.island-heading-actions,.island-turn,.island-dice {display:flex;align-items:center}
+.island-heading {
+  background:linear-gradient(115deg,#113e4a,#125566 70%,#126572);
+  color:var(--paper);gap:clamp(10px,1.3vw,26px);padding:11px 20px;min-width:0
+}
+.island-heading .eyebrow {color:#b0f2de;line-height:1.2;font-size:11px;letter-spacing:.14em}
+.island-heading h1 {font-size:clamp(21px,2.1vw,36px);line-height:1.15;letter-spacing:-.03em;margin-top:3px}
+.island-sail-mark {width:48px;flex-shrink:0}
+.island-turn {gap:10px;min-width:0;padding-left:clamp(10px,1.45vw,30px);border-left:1px solid #ebfff64a}
+.island-turn .player-token {width:36px;height:36px}
+.island-turn .player-token svg {width:28px;height:28px}
+.island-turn>div {min-width:0;line-height:1.25}
+.island-turn b,.island-turn small {display:block}
+.island-turn b {max-width:21vw;font-size:clamp(16px,1.25vw,23px);font-weight:900;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.island-turn small {color:#d7f0e9;font-size:13px;font-weight:750;white-space:nowrap}
+.island-turn time {font-weight:900;font-size:1rem}
+.island-turn time.urgent {color:#ffb492}
+.island-heading-actions {margin-left:auto;gap:14px;flex-shrink:0}
+.island-heading-actions button {min-height:38px;line-height:1.15;font-size:14px}
+.island-heading-actions .secondary {padding:8px 18px;border-radius:11px;background:var(--paper);box-shadow:none}
+.island-heading-actions .island-leave {font-size:21px;padding:3px 8px}
+.island-dice {gap:6px;flex-shrink:0}
+.island-dice span {
+  display:block;width:35px;height:35px;color:#23455a;border-radius:9px;
+  background:linear-gradient(155deg,#fffefa,#ffebc5);box-shadow:0 3px #c09263,0 6px 9px #062e4640
+}
+.island-dice svg {display:block;width:100%;height:100%}
+.island-dice span:nth-child(2) {color:#ba4526;rotate:7deg}
+.island-dice-total {display:grid;place-items:center;min-width:36px;height:36px;background:#ffcf77;color:#5e321d;font-size:20px;font-weight:950;border-radius:50%;margin-left:3px}
+
+.island-host {display:flex;flex-direction:column;height:calc(100dvh - 54px);min-height:554px;flex:none}
+.island-host-grid {
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(284px,24vw,390px);
+  background:linear-gradient(125deg,#d9eae1,#c8e8e1 60%,#b4d7d4)
+}
+.island-board-frame {position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:#19768e}
+.island-map {width:100%;height:100%;display:block;overflow:visible}
+.island-map g[role=button] {outline:none;cursor:pointer;touch-action:manipulation}
+.island-map g[role=button]:focus-visible circle:last-of-type {stroke:#ffb729;stroke-width:6}
+.island-host .island-board-frame {display:grid;grid-template-rows:minmax(0,1fr) auto;align-content:stretch}
+.island-host .island-map {min-height:0}
+.island-legend {
+  z-index:1;display:flex;gap:clamp(10px,1.8vw,40px);padding:10px 16px;justify-content:center;flex-wrap:wrap;
+  background:#124c5b;color:var(--paper)
+}
+.island-legend>span {display:flex;align-items:center;gap:6px}
+.island-legend small {font-size:clamp(12px,1vw,16px);font-weight:800}
+.island-right {min-width:0;min-height:0;padding:12px;display:flex;flex-direction:column;gap:11px;overflow:auto;overscroll-behavior:contain}
+.island-right .parchment {padding:clamp(11px,1.15vw,19px)}
+.island-standings h2,.island-history h2 {display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:clamp(19px,1.5vw,25px);margin:0 0 10px}
+.island-standings h2 small {font:800 clamp(11px,.88vw,14px)/1.2 "Nunito Sans Variable",sans-serif;letter-spacing:0;color:var(--shade)}
+.island-standing {display:flex;align-items:center;gap:9px;padding:8px 7px;border-radius:11px}
+.island-standing.active {background:#d5eee3;box-shadow:inset 4px 0 #068478}
+.island-standing .player-token {width:36px;height:36px}
+.island-standing .player-token svg {width:27px;height:27px}
+.island-standing>div {flex:1;min-width:0}
+.island-standing strong,.island-standing small {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.island-standing strong {font-size:clamp(15px,1.22vw,20px);font-weight:900;line-height:1.15}
+.island-standing small {color:var(--shade);font-size:clamp(11px,.93vw,14px);line-height:1.5}
+.island-standing>b {font-size:clamp(24px,2.05vw,34px);line-height:1;font-weight:950;color:#0e766e}
+.bank-stock {margin-top:9px;padding-top:10px;border-top:1px solid var(--line)}
+.bank-stock h3,.island-offer h3,.island-trade-form h3 {font-size:clamp(17px,1.25vw,22px);margin:0 0 6px}
+.resource-amounts {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.resource-amounts>span {display:flex;align-items:center;gap:2px;font-size:14px}
+.resource-amounts b {font-weight:900}
+.resource-icon {
+  display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;border-radius:8px;
+  background-image:linear-gradient(150deg,#ffffff46,#00000008);box-shadow:inset 0 0 0 1px #26534827,inset 0 2px #ffffff32,0 1px 1px #774b281d
+}
+.resource-icon svg {display:block;width:86%;height:86%}
+.bank-stock .resource-amounts {justify-content:space-between;flex-wrap:nowrap;gap:3px}
+.bank-stock .resource-icon {width:clamp(20px,1.8vw,30px);height:clamp(20px,1.8vw,30px);border-radius:7px}
+.bank-stock .resource-amounts>span {font-size:clamp(13px,1.04vw,17px)}
+.island-right .island-history {display:flex;flex-direction:column;min-height:107px;flex:1 1 0;background:#f3f8ed}
+.island-history>div {min-height:0;overflow-y:auto;scrollbar-width:thin}
+.island-history p {display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;font-size:clamp(12px,1vw,16px);padding:7px 0;line-height:1.3;color:#4f6262}
+.island-history p+p {border-top:1px solid #dce5d8}
+.island-history p:first-child {font-weight:900;color:var(--marine)}
+.island-event-dot {flex:none;width:7px;height:7px;border-radius:50%;background:#76ada8}
+.island-right:has(.island-offer) .island-history {display:none}
+
+/* The controller places the active step directly below the map. */
+.app:has(.island-phone) .topbar {height:48px;padding-inline:12px}
+.island-phone {
+  flex:1;display:flex;flex-direction:column;gap:8px;width:min(540px,100%);margin:0 auto;
+  padding:0 10px max(11px,env(safe-area-inset-bottom));background:linear-gradient(175deg,#a5ddd4,#e9efe1 84%);
+}
+.island-phone .island-heading {
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:'title dice actions' 'turn dice actions';
+  align-items:center;gap:1px 7px;margin:0 -10px;padding:8px 12px
+}
+.island-phone .island-title {grid-area:title}
+.island-phone .island-title .eyebrow {font-size:9px;letter-spacing:.095em}
+.island-phone .island-title h1 {font-size:clamp(17px,4.7vw,22px);margin:1px 0}
+.island-phone .island-turn {grid-area:turn;padding:0;border:0;gap:7px}
+.island-phone .island-turn>div {display:flex;align-items:center;gap:7px}
+.island-phone .island-turn :is(b,small,time) {font-size:11px}
+.island-phone .island-turn b {max-width:31vw}
+.island-phone .island-turn .player-token {display:none}
+.island-phone .island-dice {grid-area:dice;gap:4px}
+.island-phone .island-dice span {width:26px;height:26px;border-radius:6px;box-shadow:0 2px #b58b5c}
+.island-phone .island-dice-total {height:27px;min-width:27px;font-size:15px}
+.island-phone .island-heading-actions {grid-area:actions;gap:3px}
+.island-phone .island-heading-actions .secondary {padding-inline:7px;font-size:12px}
+.island-phone .island-heading-actions .island-leave {width:34px;padding:0}
+.island-phone .island-cargo {padding:8px 11px 7px;border-radius:14px}
+.island-personal {display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.island-personal small {font-size:11px;flex-shrink:0;color:var(--shade)}
+.island-personal small+small {padding-left:6px;border-left:1px solid var(--line)}
+.island-personal .player-token {width:24px;height:24px}
+.island-personal .player-token svg {width:19px;height:19px}
+.island-personal b {display:inline-block;font-size:14px;line-height:1.2;color:var(--marine);font-weight:900}
+.island-personal>b {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.island-resources {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.island-resources>span {display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:1px 5px;border-right:1px solid var(--line)}
+.island-resources>span:last-child {border:0}
+.island-resources b {font-size:16px;font-weight:900}
+.island-resources small {grid-column:1/-1;text-align:center;font-size:10px;color:var(--shade);font-weight:800}
+.island-resources .resource-icon {width:22px;height:22px;border-radius:6px}
+.island-mobile-map {flex:1 0 auto;min-height:164px;max-height:min(53dvh,460px);height:min(78vw,40dvh);border-radius:14px;box-shadow:0 3px 7px #103d4e1b}
+.island-mobile-map .island-map {position:absolute;inset:0}
+.island-phone[data-phase=develop]:has(.island-action) .island-mobile-map {min-height:142px;height:clamp(142px,calc(100dvh - 432px),78vw)}
+.island-phone .island-action {padding:10px 12px 13px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.island-action .big {display:flex;align-items:center;justify-content:center;gap:8px;min-height:47px;font-size:16px;padding:8px;line-height:1.2}
+.island-action p {font-size:13px}
+.island-position-nav {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px}
+.island-position-nav>.secondary {font-size:26px;min-height:44px;padding:0;line-height:1;border-radius:11px}
+.island-spots {min-width:0;display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:1px 0}
+.island-spots::-webkit-scrollbar {display:none}
+.island-spots button {min-width:44px;height:44px;background:#f0ebdc;flex-shrink:0;border-radius:10px;font-size:16px;font-weight:900}
+.island-spots button.selected {background:#0b756f;color:#fff}
+.island-spots button:not(:disabled):focus-visible {outline-offset:-3px}
+.island-choice,.island-map-help {min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;border-radius:9px;background:#def1e4;font-size:13px;line-height:1.15}
+.island-map-help {justify-content:center;text-align:center}
+.island-choice small,.island-trade-summary small {display:block;color:#436261;font-size:11px}
+.island-choice-tiles {display:flex;gap:6px;justify-content:end}
+.island-choice-tiles>span {display:flex;align-items:center;gap:2px}
+.island-choice-tiles .resource-icon {width:22px;height:22px}
+.island-build-buttons {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.island-build-buttons>button {border:1px solid #c6d9cd;border-radius:11px;background:#ebf1e7;display:grid;gap:4px;padding:6px 2px;justify-items:center;align-content:space-between;font-size:12px;min-width:0}
+.island-build-buttons strong {font-weight:900}
+.island-build-buttons>button:disabled {background:#f0eada;color:#646b63;opacity:.82;border-color:#e2d9c8}
+.island-build-buttons>button:enabled {border-color:#127771;box-shadow:inset 0 0 0 1px #127771;background:#d3f0de}
+.island-build-buttons .resource-amounts {gap:2px;justify-content:center}
+.island-build-buttons .resource-icon {width:17px;height:17px;border-radius:4px}
+.island-build-buttons .resource-amounts>span {font-size:10px;gap:1px}
+.island-build-buttons>button>span:last-child {font-size:10px;font-weight:750}
+.island-action .island-end-turn {background:#1b6270;color:#fffbef;box-shadow:0 3px #14495a}
+.island-phone .island-wait {padding:12px;text-align:center;font-size:15px;overflow-wrap:anywhere}
+.island-trade-tabs,.island-controls-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.island-trade-tabs .secondary {padding:6px;font-size:13px;line-height:1.2;min-height:44px;background:#efebda;box-shadow:0 2px #ccbea6}
+.island-trade-tabs .secondary[aria-pressed=true] {background:#10787b;box-shadow:0 2px #06555d;color:var(--paper)}
+.island-action .island-trade-form {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px;box-shadow:none}
+.island-trade-back {justify-self:start;color:#126766;text-align:left;padding:4px 0;min-height:36px}
+.island-trade-form h3 {font-size:18px;margin:0}
+.island-controls-row label,.island-trade-form label {min-width:0;font-size:12px;gap:3px}
+.island-controls-row select,.island-controls-row input,.island-trade-form select {font-size:16px;min-height:41px;padding:6px;min-width:0}
+.island-trade-form .primary {min-height:45px;padding:7px 6px;font-size:15px;margin-bottom:4px}
+.island-trade-summary,.trade-exchange {display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);align-items:center;gap:6px;padding:8px;background:#deefdf;border-radius:11px}
+.island-trade-summary>div,.trade-exchange>div {display:grid;gap:4px}
+.island-trade-summary>b,.trade-exchange>b {text-align:center}
+.island-trade-form p[role=status],.island-offer p[role=status] {font-size:12px;color:#892f22;padding:5px 7px;background:#fbe2d2;border-radius:6px}
+.island-offer {padding:11px}
+.island-offer>p {font-size:13px;margin:5px 0;overflow-wrap:anywhere}
+.trade-exchange {margin:7px 0}
+.trade-exchange small {font-size:11px;color:#426665}
+.island-offer .big {width:100%}
+.island-offer .primary,.island-offer .secondary {font-size:14px;min-height:44px;padding:6px}
+.island-results-overlay {position:fixed;inset:0;z-index:30;background:#092e44bf;padding:12px;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.island-results {width:min(480px,100%);text-align:center;max-height:92dvh;overflow:auto}
+.island-results .eyebrow {display:block;margin:4px 0}
+.island-results h2 {font-size:28px;margin:0 0 9px;overflow-wrap:anywhere}
+.island-results p {font-size:13px;margin-bottom:8px}
+.island-results>div {display:grid;grid-template-columns:minmax(0,1fr) 80px 36px;text-align:left;padding:8px;align-items:center;border-bottom:1px solid var(--line)}
+.island-results strong {overflow-wrap:anywhere}
+.island-results>div b {font-size:19px;color:#147967;text-align:right}
+.island-results .big {width:100%;margin-top:12px}
+
+@media (min-width:761px) and (max-width:1030px) {
+  .island-host .island-heading {padding-inline:10px;gap:9px}
+  .island-host .island-heading h1 {font-size:19px}
+  .island-host .island-sail-mark,.island-host .island-turn .player-token {display:none}
+  .island-heading-actions {gap:8px}
+  .island-heading-actions button {font-size:13px}
+  .island-host-grid {grid-template-columns:minmax(0,1fr) 262px}
+  .island-right {padding:9px}
+  .island-legend {gap:10px;padding:8px}
+}
+@media (max-width:760px) {
+  .island-host {height:auto}
+  .island-host-grid {grid-template-columns:1fr}
+  .island-host .island-board-frame {height:max(48svh,310px)}
+  .island-host .island-heading {flex-wrap:wrap;gap:6px;padding:9px}
+  .island-host .island-heading h1 {font-size:20px}
+  .island-host .island-sail-mark {width:35px}
+  .island-host .island-turn {order:1;border:0;padding-left:0}
+  .island-host .island-heading-actions {order:2;gap:7px}
+  .island-host .island-heading-actions .secondary {padding:5px 8px}
+  .island-host .island-history {flex-basis:190px}
+  .island-legend {gap:8px;padding:8px}
+  .island-legend .resource-icon {width:20px;height:20px}
+  .island-legend small {font-size:10px}
+}
+@media (max-width:360px) {
+  .app:has(.island-match) .topbar {padding-inline:7px}
+  .app:has(.island-match) .brand {font-size:18px;gap:2px}
+  .app:has(.island-match) .brand .brand-mark {width:24px;height:29px}
+  .island-phone {padding-inline:6px;gap:6px}
+  .island-phone .island-heading {margin-inline:-6px;padding-inline:9px}
+  .island-phone .island-turn b {max-width:25vw}
+  .island-resources>span {gap:1px 3px}
+  .island-resources .resource-icon {width:19px;height:19px}
+  .island-phone .island-action {padding-inline:8px}
+  .island-legend>span {flex-direction:column;gap:2px}
+  .island-trade-tabs .secondary,.island-build-buttons>button {font-size:11.5px}
+  .island-choice-tiles .resource-icon {width:19px;height:19px}
+  .island-choice {padding-inline:5px}
+  .island-offer .primary,.island-offer .secondary {font-size:13px}
+}
+@media (max-height:690px) {
+  .island-phone {gap:5px}
+  .island-phone .island-cargo {padding-block:5px}
+  .island-personal {margin-bottom:3px}
+  .island-phone .island-heading {padding-block:6px}
+  .island-phone .island-action {gap:6px;padding-block:6px 10px}
+  .island-mobile-map {height:clamp(165px,calc(100dvh - 388px),75vw)}
+  .island-right .island-standings {padding-block:9px}
+  .island-standing {padding-block:5px}
+  .bank-stock {margin-top:5px;padding-top:6px}
+}
+
+@media(max-height:690px){
+  .island-phone[data-phase=develop] .island-build-buttons>button{padding-block:4px;gap:2px}
+  .island-build-buttons .resource-amounts>span{gap:0}
+  .island-build-buttons .resource-icon{width:14px;height:14px}
+  .island-build-buttons .resource-amounts{gap:1px}
+  .island-phone .island-action .island-end-turn{min-height:44px}
+  .island-phone .island-resources{line-height:1.15}
+  .island-phone .island-action{padding-bottom:8px}
+}
+.island-place-actions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.island-place-actions .secondary{padding:7px 12px}
+.island-place-actions .big{font-size:15px}
+.island-confirm-action .big{width:100%}
+@media(prefers-reduced-motion:no-preference) {
+ .island-sail {animation:island-bob 6s ease-in-out infinite alternate}
+ .island-sail-second {animation-delay:-3s;animation-duration:8s}
+ .island-built {animation:island-arrive .42s both}
+ .island-laid>path {stroke-dasharray:1;animation:island-pave .32s ease-out both}
+ .island-harvest {animation:island-bounty 1.7s ease-out both}
+ .island-dice span {animation:island-roll .54s cubic-bezier(.15,.83,.3,1.2) both}
+ .island-dice span:nth-child(2) {animation-delay:.06s}
+ .island-dice-total,.island-standing>b,.island-resources b,.bank-stock b {animation:island-score .47s ease-in-out}
+ .island-offer,.island-results {animation:island-welcome .28s ease-out}
+}
+@keyframes island-bob {from{transform:translate(-4px,1px) rotate(-2deg)}to{transform:translate(5px,-3px) rotate(3deg)}}
+@keyframes island-arrive {0%{transform:translateY(-13px) scale(.5);opacity:.2}65%{transform:translateY(1px) scale(1.1)}100%{transform:none}}
+@keyframes island-pave {from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes island-bounty {0%{transform:scale(.8);opacity:1}80%,100%{transform:scale(2.1);opacity:0}}
+@keyframes island-roll {from{opacity:0;transform:translateY(-10px) rotate(-135deg) scale(.7)}to{opacity:1;transform:none}}
+@keyframes island-score {50%{transform:scale(1.19);color:#bf4627}}
+@keyframes island-welcome {from{opacity:.3;transform:translateY(12px)}to{opacity:1;transform:none}}

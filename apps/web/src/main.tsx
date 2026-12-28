@@ -2,21 +2,35 @@ import {useEffect,useRef,useState,useMemo,lazy,Suspense} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createRoom,joinRoom,websocketUrl,saveSession,getSession,clearSession,type RoomState,type Session,type RoomAction,type Language,type Connection} from './network';
 import {copy} from './i18n';
-import {Crest,Landscape,JoinPanel,Lobby} from './screens';
+import {Crest,JoinPanel,Lobby} from './screens';
 import queen from './art/queen.svg';
-const Match=lazy(()=>import('./match').then(m=>({default:m.Match})));
-import {Landing,Icon} from './Landing';
+import type {PublicHorizon} from '../../../packages/games/seven-horizons/src/index';
+import type {PublicIsland} from '../../../packages/games/island-traders/src/index';
+import type {PublicCourt} from '../../../packages/games/crown-conspiracy/src/index';
+import type {PublicDungeon} from '../../../packages/games/loot-betrayal/src/index';
+import type {PublicGame} from '../../../packages/games/tile-kingdom/src/index';
+import {Landing,GamePicker,Icon} from './Landing';
+import {gameById,themeFor} from './catalog';
+import {RulesDialog} from './GameRules';
 import '@fontsource/lora/700.css';
 import '@fontsource-variable/nunito-sans';
 import './style.css';
+import './library.css';
+
+type AnyRoom=RoomState<PublicGame|PublicDungeon|PublicCourt|PublicIsland|PublicHorizon>;
+const Match=lazy(()=>import('./match').then(m=>({default:m.Match})));
+const DungeonMatch=lazy(()=>import('./Dungeon').then(m=>({default:m.DungeonMatch})));
+const CourtMatch=lazy(()=>import('./Court').then(m=>({default:m.CourtMatch})));
+const IslandMatch=lazy(()=>import('./Island').then(m=>({default:m.IslandMatch})));
+const HorizonMatch=lazy(()=>import('./Horizon').then(m=>({default:m.HorizonMatch})));
 
 const nav=(path:string)=>{location.hash=path};
 export const read=(k:string,fallback:string)=>{try{return localStorage.getItem(k)||fallback}catch{return fallback}};
 export const store=(k:string,v:string)=>{try{localStorage.setItem(k,v)}catch{/* ignore */}};
 function useHash(){const [hash,setHash]=useState(location.hash.slice(1)||'/');useEffect(()=>{const cb=()=>setHash(location.hash.slice(1)||'/');window.addEventListener('hashchange',cb);return()=>window.removeEventListener('hashchange',cb)},[]);return hash;}
 function useRoom(session:Session|null){
- const [state,setState]=useState<RoomState|null>(null),[connection,setConnection]=useState<Connection>('connecting'),[error,setError]=useState(''),[pending,setPending]=useState(false);
- const socket=useRef<WebSocket|null>(null),last=useRef<RoomState|null>(null),wait=useRef<{id:string;revision:number;timeout:ReturnType<typeof setTimeout>}|null>(null);
+ const [state,setState]=useState<AnyRoom|null>(null),[connection,setConnection]=useState<Connection>('connecting'),[error,setError]=useState(''),[pending,setPending]=useState(false);
+ const socket=useRef<WebSocket|null>(null),last=useRef<AnyRoom|null>(null),wait=useRef<{id:string;revision:number;timeout:ReturnType<typeof setTimeout>}|null>(null);
  function clearPending(){if(wait.current)clearTimeout(wait.current.timeout);wait.current=null;setPending(false)}
  useEffect(()=>{
   let stopped=false,terminal=false,retry:ReturnType<typeof setTimeout>|undefined,delay=750;
@@ -66,6 +80,26 @@ function useRoom(session:Session|null){
  };
  return {state,connection,error,setError,pending,send};
 }
+type LiveMatchProps = {
+  t: typeof copy[keyof typeof copy];
+  state: AnyRoom;
+  session: Session;
+  available: boolean;
+  send: (action: RoomAction) => boolean;
+  exit: () => void;
+};
+
+// Loading one room should never initialize the other four games.
+function LiveMatch({state,...props}:LiveMatchProps){
+  switch(state.gameId){
+    case 'loot-betrayal':return <DungeonMatch state={state as RoomState<PublicDungeon>} {...props}/>;
+    case 'crown-conspiracy':return <CourtMatch state={state as RoomState<PublicCourt>} {...props}/>;
+    case 'island-traders':return <IslandMatch state={state as RoomState<PublicIsland>} {...props}/>;
+    case 'seven-horizons':return <HorizonMatch state={state as RoomState<PublicHorizon>} {...props}/>;
+    default:return <Match state={state as RoomState<PublicGame>} {...props}/>;
+  }
+}
+
 function App(){
  const hash=useHash();
  const [lang,setLang]=useState<Language>(read('partyboard.language','ru')==='en'?'en':'ru');
@@ -76,12 +110,13 @@ function App(){
  useEffect(()=>store('partyboard.sound',String(sound)),[sound]);
  const [path,query]=hash.split('?');const segments=path.split('/').filter(Boolean);const mode=segments[0]||'home';
  const code=(segments[1]||new URLSearchParams(query).get('code')||'').toUpperCase();
+ const game=gameById(new URLSearchParams(query).get('game')),gameId=game.id;
  const role=mode==='room'?'host':mode==='play'?'player':null;
  const session=useMemo(()=>role&&code?(newSession?.code===code&&newSession.role===role?newSession:getSession(code,role)):null,[role,code,newSession]);
  const room=useRoom(session);
  const [working,setWorking]=useState(false);
  const enter=(s:Session)=>{saveSession(s);setNewSession(s);setFatal('');nav('/'+(s.role==='host'?'room':'play')+'/'+s.code)};
- const make=async()=>{if(working)return;setWorking(true);setFatal('');try{enter(await createRoom(lang))}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
+ const make=async()=>{if(working)return;setWorking(true);setFatal('');try{enter(await createRoom(lang,gameId))}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const doJoin=async(code:string,nickname:string,color:string)=>{setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const exit=()=>{if(session){clearSession(session);setNewSession(null)}nav('/')};
  const go=(dest:string)=>{setFatal('');nav(dest)};
@@ -89,27 +124,33 @@ function App(){
  const isRoom=Boolean(role&&session);
  const lastGame=useRef<{board:number;score:number}|null>(null);
  useEffect(()=>{
-  const g=room.state?.game;if(!g){lastGame.current=null;return}
+  const g=room.state?.game;if(!g||!("board" in g)){lastGame.current=null;return}
   const current={board:g.board.length,score:g.players.reduce((sum,p)=>sum+p.score,0)},previous=lastGame.current;lastGame.current=current;
   if(previous&&(current.board>previous.board||current.score>previous.score)&&sound>0)playChime(sound,current.score>previous.score);
  },[room.state?.revision,sound]);
- return <div className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
+ const currentGame=gameById(room.state?.gameId??gameId);
+ useEffect(()=>{document.title=mode==='host'||room.state?currentGame.name+' · PartyBoard':'PartyBoard'},[currentGame,mode,!!room.state]);
+ return <div data-game={currentGame.id} style={themeFor(currentGame)} className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
   <header className="topbar"><button className="brand" onClick={()=>!isRoom&&go('/')} aria-label="PartyBoard"><img className="brand-mark" src={queen} alt="" aria-hidden="true"/><span>Party<span>Board</span></span></button>
    <div className="top-controls">{isRoom&&<span className={'connection '+room.connection} data-testid="connection-status"><i/>{t[room.connection==='online'?'connected':room.connection]}</span>}
-   {isRoom&&role==='host'&&<button className="icon-btn full" title={t.fullscreen} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.()}}>⛶</button>}
-   <details className="audio"><summary title={t.sound}><Icon name={sound?'sound':'muted'}/></summary><label>{t.volume}<input aria-label={t.volume} type="range" min="0" max="100" value={sound} onChange={e=>setSound(+e.target.value)}/></label></details>
+   {isRoom&&role==='host'&&<button className="icon-btn full" title={t.fullscreen} aria-label={t.fullscreen} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.()}}><Icon name="fullscreen"/></button>}
+   <RulesDialog t={t} gameId={room.state?.gameId??gameId} active={room.state?.status==='IN_GAME'}/><details className="audio"><summary title={t.sound}><Icon name={sound?'sound':'muted'}/></summary><label>{t.volume}<input aria-label={t.volume} type="range" min="0" max="100" value={sound} onChange={e=>setSound(+e.target.value)}/></label></details>
    <button className="language" onClick={()=>setLang(lang==='ru'?'en':'ru')}>{lang==='ru'?'RU / EN':'EN / RU'}</button>
    </div>
   </header>
   {fatal&&<div role="alert" className="error-banner">{fatal}<button onClick={()=>setFatal('')}>×</button></div>}
   {isRoom&&room.error&&<div role="alert" className="error-banner">{room.error}<button onClick={()=>room.setError('')}>×</button></div>}
   {!isRoom&&mode==='home'&&<Landing t={t} go={go}/>}
-  {!isRoom&&mode==='host'&&<main className="center-screen host-choice"><button className="text-button" onClick={()=>go('/')}>← {t.back}</button><h1>{t.choose}</h1><div className="game-card"><Landscape/><div className="game-card-caption"><span className="eyebrow">{t.feature}</span><h2>{t.tileName}</h2><p>{t.tileDescription}</p><span className="metadata">{t.playerCount} · {t.length}</span></div></div><button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}>{working?t.joining:t.create}</button></main>}
-  {!isRoom&&(mode==='join'||role==='player')&&<JoinPanel t={t} initialCode={code} working={working} onJoin={doJoin} back={()=>go('/')}/>}
+  {!isRoom&&mode==='host'&&<GamePicker t={t} go={go} game={game} working={working} make={make}/>}
+  {!isRoom&&(mode==='join'||role==='player')&&<JoinPanel t={t} initialCode={code} working={working} onJoin={doJoin} onResume={enter} back={()=>go('/')}/>}
   {!isRoom&&role==='host'&&<main className="center-screen"><h2>{t.joinMissing}</h2><button className="primary" onClick={()=>go('/host')}>{t.create}</button></main>}
   {isRoom&&!room.state&&<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2><p>{room.connection==='offline'?t.offline:t.connecting}</p><button className="secondary" onClick={exit}>{t.back}</button></main>}
   {room.state&&session&&room.state.status==='LOBBY'&&<Lobby t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'} send={room.send} exit={exit}/>}
-  {room.state&&session&&(room.state.status==='IN_GAME'||room.state.status==='FINISHED')&&room.state.game&&<Suspense fallback={<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2></main>}><Match t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'&&!room.state.paused} send={room.send} exit={exit}/></Suspense>}
+  {room.state&&session&&(room.state.status==='IN_GAME'||room.state.status==='FINISHED')&&room.state.game&&
+    <Suspense fallback={<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2></main>}>
+      <LiveMatch t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'&&!room.state.paused}
+        send={room.send} exit={exit}/>
+    </Suspense>}
   {room.state?.status==='CLOSED'&&<main className="center-screen"><h1>{t.closed}</h1><button className="primary" onClick={exit}>{t.back}</button></main>}
   {!isRoom&&<footer>{t.copyright} <span>◆</span> PartyBoard</footer>}
  </div>

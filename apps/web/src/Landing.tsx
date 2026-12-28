@@ -1,10 +1,14 @@
 import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
 import { Landscape } from './screens';
-import type { Copy } from './i18n';
+import {copy,type Copy} from './i18n';
+import {HomeGuides} from './GameRules';
+import {games,gamePath,themeFor,type Game} from './catalog';
+import {GameIcon} from './GameIcon';
 
 const Valley = lazy(() => import('./Valley').catch(() => ({ default: () => <></> })));
 
 const paths = {
+  fullscreen:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
   monitor:'M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm8 14v4m-5 0h10',
   phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2Zm4 16h2',
   right:'m9 6 6 6-6 6',
@@ -43,26 +47,96 @@ function Scenery(){
   </div>;
 }
 
-export function Landing({t,go}:{t:Copy;go:(path:string)=>void}){
+function Invitation({t,go}:MenuProps){
+  const ru=t===copy.ru;
+  return <button className="home-join" data-testid="join-room" onClick={()=>go('/join')}>
+    <svg aria-hidden="true" className="invitation-art" viewBox="0 0 124 86" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M56 18 23 23 8 40l15 33 60 3 28-23-1-26-35-9" fill="#ffffff15"/>
+      <g transform="rotate(10 63 42)" stroke="#542520" strokeWidth="2.4">
+        <rect x="41" y="6" width="43" height="73" rx="8" fill="#853321"/>
+        <rect x="38" y="3" width="43" height="73" rx="8" fill="#fff5d6"/>
+        <rect x="43" y="13" width="33" height="50" rx="4" fill="#ffe1a0" strokeWidth="1.5"/>
+        <path d="M55 8h9m-6 61h5"/>
+        <path d="M48 24h9v9h-9zm14 0h9v9h-9zM48 38h9v9h-9zm14 1h3v3h5v5h-3v-2h-5z" fill="#6a372a" strokeWidth=".8"/>
+        <path d="M51 27h3v3h-3zm14 0h3v3h-3zM51 41h3v3h-3z" fill="#ffefdf" stroke="none"/>
+      </g>
+      <path fill="#ffe196" d="m22 13 3 9 8 2-8 3-3 9-3-9-8-3 8-2zm76 30 3 11 10 3-10 3-3 11-3-11-10-3 10-3zM98 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+      <path d="M23 51 9 54m16 6-7 6m72-39 14-1m-15 9 10 4" stroke="#ffe6aa" strokeWidth="3"/>
+    </svg>
+    <span><strong>{t.join}</strong><small>{ru?'По коду комнаты':'With a room code'} <Icon name="right"/></small></span>
+  </button>
+}
+
+type MenuProps={t:Copy;go:(path:string)=>void};
+export function Landing({t,go}:MenuProps){
+  const ru=t===copy.ru,lang=ru?0:1;
   return <main className="landing">
     <Scenery/>
     <section className="hero">
-      <div className="hero-content">
-        <div className="crown" aria-hidden="true"><svg viewBox="0 0 60 40"><path d="M10 28 4 8l15 10L30 2l11 16L56 8l-6 20zm1 4h38v5H11z"/></svg></div>
-        <h1 aria-label={t.tileName}>Tile<br/>Kingdom</h1>
-        <div className="facts"><Icon name="players"/>{t.playerCount}<i/><Icon name="clock"/>{t.length}</div>
-        <div className="hero-actions">
-          <button className="primary" data-testid="create-room" onClick={()=>go('/host')}><Icon name="monitor"/><span>{t.host}<small>{t.hostNote}</small></span><Icon name="right"/></button>
-          <button className="secondary" data-testid="join-room" onClick={()=>go('/join')}><Icon name="phone"/><span>{t.join}<small>{t.joinNote}</small></span><Icon name="right"/></button>
+      <div className="home-catalog">
+        <div className="home-intro">
+          <h1>{t.choose}</h1>
+          <p><Icon name="players"/>{t.playerCount}<i/>{ru?'Общий экран и телефоны':'One shared screen and your phones'}</p>
+        </div>
+        <div className="home-game-list" data-testid="home-game-list">
+          {games.map(game=><button key={game.id} className="home-game" style={themeFor(game)}
+            data-testid={'home-'+game.id}
+            onClick={()=>go(gamePath(game))}>
+            <img src={game.thumb} draggable={false} alt=""/>
+            <span className="shelf-copy">
+              <strong>{game.name}</strong>
+              <span className="shelf-meta"><span>{game.genre[lang]}</span><span><Icon name="clock"/>{game.minutes} {ru?'мин':'min'}</span></span>
+            </span>
+          </button>)}
+          <Invitation t={t} go={go}/>
+        </div>
+        <div className="catalog-actions">
+          <button className="catalog-create" data-testid="create-room" onClick={()=>go(gamePath(games[0]))}>
+            <Icon name="monitor"/>{t.create}
+          </button>
+          <button className="learn" onClick={()=>document.getElementById('guide')?.scrollIntoView()}>
+            <Icon name="book"/>{t.showRules}<Icon name="down"/>
+          </button>
         </div>
       </div>
-      <button className="learn" onClick={()=>document.getElementById('guide')?.scrollIntoView()}>{t.showRules}<Icon name="down"/></button>
     </section>
-    <section id="guide"><div>
-      <span className="eyebrow"><Icon name="book"/>{t.showRules}</span>
-      <h2>{t.tagline}</h2><p>{t.intro}</p>
-      <h3>{t.tileName}</h3><p>{t.rules}</p>
-      <button className="primary" onClick={()=>go('/host')}>{t.host}</button>
+    <section id="guide" aria-labelledby="guide-title"><div>
+      <div className="guide-intro">
+        <h2 id="guide-title">{ru?'Как начать партию':'Getting started'}</h2>
+        <p>{ru?'Выберите игру на общем экране и создайте комнату. Каждый игрок сканирует QR-код или вводит код комнаты на своём телефоне. Когда все соберутся, ведущий запускает партию.':'Choose a game and create a room on the shared display. Each player scans the QR code or enters the room code on their phone. Once everyone is in, the host starts the game.'}</p>
+      </div>
+      <HomeGuides t={t} go={go}/>
+      <button className="back-to-shelf" onClick={()=>window.scrollTo({top:0})}>{t.choose}<Icon name="down"/></button>
     </div></section>
+  </main>;
+}
+
+export function GamePicker({t,go,game,working,make}:MenuProps & {game:Game;working:boolean;make:()=>void}){
+  const lang=t===copy.ru?0:1;
+  return <main className="host-choice">
+    <div className="picker-nav">
+      <button className="text-button" onClick={()=>go('/')}><Icon name="right"/>{t.back}</button>
+    </div>
+    <section className="game-feature">
+      <div className="feature-painting">
+        <img key={game.id} src={game.cover} alt="" draggable={false}/>
+      </div>
+      <div className="feature-details">
+        <div key={game.id} className="feature-description" aria-live="polite">
+          <span className="eyebrow"><GameIcon id={game.id}/>{game.genre[lang]}</span>
+          <h1>{game.name}</h1>
+          <div className="feature-facts"><span><Icon name="players"/>{t.playerCount}</span><span><Icon name="clock"/>{game.minutes} {lang?'min':'мин'}</span></div>
+          <p>{game.pitch[lang]}</p>
+        </div>
+        <button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}><Icon name="monitor"/>{working?t.joining:t.create}</button>
+      </div>
+    </section>
+    <nav className="game-options" aria-label={t.choose}>
+      {games.map(item=><button key={item.id} style={themeFor(item)}
+        data-testid={'choose-'+item.id} aria-pressed={game===item} aria-label={item.name} title={item.name}
+        onClick={()=>go(gamePath(item))} disabled={working}>
+        <img src={item.thumb} alt="" draggable={false}/><span>{item.name}</span>
+      </button>)}
+    </nav>
   </main>;
 }

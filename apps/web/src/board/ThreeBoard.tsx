@@ -27,7 +27,7 @@ export default function ThreeBoard(props:ThreeBoardProps){
       scene.current?.renderer.domElement.removeEventListener('webglcontextlost',fallback);
       scene.current?.dispose();scene.current=null;};
   },[]);
-  useEffect(()=>scene.current?.sync(latest.current),[props.game,props.colors]);
+  useEffect(()=>scene.current?.sync(latest.current),[props.game,props.colors,props.scoreHighlight,props.scoreContext]);
   return <section className={`tk-board tk-board--3d ${props.className??''}`}>
     <div className="tk-board__surface tk-board__surface--3d" data-testid="game-board" ref={host}/>
     {loading&&<div className="tk-board__render-loading" aria-live="polite"><span>◇</span><small>Tile Kingdom</small></div>}

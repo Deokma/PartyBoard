@@ -1,7 +1,7 @@
 import type { PublicGame } from '../../../packages/games/tile-kingdom/src/index';
 import type { Action, Session, Language, RoomState as ProtocolRoomState, RoomSettings } from '../../../packages/protocol/src/index';
 export type { Session, Language, Player } from '../../../packages/protocol/src/index';
-export type RoomState=ProtocolRoomState<PublicGame>;
+export type RoomState<G=PublicGame>=ProtocolRoomState<G>;
 export type Settings=RoomSettings;
 export type RoomAction=Action;
 export type Connection='connecting'|'online'|'offline';
@@ -17,6 +17,6 @@ async function request(path:string,body:unknown):Promise<Session>{
  const s=data as Session;if(!s||typeof s.token!=='string'||typeof s.code!=='string'||typeof s.id!=='string'||!['host','player'].includes(s.role))throw new Error('Invalid server response');
  saveSession(s);return s;
 }
-export function createRoom(language:Language){return request('/api/rooms',{language});}
+export function createRoom(language:Language,gameId="tile-kingdom"){return request('/api/rooms',{language,gameId});}
 export function joinRoom(code:string,nickname:string,color:string){return request('/api/rooms/'+encodeURIComponent(code)+'/join',{nickname,color});}
 export function websocketUrl(code:string){const url=new URL(apiBase()+'/api/rooms/'+encodeURIComponent(code)+'/ws');url.protocol=url.protocol==='https:'?'wss:':'ws:';return url.toString();}

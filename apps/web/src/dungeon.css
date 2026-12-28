@@ -1,0 +1,375 @@
+/* Loot & Betrayal — the public vault and the private hand. */
+.app:has(.dungeon-match){
+  --vault-bar:56px;
+  --vault-cream:#fff5da;
+  --peach:#ffcb80;
+  --gold:#ffe296;
+  --stone:#173145;
+  --frost:#b5d8e6;
+  background:#0a1e2b;color:var(--vault-cream)
+}
+.app:has(.dungeon-match) .topbar{
+  background:#0d2433;color:var(--vault-cream);height:var(--vault-bar);flex:none;
+  padding-inline:clamp(12px,2.4vw,36px);border-bottom:1px solid #ffe3ad24
+}
+.app:has(.dungeon-match) .brand-mark{filter:brightness(0) saturate(100%) invert(83%) sepia(32%) saturate(588%) hue-rotate(339deg)}
+.app:has(.dungeon-match) .brand span span{color:var(--peach)}
+.app:has(.dungeon-match) .connection{color:var(--frost)}
+.app:has(.dungeon-match) .top-controls :is(.icon-btn,.audio summary,.language){background:#ffffff12;color:var(--vault-cream);box-shadow:none}
+.dungeon-match{
+  display:flex;flex-direction:column;isolation:isolate;width:100%;margin-inline:auto;
+  color:var(--vault-cream);position:relative
+}
+.dungeon-match .eyebrow{color:var(--peach)}
+.dungeon-heading,.dungeon-heading-actions,.vault-turn,.dungeon-player,.dungeon-log-entry,.vault-news,.arena-played,.vault-banner,.vault-gear,.dungeon-hand header,.equipped>span,.loot-card-header,.phone-stats,.phone-battle{display:flex;align-items:center}
+.dungeon-heading{gap:clamp(14px,2.2vw,40px);padding:clamp(12px,2.2vh,28px) 6px;flex:none}
+.dungeon-heading h1{font-size:clamp(1.38rem,2.05vw,2.45rem);margin-top:4px}
+.dungeon-heading-actions{margin-left:auto;gap:14px;flex:none}
+.dungeon-heading-actions .secondary{min-height:40px;padding:8px 18px;font-size:.95rem}
+.dungeon-heading .loot-exit{min-width:40px;line-height:1;font-size:1.55rem;font-weight:500;min-height:40px}
+.vault-turn{padding-left:clamp(12px,2vw,40px);border-left:1px solid #c7eff737;min-width:0;gap:4px;flex-direction:column;align-items:flex-start}
+.vault-turn span{color:var(--frost);font-size:.84rem;font-weight:650}
+.vault-turn strong{max-width:min(23vw,380px);font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loot-clock{font-weight:850;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.loot-clock.urgent{color:#ff997d}
+.dungeon-illustration{display:block;width:100%;height:auto;object-fit:cover}
+.dungeon-host{
+  padding:0 clamp(12px,1.55vw,38px) clamp(12px,2vh,40px);
+  height:calc(100dvh - var(--vault-bar));min-height:500px;max-width:2300px;
+}
+.dungeon-main-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(278px,24vw,480px);gap:clamp(12px,1.3vw,26px);flex:1;min-height:0}
+.dungeon-side{display:flex;flex-direction:column;min-height:0;gap:14px}
+.dungeon-panel{border-radius:18px;background:var(--stone);padding:clamp(14px,1.25vw,24px)}
+.dungeon-panel h2{font-size:clamp(1.22rem,1.6vw,1.85rem);margin-bottom:13px}
+.dungeon-roster{max-height:76%;overflow:auto;flex:none}
+.dungeon-roster h2{display:flex;align-items:center;justify-content:space-between}
+.dungeon-roster h2 small{color:var(--peach);letter-spacing:0;font:800 clamp(.8rem,.94vw,1.15rem)/1.2 "Nunito Sans Variable",sans-serif}
+.dungeon-player{padding:9px;gap:10px;border-radius:12px}
+.dungeon-player.active{background:#285064;box-shadow:inset 4px 0 #ffce7e}
+.dungeon-player>.player-token{flex:none;width:40px;height:40px}
+.dungeon-player>div{flex:1;min-width:0}
+.dungeon-player strong,.dungeon-player small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dungeon-player strong{font-size:clamp(1rem,1.22vw,1.6rem)}
+.dungeon-player small{color:var(--frost);font-size:clamp(.8rem,.95vw,1.18rem)}
+.dungeon-player>b{color:var(--gold);font-size:1.6rem;line-height:1;text-align:center}
+.dungeon-player>b small{font-size:.68rem;color:var(--peach);margin-bottom:4px}
+.level-track,.battle-meter{overflow:hidden;height:5px;border-radius:6px;margin-top:6px;background:#0e202e}
+.level-track i,.battle-meter i{display:block;border-radius:inherit;height:100%;background:#ffbb5c;transition:width .5s ease}
+.dungeon-log{min-height:0;display:flex;flex-direction:column;flex:1}
+.dungeon-log>div{overflow:auto;scrollbar-color:#45637b transparent}
+.dungeon-log-entry{padding:7px 0;gap:10px;border-top:1px solid #c5ebff22}
+.dungeon-log-entry>span,.dungeon-log-entry .dungeon-illustration{
+  width:40px;height:40px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--peach);background:#091b2b80
+}
+.dungeon-log-entry p{font-size:clamp(.88rem,1vw,1.2rem);line-height:1.3;color:var(--gold);min-width:0;overflow-wrap:anywhere}
+.dungeon-log-entry strong{color:var(--vault-cream)}
+.dungeon-log-entry small,.dungeon-log>p{display:block;color:var(--frost);font-size:clamp(.78rem,.95vw,1.14rem)}
+.dungeon-log-entry:first-child{border-top:none;padding-top:0}
+
+/* Battle stage. Effects are local to the changing element. */
+.dungeon-arena{
+  position:relative;border-radius:20px;isolation:isolate;overflow:hidden;min-height:0;container-type:size;
+  background:#332336 url('./art/dungeon-vault.webp') center / cover;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.dungeon-arena::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#020e1cb3,transparent 58%)}
+.dungeon-arena.in-combat::before{background:linear-gradient(180deg,#07142670,#07142660 55%,#071426f2 100%)}
+.vault-flames{pointer-events:none;position:absolute;inset:0;z-index:-1;overflow:hidden}
+.vault-flames i{position:absolute;width:4px;height:4px;left:var(--side);top:25%;border-radius:100%;background:#fff4ab;box-shadow:0 0 7px 2px #ff983ece;opacity:0}
+.vault-flames::before,.vault-flames::after{content:"";position:absolute;top:-7%;width:30%;height:46%;left:-6%;background:radial-gradient(closest-side,#ffb7354d,transparent);mix-blend-mode:screen}
+.vault-flames::after{left:auto;right:-6%;animation-delay:-.57s}
+.vault-banner{margin-top:auto;margin-bottom:clamp(18px,5cqh,65px);width:min(87%,680px);gap:16px;
+  color:#fff9e6;background:#102234ed;padding:12px 18px 12px 12px;border-radius:20px;
+  box-shadow:0 5px 16px #0e142760,0 1px 0 #ffffff35 inset}
+.vault-banner>img{width:clamp(65px,15cqh,106px);aspect-ratio:1;border-radius:13px}
+.vault-banner>div:first-of-type{min-width:0}
+.vault-banner h2{margin-block:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vault-banner strong{font-size:.95rem;color:var(--frost)}
+.vault-gear{gap:10px;margin-left:auto}
+.vault-gear span{width:clamp(64px,12cqh,95px);aspect-ratio:1;border-radius:10px;border:1px dashed #ffffff47;display:grid;place-items:center;position:relative;color:var(--frost);font-size:.8rem}
+.vault-gear img{height:100%;position:absolute;inset:0;border-radius:inherit}
+.vault-gear b{color:#fff1b1;background:#0f3040;position:absolute;bottom:-6px;right:-5px;padding:3px 6px;border-radius:8px}
+.vault-news,.arena-played{gap:10px;justify-content:center;font-size:clamp(.95rem,3cqh,1.5rem);font-weight:750}
+.vault-news{background:#0b1c2bdf;position:absolute;top:7%;max-width:90%;padding:8px 16px;border-radius:14px;overflow-wrap:anywhere}
+.vault-news .dungeon-illustration,.arena-played .dungeon-illustration{width:48px;height:36px;border-radius:7px;flex:none}
+.vault-paused{position:absolute;inset:0;z-index:4;display:grid;place-items:center;font:700 3rem var(--display);background:#0b1725be;backdrop-filter:blur(4px)}
+.arena-label{color:var(--gold);font-size:clamp(13px,3cqh,26px);font-weight:950;letter-spacing:.18em;text-transform:uppercase;text-shadow:0 2px 6px #000;display:flex;align-items:center;gap:15px}
+.arena-label::before,.arena-label::after{content:"";height:2px;width:10cqw;background:linear-gradient(90deg,transparent,#f3cb78)}
+.arena-label::after{transform:rotate(180deg)}
+.arena-stage{display:flex;gap:clamp(10px,4cqw,65px);align-items:center;justify-content:center;margin:5cqh 0 8cqh;perspective:1200px}
+.arena-combatant{
+  --suit:#19676d;--trim:#9df2dd;
+  position:relative;display:grid;width:min(34cqw,45cqh);border-radius:clamp(13px,3cqh,27px);
+  border:3px solid var(--trim);background:var(--suit);
+  box-shadow:0 6px #092b36,0 13px 35px #0a1626a8;
+}
+.hero-piece{transform:rotate(-4deg)}
+.monster-piece{--suit:#872d28;--trim:#ffbd79;transform:rotate(4deg);box-shadow:0 6px #4e1b21,0 13px 35px #0a1626a8}
+.arena-combatant>img,.arena-combatant .dungeon-art,.arena-combatant .dungeon-illustration{width:100%;display:block;aspect-ratio:1;object-fit:cover;border-radius:inherit}
+.combat-title{position:absolute;inset:auto 0 0;display:grid;align-content:end;padding:14% 6% 6%;background:linear-gradient(0deg,#091728f7 0%,#091728af 55%,transparent 100%);border-radius:inherit}
+.combat-title h2{padding-top:8px;line-height:1.05;font-size:clamp(15px,min(3cqw,4.4cqh),42px);color:#fff9e6;overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 2px 5px #0f1822}
+.combat-title small{color:var(--trim);font-size:clamp(12px,2.6cqh,23px);font-weight:850;margin-top:4px}
+.combat-power{
+  position:absolute;display:grid;justify-items:center;align-content:center;
+  top:-5%;left:-9%;width:32%;aspect-ratio:1;
+  background:var(--suit);border:3px solid var(--trim);border-radius:100%;
+  box-shadow:0 4px #0716226b,0 8px 17px #09152859;
+}
+.monster-piece .combat-power{left:auto;right:-9%}
+.combat-power b{font:700 clamp(24px,min(5.3cqw,7.5cqh),76px)/1 var(--display)}
+.combat-power span{font-size:clamp(10px,2cqh,18px);font-weight:800}
+.arena-versus{color:#ffe7a4;font:italic 700 clamp(30px,min(6cqw,9cqh),90px)/1 Georgia,serif;text-shadow:0 4px #7f331f,0 0 19px #e06115;letter-spacing:-.08em}
+.battle-summary{width:min(80%,850px);display:grid;gap:6px;justify-items:center;color:var(--vault-cream);text-align:center;text-shadow:0 1px 5px #031721}
+.battle-meter{height:clamp(9px,2cqh,20px);background:#fb7958;width:100%;position:relative;margin:0 0 7px;box-shadow:0 0 0 3px #0a1b29cc,0 2px #ffffff42 inset}
+.battle-meter i{background:#53d8bd;border-radius:0}
+.battle-meter:after{content:"";background:white;width:3px;position:absolute;left:50%;inset-block:0}
+.battle-summary p{font-size:clamp(1.1rem,3.8cqh,2.2rem);font-weight:850}
+.battle-summary small{font-size:clamp(.87rem,2.9cqh,1.5rem);color:#f3e5cd}
+.arena-played strong{color:#7ef0cf}
+.arena-played strong.monster-gain{color:#ffbd79}
+@container (height < 440px) or (width < 490px){
+  .combat-power span,.arena-label{display:none}
+  .arena-combatant{width:min(34cqw,49cqh)}
+  .arena-stage{margin-top:1cqh}
+  .combat-title h2{font-size:clamp(13px,3.3cqw,21px)}
+  .combat-title small{font-size:11px}
+  .vault-banner{gap:8px;padding:8px}
+  .vault-gear{display:none}
+  .vault-banner>img{width:54px}
+}
+/* Private hand: keep the current decision beside the thumb while cards scroll. */
+.app:has(.dungeon-phone){--vault-bar:48px;background:linear-gradient(180deg,#071d2dc9,#0d2535 75vh),var(--game-thumb) center top / auto 76vh no-repeat,#0d2535}
+.dungeon-phone{max-width:560px;height:calc(100dvh - var(--vault-bar));padding:0 12px;gap:12px}
+.dungeon-phone .dungeon-heading{gap:7px;padding:13px 0 0}
+.dungeon-phone .vault-title{flex:1}
+.dungeon-phone .vault-title h1{font-size:clamp(18px,4.7vw,22px);text-wrap:balance}
+.dungeon-phone .eyebrow{font-size:10px;letter-spacing:.1em}
+.dungeon-phone .vault-turn{padding-left:0;border:none;text-align:right;align-items:flex-end;gap:0}
+.dungeon-phone .vault-turn span{font-size:11px}
+.dungeon-phone .vault-turn strong{font-size:14px}
+.dungeon-phone .loot-clock{font-size:14px}
+.dungeon-phone .loot-exit{min-width:36px;padding:4px 8px}
+.phone-stats,.phone-battle{flex:none;padding:11px 12px;gap:12px;background:#fffae9;color:#152e3e;border-radius:15px;box-shadow:0 3px 0 #c6ab87}
+.phone-stats div:first-child{flex:1;min-width:0}
+.phone-stats div+div{padding-left:14px;border-left:1px solid #d5ccab}
+.phone-stats strong{display:block;font:700 1.15rem/1.26 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phone-stats small{display:block;font-weight:750;color:#506469;font-size:.8rem}
+.phone-battle{padding:9px;justify-content:space-between;background:#0b1c2ae3;color:var(--vault-cream);box-shadow:none;gap:8px}
+.phone-battle>img,.phone-battle>.dungeon-art{width:clamp(44px,14vw,76px);flex:none}
+.phone-battle img,.phone-battle svg{border-radius:8px;aspect-ratio:1;display:block}
+.phone-battle>div:not(.dungeon-art){min-width:0;flex:1}
+.phone-battle>div:nth-last-child(2){text-align:right}
+.phone-battle h2{font-size:clamp(11px,3.3vw,15px);font-family:inherit;font-weight:850;letter-spacing:0;overflow-wrap:anywhere}
+.phone-battle b{font:700 1.35rem/1.2 var(--display);color:#89efd6}
+.phone-battle>div:nth-last-child(2) b{color:#ffb385}
+.phone-battle>span{font:italic 700 1.15rem Georgia,serif;color:var(--peach)}
+.dungeon-hand{overflow-y:auto;min-height:0;flex:1;padding:5px 5px 14px;margin:0 -5px;scrollbar-width:thin;scrollbar-color:#b4cfe567 transparent}
+.dungeon-hand header{margin:0 0 12px;justify-content:space-between;gap:6px}
+.dungeon-hand h2{font-size:1.28rem}
+.dungeon-hand header span,.dungeon-hand h2 small{font-size:.76rem;color:var(--frost);font-weight:750}
+.dungeon-hand h2 small{font-family:"Nunito Sans Variable",sans-serif;letter-spacing:0}
+.loot-hand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}
+.equipped{margin:23px 0 4px;display:grid;gap:8px}
+.equipped h3{font-size:1rem}
+.equipped>span{font-size:.9rem;gap:9px;color:#ffefcd}
+.equipped .dungeon-illustration{width:49px;aspect-ratio:1.48;border-radius:6px}
+.equipped b{color:#99edc1}
+.phone-action{flex:none;text-align:center;padding:11px 0 max(15px,env(safe-area-inset-bottom));border-top:1px solid #b9d1da33}
+.phone-action p{font-size:.88rem;color:#ffe9bb;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+.phone-action p:not(:last-child){margin-bottom:10px}
+.phone-action .big{width:100%;min-height:50px;padding:8px 10px;font-size:1rem}
+.battle-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+
+/* Illustrated items. The corner number remains visible while browsing. */
+.loot-card{
+  --suit:#196575;
+  display:flex;flex-direction:column;position:relative;
+  border-radius:14px;padding:0;overflow:hidden;color:#372e29;
+  background:linear-gradient(140deg,#fff8e4,#ffe5b8);
+  text-align:center;box-shadow:0 3px 0 #b89a6b,0 6px 12px #020e235e;
+}
+.loot-card.hex{--suit:#a03739}
+.loot-card.boost{--suit:#753a8e}
+.loot-card.aid{--suit:#316748}
+.loot-card .loot-card-header{justify-content:space-between;padding:5px 9px;background:var(--suit);color:#fff4d4}
+.loot-card-type{font-size:.71rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+.loot-power{font-size:1.05rem;font-weight:900;line-height:1.2;letter-spacing:.02em}
+.loot-art-window{background:var(--suit);aspect-ratio:1.74;position:relative}
+.loot-art-window .dungeon-illustration{position:absolute;inset:0;height:100%}
+.loot-card-title{flex:1;display:grid;place-items:center;min-height:49px;padding:6px;text-wrap:balance}
+.loot-card-title strong{font:700 clamp(14px,3.85vw,1.05rem)/1.14 var(--display);letter-spacing:-.03em;overflow-wrap:anywhere}
+.loot-card-bottom,.loot-hint{display:block;margin:0 6px 6px;padding:4px;border-radius:8px;font-size:.74rem;background:#81512416;color:#554132;font-weight:850}
+.loot-card.can-play{outline:2px solid #ffdc84;outline-offset:1px}
+.loot-card.is-locked .loot-art-window{filter:saturate(.77)}
+.loot-card.can-play .loot-hint{background:var(--suit);color:#fff9ed}
+.loot-card:focus-visible{outline:3px solid #77cdff;outline-offset:1px}
+.loot-dialog{
+  padding:0;width:min(365px,calc(100vw - 24px));max-height:calc(100dvh - 26px);border:0;
+  color:#fff9e6;background:#0f2739;box-shadow:0 22px 62px #0008;
+  border-radius:20px;overscroll-behavior:contain
+}
+.loot-dialog::backdrop{background:#020e21ca;backdrop-filter:blur(5px)}
+.loot-dialog-body{padding:16px 16px 7px;text-align:center}
+.loot-dialog .loot-close{position:absolute;top:3px;right:3px;width:40px;height:40px;line-height:1;background:#0d2234;border-radius:50%;font-size:24px;z-index:1}
+.loot-dialog .full-card .loot-card-header{padding:10px 38px 10px 14px}
+.full-card .loot-card-type{font-size:.8rem}
+.full-card .loot-power{font-size:1.3rem}
+.full-card .loot-art-window{aspect-ratio:1.5}
+.loot-dialog .loot-art-window{max-height:32dvh;aspect-ratio:auto;height:min(205px,31vh)}
+.full-card .loot-card-title{flex:none;min-height:0;padding:13px 8px 7px}
+.full-card .loot-card-title strong{font-size:clamp(1.05rem,5vw,1.45rem)}
+.loot-description{margin:0 13px 14px;font-size:.96rem;line-height:1.36}
+.loot-dialog-status{margin:14px 0 10px;color:var(--peach);font-size:.88rem}
+.loot-dialog button.big{width:100%;min-height:48px}
+.loot-dialog .text-button{margin-top:5px}
+.dungeon-victory{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px;background:#10293af0;color:var(--vault-cream);padding:20px;border-radius:22px;max-width:530px;width:100%;margin:auto;box-shadow:0 9px 36px #071a2bb8}
+.dungeon-victory>.dungeon-illustration{width:clamp(70px,16vh,150px);border:2px solid var(--peach);border-radius:50%}
+.dungeon-victory>h2{font-size:2rem;color:var(--gold);text-align:center;overflow-wrap:anywhere;max-width:100%}
+.dungeon-victory .dungeon-roster{width:100%;min-width:0;max-height:none;overflow:visible}
+.dungeon-victory .dungeon-player{padding-block:6px}
+.dungeon-victory button{width:100%}
+.app:has(.dungeon-victory){background:linear-gradient(#0b1b2dda,#0d1d2dd9),var(--game-cover) center/cover}
+.dungeon-match:has(.dungeon-victory){height:auto;min-height:calc(100dvh - var(--vault-bar));padding-bottom:24px}
+
+@media(max-height:760px){
+  .dungeon-host .dungeon-player{padding-block:6px}
+  .dungeon-host .dungeon-panel h2{margin-bottom:6px}
+}
+@media(min-width:761px) and (max-width:1050px){
+  .dungeon-main-grid{grid-template-columns:minmax(0,1fr) 242px}
+  .dungeon-heading{gap:12px}
+  .dungeon-heading-actions{gap:8px}
+  .vault-turn{padding-left:10px}
+  .vault-turn strong{max-width:16vw}
+  .dungeon-host .dungeon-player>.player-token{width:32px;height:32px}
+}
+@media(max-width:760px){
+  .dungeon-host{height:auto;padding:0 10px 14px}
+  .dungeon-host .dungeon-heading{flex-wrap:wrap;gap:8px}
+  .dungeon-host .dungeon-heading-actions{gap:10px}
+  .dungeon-main-grid{grid-template-columns:1fr}
+  .dungeon-arena{height:clamp(360px,53vh,535px)}
+  .dungeon-roster{max-height:none}
+  .dungeon-host .dungeon-side{display:grid}
+  .app:has(.dungeon-match) .topbar{padding-inline:7px}
+  .vault-banner{margin-bottom:10px}
+  .dungeon-hand{overscroll-behavior:contain}
+}
+@media(max-height:700px),(max-width:355px){
+  .dungeon-phone .dungeon-victory{padding:12px;gap:10px}
+  .dungeon-phone .dungeon-victory h2{font-size:1.25rem}
+  .dungeon-phone .dungeon-victory>.dungeon-illustration{width:78px}
+  .dungeon-phone{gap:7px;padding:0 9px}
+  .dungeon-phone .dungeon-heading{padding-top:6px}
+  .dungeon-phone .dungeon-heading h1{font-size:16px;margin-top:1px}
+  .dungeon-phone .eyebrow{font-size:9px}
+  .phone-stats{padding:6px 9px;gap:10px}
+  .phone-stats div+div{padding-left:10px}
+  .phone-stats strong{font-size:1.02rem}
+  .phone-stats small{font-size:11px}
+  .phone-battle{padding:6px;gap:6px}
+  .phone-battle>img,.phone-battle>.dungeon-art{width:40px}
+  .phone-battle b{font-size:1.1rem}
+  .dungeon-hand header{margin-bottom:5px}
+  .dungeon-hand h2{font-size:1.04rem}
+  .dungeon-hand header span{font-size:11px}
+  .loot-hand-grid{gap:10px}
+  .loot-card:not(.full-card) .loot-card-header{padding:3px 7px}
+  .loot-card:not(.full-card) .loot-card-type{font-size:10px}
+  .loot-card:not(.full-card) .loot-power{font-size:14px}
+  .loot-card:not(.full-card) .loot-card-title{min-height:42px}
+  .loot-card:not(.full-card) .loot-card-title strong{font-size:13px}
+  .loot-hint{font-size:11px;padding:2px}
+  .loot-dialog-body{padding:12px 12px 4px}
+  .loot-dialog .loot-art-window{height:min(25vh,140px)}
+  .loot-description{font-size:.88rem;margin-bottom:8px}
+  .loot-dialog-status{margin:12px 4px 8px;font-size:.78rem}
+  .loot-dialog .full-card .loot-card-header{padding-block:7px}
+  .phone-action{padding:7px 0 max(12px,env(safe-area-inset-bottom))}
+  .phone-action .big{min-height:45px;padding:6px;font-size:.95rem}
+  .phone-action p{font-size:.78rem}
+}
+/* A short battle panel leaves less space for the hand than the equipment phase.
+   The hand is the only scrolling area. Actions stay in the bottom grid row. */
+@media(min-height:446px){
+  .dungeon-phone:has(.dungeon-hand){
+    display:grid;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+  }
+  .dungeon-phone:has(.phone-battle){grid-template-rows:auto auto auto minmax(0,1fr) auto}
+  .dungeon-hand{container:hand / size}
+  .loot-hand-grid.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px}
+}
+@container hand (width > 0px){
+  .loot-hand-grid .loot-card{border-radius:11px}
+  .loot-hand-grid .loot-card-header{padding:4px 6px;gap:2px}
+  .loot-hand-grid .loot-card-type{font-size:clamp(9px,2.7cqw,11px);letter-spacing:0}
+  .loot-hand-grid .loot-power{font-size:15px}
+  .loot-hand-grid .loot-card-title strong{font-size:clamp(12px,3.8cqw,16px);hyphens:auto}
+  .loot-hand-grid .loot-card-title{padding:4px 3px;min-height:40px}
+  .loot-hand-grid .loot-hint{margin:0 3px 4px;font-size:clamp(10px,2.8cqw,12px);padding:3px 1px}
+  .loot-hand-grid .loot-art-window{height:clamp(72px,50cqh - 122px,140px);aspect-ratio:auto}
+  .loot-hand-grid[data-count="7"] .loot-art-window{height:clamp(54px,33cqh - 114px,118px)}
+}
+@container hand (height >= 450px){
+  .loot-hand-grid[data-count="3"] .loot-card:last-child{grid-column:1/-1;width:calc(50% - 5px);justify-self:center}
+}
+@container hand (height < 450px){
+  .loot-hand-grid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 7px}
+  .loot-hand-grid:not(.many,[data-count="4"]) .loot-art-window{height:clamp(74px,100cqh - 148px,42cqw)}
+}
+@container hand (height < 382px){
+  .loot-hand-grid:is(.many,[data-count="4"]) .loot-hint{display:none}
+  .loot-hand-grid:is(.many,[data-count="4"]) .loot-card-title{min-height:33px;padding-block:2px}
+  .loot-hand-grid:is(.many,[data-count="4"]) .loot-card-title strong{font-size:clamp(12px,3.45cqw,14px)}
+  .loot-hand-grid:is(.many,[data-count="4"]) .loot-art-window{height:clamp(40px,50cqh - 87px,98px)}
+  .loot-hand-grid:is(.many,[data-count="4"]) .can-play .loot-card-title{color:#fff7e2;background:var(--suit)}
+}
+@container hand (width < 346px){
+  .loot-hand-grid .loot-card-header{padding:4px}
+  .loot-hand-grid .loot-power{font-size:13px}
+}
+@container hand (height < 495px){
+  .loot-hand-grid[data-count="7"] .loot-hint{display:none}
+  .loot-hand-grid[data-count="7"] .loot-card-title{min-height:34px;padding-block:2px}
+  .loot-hand-grid[data-count="7"] .loot-card-title strong{font-size:clamp(12px,3.3cqw,14px)}
+  .loot-hand-grid[data-count="7"] .loot-art-window{height:clamp(40px,33cqh - 85px,90px)}
+  .loot-hand-grid[data-count="7"] .can-play .loot-card-title{color:#fff7e2;background:var(--suit)}
+}
+@container hand (height < 360px){
+  .loot-hand-grid.many{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px}
+  .loot-hand-grid.many .loot-card{
+    display:grid;grid-template-columns:26% minmax(0,1fr);grid-template-rows:auto 1fr;
+    grid-template-areas:'art suit' 'art title';min-height:46px;
+  }
+  .loot-hand-grid.many .loot-card-header{grid-area:suit;padding:1px 5px}
+  .loot-hand-grid.many .loot-power{font-size:12px}
+  .loot-hand-grid.many .loot-art-window{grid-area:art;height:100%}
+  .loot-hand-grid.many .loot-card-title{grid-area:title;min-height:30px}
+  .loot-hand-grid.many .loot-card-title strong{font-size:12px;line-height:1.04}
+}
+@media(max-height:445px){
+  .dungeon-phone{height:auto;padding-bottom:10px}
+  .dungeon-hand{overflow:visible}
+  .loot-hand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .phone-action{position:sticky;bottom:0;background:#0b2132}
+}
+@media(prefers-reduced-motion:no-preference){
+  .vault-flames i{animation:vault-spark 3.8s linear infinite;animation-delay:calc(-1s * var(--spark) * .81)}
+  .vault-flames:before,.vault-flames:after{animation:torch-flicker 2.3s ease-in-out infinite alternate}
+  .arena-combatant{animation:loot-reveal .52s cubic-bezier(.15,.83,.3,1.14) both}
+  .monster-piece{animation-delay:.11s}
+  .arena-played,.vault-news,.loot-dialog[open],.dungeon-victory,.vault-banner{animation:vault-rise .28s ease-out}
+  .combat-power,.dungeon-player>b{animation:vault-pulse .48s ease-out}
+  .loot-hand-grid .loot-card{animation:loot-deal .32s ease-out}
+}
+@keyframes loot-reveal{from{opacity:0;translate:0 20px;rotate:y 76deg;scale:.76}}
+@keyframes loot-deal{from{opacity:.2;translate:0 12px;rotate:-3deg}}
+@keyframes vault-rise{from{opacity:0;translate:0 18px}}
+@keyframes vault-pulse{40%{scale:1.12}}
+@keyframes torch-flicker{0%,30%,87%{opacity:.68}20%,47%,60%,100%{opacity:1}50%{opacity:.52}}
+@keyframes vault-spark{
+  0%{translate:0 0;opacity:0}
+  25%{opacity:.96}
+  100%{translate:calc((var(--spark) - 6)*9px) -25cqh;opacity:0}
+}

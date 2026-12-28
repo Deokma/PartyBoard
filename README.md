@@ -5,6 +5,40 @@ The first game, **Tile Kingdom**, is an original medieval tile-placement game
 inspired by classic tabletop mechanics. Players join a four-character room
 without accounts and play from their own browsers.
 
+
+## Tile Kingdom: turn flow and match review
+
+A turn ends automatically after claiming or skipping a meeple, or after placing a tile with no eligible feature. The server scores completed objects and advances the turn atomically. After the final tile, choose **Review match** on the results screen to explore the final board, filter scores by player, and select any award for its exact formula and highlighted features. The score history includes during-game and final awards, including ties and zero-point minority claims. Matches saved by older versions may contain points with no recorded breakdown; those remain explicitly marked as untracked. Road joins use shared continuous curves and matching edge artwork in both renderers, with distinct landmarks at terminal intersections.
+
+## Loot & Betrayal
+
+Original satirical dungeon card game for 2–5 players. The host chooses the game in the game picker; the room code and phone join flow are the same as Tile Kingdom. Each phone receives only its own cards; the host and rivals receive hand counts and public equipment.
+
+- Everyone begins at level 1 with three cards. Standard mode ends at level 8; short mode at level 4.
+- Prepare: equip a weapon or armor from your hand (one per slot). Open the door to reveal a monster, treasure or trap.
+- Against a monster, opponents take turns deciding to play help, sabotage, or pass. Help strengthens the hero and rewards the helper with a card if the hero wins; sabotage strengthens the monster.
+- The hero may play personal boosts before fighting. Greater power than the monster wins, granting a level and loot. Losing costs a level (minimum 1); retreat instead draws one card. Treasure gives two cards, traps cost one level.
+- Hands are capped at seven cards; drawing beyond this discards the oldest card. The next hero draws a card. The final level must be earned in battle.
+- Room timers/disconnection handling use the shared server, with automatic open/pass/fight actions. Only the authoritative Worker resolves private hands and validates moves.
+
+The dungeon art and card names are original. This is a separate game, not a licensed digital version of a commercial board game.
+
+## Crown & Conspiracy
+
+A secret-role city-building game for 2–5 players: private draft, variable powers, coins and district blueprints, public cities and transparent final scoring. See [rules and verification](docs/crown-conspiracy.md).
+
+## Island Traders
+
+A resource and trade strategy for 2–5 players with an isometric island, private inventories, settlement building and atomic peer trading. See [rules](docs/island-traders.md).
+
+## Seven Horizons
+
+A simultaneous civilization card draft for 2–5 players, three eras, private choices, rotating hands, science and trade. See [rules and verification](docs/seven-horizons.md).
+
+## In-game help and original illustrations
+
+Use the question-mark button on the home screen, in the lobby, or during a match. All five games have a Russian/English quick guide with goal, turn sequence, scoring example and strategic tip. Guides do not interrupt an active match or expose private information. The original vector art includes the Loot deck, seven court portraits and twelve civilization illustrations; local browser gallery tests verify image loading.
+
 ## Run locally
 
 Requirements: Node.js 22+, pnpm 10.25.0, and a browser. Use the same Node/pnpm
@@ -64,6 +98,10 @@ Actual local multiplayer test of the isometric desktop tabletop and two streamli
 | `packages/core` | Reusable game/room logic |
 | `packages/ui` | Reusable visual controls |
 | `packages/games/tile-kingdom` | Tile definitions, placement, feature graphs and scoring |
+| `packages/games/loot-betrayal` | Original dungeon card game with private hands |
+| `packages/games/crown-conspiracy` | Original secret-role and city-building game |
+| `packages/games/island-traders` | Island topology, finite economy and trade |
+| `packages/games/seven-horizons` | Simultaneous draft and civilization scoring |
 | `tests/e2e` | Multiplayer protocol and browser interaction tests |
 
 A room's code maps to a dedicated Durable Object. Secure room sessions identify
@@ -118,3 +156,7 @@ Check the test results and deployment checklist before treating any platform,
 browser or production configuration as supported. Cloudflare account access,
 internet play across networks, actual quota consumption and long-duration
 mobile reconnect behavior are distinct from local automated verification.
+
+### Shared lobby and reconnect
+
+Host invites via room code, QR or copyable link. Seats show online/offline and ready state; host can start with all connected (readiness is advisory, not required). The selected game and precise quick/full match goal are synchronized to every phone. Reopening a room invite on a phone with its existing local session offers a direct resume button. A browser test plays a complete nine-pick Seven Horizons match with five independent phone sessions, disconnect/rejoin before starting and a reload during the match, checking private hands.

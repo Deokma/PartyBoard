@@ -1,4 +1,5 @@
 import { TILE_DEFS, type TileDef } from '../../../../packages/games/tile-kingdom/src/index';
+import { roadCurves, roadPath, roadRut, sampleRoad, roadSeam, paintBevel, terminalPoint, hasTerminalVillage } from './roads';
 
 export const TILE_SIZE = 100;
 export const TILE_TEXTURE_SIZE = 384;
@@ -16,10 +17,6 @@ export function featureAnchor(feature:Feature):XY {
 export function rotatePoint([x,y]:XY, rotation:number):XY {
   for(let i=0;i<((rotation%4)+4)%4;i++) [x,y]=[100-y,x];
   return [x,y];
-}
-function portPoint(port:number):XY {
-  const a=[17,50,83][port%3]??50;
-  switch (Math.floor(port/3)) {case 0:return [a,0];case 1:return [100,a];case 2:return [100-a,100];default:return [0,100-a];}
 }
 function line(ctx:CanvasRenderingContext2D, points:XY[], color:string, width:number) {
   if(!points.length)return;
@@ -115,49 +112,26 @@ function farm(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,a
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);
   line(ctx,[[-w*.5,h*.45],[w*.31,h*.49]],'#6c793f',.53);ctx.restore();
 }
-function roadGeometry(f:Feature){
-  const [x,y]=featureAnchor(f);
-  return f.ports.map(n=>{
-    const [px,py]=portPoint(n);
-    const cp:XY=[px===0?19:px===100?81:px,py===0?19:py===100?81:py];
-    return {start:[px,py] as XY,cp,end:[x,y] as XY};
-  });
-}
-function roadPath(ctx:CanvasRenderingContext2D,paths:ReturnType<typeof roadGeometry>,offsetX=0,offsetY=0){
-  ctx.beginPath();for(const p of paths){ctx.moveTo(p.start[0]+offsetX,p.start[1]+offsetY);ctx.quadraticCurveTo(p.cp[0]+offsetX,p.cp[1]+offsetY,p.end[0]+offsetX,p.end[1]+offsetY);}
-}
-function roadSample(p:ReturnType<typeof roadGeometry>[number],t:number):{x:number,y:number,dx:number,dy:number}{
-  const u=1-t;
-  const x=u*u*p.start[0]+2*u*t*p.cp[0]+t*t*p.end[0];
-  const y=u*u*p.start[1]+2*u*t*p.cp[1]+t*t*p.end[1];
-  const vx=2*u*(p.cp[0]-p.start[0])+2*t*(p.end[0]-p.cp[0]),vy=2*u*(p.cp[1]-p.start[1])+2*t*(p.end[1]-p.cp[1]);
-  const l=Math.hypot(vx,vy)||1;
-  return {x,y,dx:-vy/l,dy:vx/l};
-}
-function drawRoad(ctx:CanvasRenderingContext2D,f:Feature,random:()=>number) {
-  const paths=roadGeometry(f);
-  // Borders first, then the continuous road bed across all branches.
-  for(const [w,c,ox,oy] of [[10.5,'#4b633d75',.2,.9],[8.7,'#6c6341',0,0],[7.5,'#ab925b',0,0],[6.2,'#d2ba7c',0,0],[3.3,'#e1ca95',0,0]] as [number,string,number,number][]){
-    roadPath(ctx,paths,ox,oy);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+function drawRoad(ctx:CanvasRenderingContext2D,f:Feature,random:()=>number,village=false) {
+  const paths=roadCurves(f,village);
+  // One smooth surface and continuous ruts all the way through a joined road.
+  // The shoulders and bed retain identical width at every rotated edge port.
+  for(const [w,c] of [[10.5,'#4b633d75'],[8.7,'#6c6341'],[7.5,'#ab925b'],[6.2,'#d2ba7c']] as [number,string][]){
+    roadPath(ctx,paths);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
   }
+  ctx.strokeStyle='#98784b88';ctx.lineWidth=.32;
+  for(const side of [-1,1])roadRut(ctx,paths,side,1.33,f.ports.length===1);
   for(const p of paths){
-    // Rustic cart ruts, dust and small paving flecks. Stop ruts just before joins.
-    for(const side of [-1,1]){
-      const points:XY[]=[];for(let i=1;i<=19;i++){
-        const q=roadSample(p,i/21);points.push([q.x+q.dx*1.33*side,q.y+q.dy*1.33*side]);
-      }
-      line(ctx,points,'#98784b88',.36);
-    }
     for(let i=0;i<35;i++){
-      const q=roadSample(p,random()),a=(random()-.5)*4.5;
+      const q=sampleRoad(p,random()),a=(random()-.5)*4.5;
       ellipse(ctx,q.x+q.dx*a,q.y+q.dy*a,.14+random()*.3,.1+random()*.2,i%3===0?'#8f774b8a':'#ead6a49c');
     }
     for(let i=0;i<7;i++){
-      const q=roadSample(p,.08+i*.13),a=(random()<.5?-1:1)*(4+random()*.3);
+      const q=sampleRoad(p,.08+i*.13),a=(random()<.5?-1:1)*(4+random()*.3);
       if(q.x>2&&q.x<98&&q.y>2&&q.y<98)ellipse(ctx,q.x+q.dx*a,q.y+q.dy*a,.32,.2,'#6b7245');
     }
   }
-  if(f.ports.length>2){const [x,y]=featureAnchor(f);ellipse(ctx,x,y,4.1,3.8,'#d6bd82');}
+  roadSeam(ctx,f,paths,6.2,'#d2ba7c');
 }
 function cityPolys(f:Feature):XY[][] {
   const anchor=featureAnchor(f);
@@ -287,13 +261,31 @@ function monastery(ctx:CanvasRenderingContext2D,f:Feature,random:()=>number){
   for(const dx of [-10.2,9.3])tree(ctx,x+dx,y+6,1.7,random,1);
   wallTower(ctx,x-12,y+9,1.7);wallTower(ctx,x+11,y+8.8,1.7);
 }
-function roadEnds(ctx:CanvasRenderingContext2D,roads:Feature[],random:()=>number){
-  // Distinct roads that terminate on one tile are marked with separate small stoneheads.
-  // Never connect features that the rules model as disjoint.
+function roadEnds(ctx:CanvasRenderingContext2D,roads:Feature[],random:()=>number,village:boolean){
+  // Cobblestone thresholds announce a terminal road, not an arbitrary dead end.
+  // At a junction each approach ends at an independent entrance to a wayside inn.
   for(const f of roads)if(f.ports.length===1){
-    const [x,y]=featureAnchor(f);
-    ellipse(ctx,x,y,3.1,2.8,'#af995f');ellipse(ctx,x,y,2.4,2.1,'#ccbb87');
-    for(let i=0;i<10;i++)ellipse(ctx,x+(random()-.5)*3.9,y+(random()-.5)*3.4,.22,.16,'#90794eb0');
+    const [x,y]=terminalPoint(f,village);
+    const c=roadCurves(f,village)[0],q=sampleRoad(c,1);
+    ellipse(ctx,x,y,4.0,4.0,'#84694b');
+    ellipse(ctx,x,y,3.5,3.5,'#c0aa82');
+    for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2;
+      ellipse(ctx,x+Math.cos(a)*2.65,y+Math.sin(a)*2.65,.43,.32,i%3===0?'#937f62':'#decca4');
+    }
+    for(const d of [-1,1]){
+      const bx=x+q.dx*d*3.1,by=y+q.dy*d*3.1;
+      ellipse(ctx,bx+.4,by+.45,.88,.84,'#584937');ellipse(ctx,bx,by,.74,.68,'#e1cfa5');
+    }
+  }
+  if(village){
+    // Separate paved approaches surround a recognizable tiny settlement without
+    // drawing an invisible scoring connector between its independent roads.
+    ellipse(ctx,50.7,50.8,9.0,8.8,'#48513b7e');
+    ellipse(ctx,50,50,8.45,8.45,'#8e8060');
+    ellipse(ctx,50,50,7.85,7.85,'#c0ad85');
+    building(ctx,45,43.6,10,9.2,random,0);
+    ellipse(ctx,50,55.4,1.7,1.45,'#706d56');ellipse(ctx,50,55.25,1.1,.94,'#799a8e');
   }
 }
 export function tileCanvas(tileId:string):HTMLCanvasElement {
@@ -314,12 +306,12 @@ export function tileCanvas(tileId:string):HTMLCanvasElement {
       for(let j=0;j<(kind===2?9:5);j++)tree(ctx,clamp(gx+(random()-.5)*12,2.5,97.5),clamp(gy+(random()-.5)*10,2.5,97.5),.95+random()*2.0,random,j%3);
     }
     const roads=def.features.filter(f=>f.kind==='road');
-    roads.forEach(f=>drawRoad(ctx,f,random));roadEnds(ctx,roads,random);
+    const village=hasTerminalVillage(roads);
+    roads.forEach(f=>drawRoad(ctx,f,random,village));roadEnds(ctx,roads,random,village);
     def.features.filter(f=>f.kind==='city').forEach(f=>drawCity(ctx,f,random));
     def.features.filter(f=>f.kind==='monastery').forEach(f=>monastery(ctx,f,random));
   }
-  // Printed-board bevel only; illustrations still meet exactly at every edge.
-  line(ctx,[[.25,99.75],[.25,.25],[99.75,.25]],'#fff0be83',.36);
-  line(ctx,[[.25,99.75],[99.75,99.75],[99.75,.25]],'#292c1992',.49);
+  // Open road ports remain continuous across tile seams.
+  paintBevel(ctx,def,.25,'#fff0be83','#292c1992',.36,.49);
   memo.set(tileId,canvas);return canvas;
 }

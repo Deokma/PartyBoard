@@ -1,5 +1,6 @@
 import { TILE_DEFS, type TileDef } from '../../../../packages/games/tile-kingdom/src/index';
 import { featureAnchor, rotatePoint } from './art';
+import { roadCurves, roadPoint, roadPath, roadRut, roadSeam, sampleRoad, hasTerminalVillage, terminalPoint, paintBevel } from './roads';
 import grassUrl from '../art/terrain-grass.webp';
 import stoneUrl from '../art/terrain-stone.webp';
 import roadUrl from '../art/terrain-road.webp';
@@ -18,20 +19,6 @@ export async function loadMaterialImages():Promise<MaterialImages>{
     const i=new Image();i.onload=()=>resolve([name,i]);i.onerror=()=>resolve([name,null]);i.src=url;
   })));
   return Object.fromEntries(pairs) as MaterialImages;
-}
-interface Curve {start:XY;control:XY;end:XY}
-function roadsFor(f:Feature):Curve[]{
-  const [x,y]=featureAnchor(f);
-  return f.ports.map(port=>{
-    // Exact edge centers; x/z direction rotates together with the tile.
-    const edge=Math.floor(port/3),a=[17,50,83][port%3]??50;
-    const start:XY=edge===0?[a,0]:edge===1?[100,a]:edge===2?[100-a,100]:[0,100-a];
-    const [px,py]=start;
-    return {start,control:[px===0?19:px===100?81:px,py===0?19:py===100?81:py],end:[x,y]};
-  });
-}
-function sample(c:Curve,t:number):XY{
-  const u=1-t;return [u*u*c.start[0]+2*u*t*c.control[0]+t*t*c.end[0],u*u*c.start[1]+2*u*t*c.control[1]+t*t*c.end[1]];
 }
 function cityPolys(f:Feature):XY[][]{
   const anchor=featureAnchor(f),sides=[...new Set(f.ports.map(n=>Math.floor(n/3)))];
@@ -63,9 +50,6 @@ function cityWalls(polys:XY[][]):{a:XY;b:XY}[]{
 }
 function pathPolys(ctx:CanvasRenderingContext2D,ps:XY[][]){
   ctx.beginPath();for(const p of ps){ctx.moveTo(...p[0]);p.slice(1).forEach(q=>ctx.lineTo(...q));ctx.closePath();}
-}
-function pathRoads(ctx:CanvasRenderingContext2D,paths:Curve[]){
-  ctx.beginPath();for(const p of paths){ctx.moveTo(...p.start);ctx.quadraticCurveTo(...p.control,...p.end);}
 }
 function brush(ctx:CanvasRenderingContext2D,image:HTMLImageElement|null,fallback:string,scale:number):CanvasPattern|string{
   if(!image)return fallback;
@@ -100,11 +84,12 @@ export function surfaceFor(tileId:string,maps:MaterialImages,s=512):HTMLCanvasEl
   ctx.fillStyle=hash(tileId)%2?'#b4a8560a':'#506a3e08';ctx.fillRect(0,0,100,100);
   if(def){
     const cities=def.features.filter(f=>f.kind==='city').map(cityPolys);
-    const allRoads=def.features.filter(f=>f.kind==='road').flatMap(roadsFor);
-    const nearRoad=(x:number,y:number)=>allRoads.some(p=>Array.from({length:13},(_,i)=>sample(p,i/12)).some(([a,b])=>Math.hypot(a-x,b-y)<8));
+    const roads=def.features.filter(f=>f.kind==='road'),village=hasTerminalVillage(roads);
+    const allRoads=roads.flatMap(f=>roadCurves(f,village));
+    const nearRoad=(x:number,y:number)=>allRoads.some(p=>Array.from({length:13},(_,i)=>roadPoint(p,i/12)).some(([a,b])=>Math.hypot(a-x,b-y)<8));
     for(const f of def.features.filter(f=>f.kind==='field')){
       const [x,y]=featureAnchor(f);
-      if(!cities.some(ps=>inside(ps,x,y))&&!nearRoad(x,y)){
+      if(!cities.some(ps=>inside(ps,x,y))&&!nearRoad(x,y)&&(!village||Math.hypot(x-50,y-50)>15)){
         if(random()<.63)farmTexture(ctx,x+(random()-.5)*7,y+(random()-.5)*7,random);
         for(let i=0;i<32;i++){
           const a=cap(x+(random()-.5)*20,1,99),b=cap(y+(random()-.5)*20,1,99);
@@ -112,29 +97,31 @@ export function surfaceFor(tileId:string,maps:MaterialImages,s=512):HTMLCanvasEl
         }
       }
     }
-    for(const f of def.features.filter(f=>f.kind==='road')){
-      const paths=roadsFor(f);
-      for(const [w,color] of [[10,'#4e633b70'],[8.3,'#846c45'],[7.1,brush(ctx,maps.road,'#c0a475',.135)]] as [number,string|CanvasPattern][]){
-        pathRoads(ctx,paths);ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.stroke();
+    for(const f of roads){
+      const paths=roadCurves(f,village);
+      for(const [w,color] of [[10.5,'#4e633b70'],[8.7,'#846c45'],[7.1,brush(ctx,maps.road,'#c0a475',.135)]] as [number,string|CanvasPattern][]){
+        roadPath(ctx,paths);ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.stroke();
       }
-      for(const p of paths)for(const d of [-1,1]){
-        ctx.beginPath();
-        for(let j=1;j<=20;j++){
-          const t=j/22,[x,y]=sample(p,t),[nx,ny]=sample(p,Math.min(1,t+.007)),l=Math.hypot(nx-x,ny-y)||1;
-          const q:[number,number]=[x-(ny-y)/l*d*1.35,y+(nx-x)/l*d*1.35];
-          if(j===1)ctx.moveTo(...q);else ctx.lineTo(...q);
-        }
-        ctx.strokeStyle='#876a3b8c';ctx.lineWidth=.24;ctx.stroke();
+      ctx.strokeStyle='#876a3b8c';ctx.lineWidth=.24;
+      for(const d of [-1,1])roadRut(ctx,paths,d,1.35,f.ports.length===1);
+      roadSeam(ctx,f,paths,7.1,'#c0a475');
+      if(f.ports.length===1){
+        const [x,y]=terminalPoint(f,village);
+        ctx.beginPath();ctx.arc(x,y,4.0,0,Math.PI*2);ctx.fillStyle='#84694b';ctx.fill();
+        ctx.save();ctx.beginPath();ctx.arc(x,y,3.55,0,Math.PI*2);ctx.clip();stonePaving(ctx,maps.stone);ctx.restore();
       }
+    }
+    if(village){
+      ctx.beginPath();ctx.arc(50,50,8.5,0,Math.PI*2);ctx.fillStyle='#847a57';ctx.fill();
+      ctx.save();ctx.beginPath();ctx.arc(50,50,7.85,0,Math.PI*2);ctx.clip();stonePaving(ctx,maps.stone);ctx.restore();
     }
     for(const ps of cities){ctx.save();pathPolys(ctx,ps);ctx.clip();stonePaving(ctx,maps.stone);ctx.fillStyle='#b8aa8026';ctx.fillRect(0,0,100,100);ctx.restore();}
     for(const f of def.features.filter(f=>f.kind==='monastery')){
       const [x,y]=featureAnchor(f);ctx.save();ctx.beginPath();ctx.roundRect(x-13,y-12,26,24,2);ctx.clip();stonePaving(ctx,maps.stone);ctx.restore();
     }
   }
-  // Common narrow print bevel, no opaque frame around road or city ports.
-  ctx.strokeStyle='#e7e0b370';ctx.lineWidth=.3;ctx.beginPath();ctx.moveTo(.15,99.85);ctx.lineTo(.15,.15);ctx.lineTo(99.85,.15);ctx.stroke();
-  ctx.strokeStyle='#393d29a0';ctx.beginPath();ctx.moveTo(.15,99.85);ctx.lineTo(99.85,99.85);ctx.lineTo(99.85,.15);ctx.stroke();
+  // Board outlines are interrupted where adjoining roads must join.
+  paintBevel(ctx,def,.15,'#e7e0b370','#393d29a0',.3,.3);
   return c;
 }
 export type PieceKind='masonry'|'roof'|'turret'|'spire'|'wood'|'trunk'|'foliage'|'dark'|'brass'|'banner'|'stone';
@@ -190,9 +177,10 @@ export function miniatureFor(tileId:string):Piece[]{
   const out:Piece[]=[],def=TILE_DEFS[tileId],random=rng(hash(tileId+'miniatures'));
   if(!def)return out;
   const cities=def.features.filter(f=>f.kind==='city').map(f=>({f,polys:cityPolys(f)}));
-  const routes=def.features.filter(f=>f.kind==='road').flatMap(roadsFor).flatMap(p=>Array.from({length:16},(_,i)=>sample(p,i/15)));
+  const roads=def.features.filter(f=>f.kind==='road'),village=hasTerminalVillage(roads);
+  const routes=roads.flatMap(f=>roadCurves(f,village)).flatMap(p=>Array.from({length:16},(_,i)=>roadPoint(p,i/15)));
   const monasteries=def.features.filter(f=>f.kind==='monastery').map(featureAnchor);
-  const isFree=(x:number,z:number)=>x>6&&x<94&&z>6&&z<94&&!cities.some(c=>inside(c.polys,x,z))&&!routes.some(([a,b])=>Math.hypot(a-x,b-z)<6.8)&&!monasteries.some(([a,b])=>Math.hypot(a-x,b-z)<14);
+  const isFree=(x:number,z:number)=>x>6&&x<94&&z>6&&z<94&&!cities.some(c=>inside(c.polys,x,z))&&!routes.some(([a,b])=>Math.hypot(a-x,b-z)<6.8)&&!monasteries.some(([a,b])=>Math.hypot(a-x,b-z)<14)&&(!village||Math.hypot(x-50,z-50)>14);
   for(const c of cities){
     const boundaries=cityWalls(c.polys);
     const towerPositions:XY[]=[];
@@ -229,6 +217,22 @@ export function miniatureFor(tileId:string):Piece[]{
     out.push(item('brass',x,z-5.8,top+.343,.033,.007,.008,'#c3a45c'));
     out.push(item('dark',x,z-2.6,top+.14,.016,.025,.005,'#535341'));
   }
+  // Wayside settlements read as a shared destination, not a joined road.
+  // Bollards mark the threshold of each separate scoring feature.
+  for(const f of roads)if(f.ports.length===1){
+    const [x,z]=terminalPoint(f,village),q=sampleRoad(roadCurves(f,village)[0],1);
+    for(const side of [-1,1]){
+      const bx=x+q.dx*side*3.1,bz=z+q.dy*side*3.1;
+      out.push(item('stone',bx,bz,top,.014,.028,.014,'#dfcfab'));
+      out.push(item('stone',bx,bz,top+.025,.018,.009,.018,'#e5d7b6'));
+    }
+  }
+  if(village){
+    house(out,50,48.4,.102,.089,.073,random);
+    out.push(item('turret',50,55.3,top,.031,.023,.031,'#b3a68a'));
+    out.push(item('turret',50,55.3,top+.022,.022,.005,.022,'#7c9786'));
+  }
+
   const treeSpots:XY[]=[];
   for(const f of def.features.filter(f=>f.kind==='field')){
     const [x,z]=featureAnchor(f),count=5+(hash(f.id+tileId)%4);

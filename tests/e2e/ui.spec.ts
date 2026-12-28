@@ -189,8 +189,12 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
       }
       await confirm.click();
       const skip=player.getByTestId('skip-meeple');
-      await reachable(skip,44);
+      // The server may finish immediately when there is no legal meeple.
+      await expect.poll(async()=>await skip.isVisible()||(await current.innerText()).trim()!==nickname).toBe(true);
+      const canChooseMeeple=await skip.isVisible();
+      if(canChooseMeeple)await reachable(skip,44);
       if(turn===0){
+        expect(canChooseMeeple).toBe(true);
         const feature=player.locator('[data-testid^="meeple-feature-"], .feature-list button').first();
         await reachable(feature,40);
         await feature.click();
@@ -198,10 +202,10 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
         await reachable(place,44); await expect(place).toBeEnabled();
         await screenshot(player,'phone-meeple',testInfo);
         await place.click();
-      }else await skip.click();
-      const end=player.getByTestId('end-turn');
-      await reachable(end,44); await end.click();
-      await expect(current).not.toHaveText(nickname);
+      }else if(canChooseMeeple) await skip.click();
+      await expect(player.getByTestId('end-turn')).toHaveCount(0);
+      await expect(current).toHaveText(names[1-names.indexOf(nickname)]);
+      await expect(phones[1-names.indexOf(nickname)].getByTestId("confirm-tile")).toBeVisible();
       await noHorizontalOverflow(player); await noHorizontalOverflow(page);
     }
     const hostBoard=await boardCanvas(page,730,420,true);

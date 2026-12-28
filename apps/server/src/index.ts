@@ -142,18 +142,17 @@ export class Room extends DurableObject<Env> {
     return room;
   }
   private sessions(room:StoredRoom):Session[] { return [room.host,...room.players]; }
-  private publicState(room:StoredRoom): RoomState & {gameId:string} {
+  private publicState(room:StoredRoom,viewer?:string): RoomState & {gameId:string} {
     return {code:room.code,status:room.status,revision:room.revision,gameId:room.gameId,players:room.players.map(({id,nickname,color,ready,connected})=>({id,nickname,color,ready,connected})),
-      settings:room.settings,game:room.game!==null ? requireGame(room.gameId).view(room.game) : null,paused:room.paused,deadline:room.deadline};
+      settings:room.settings,game:room.game!==null ? requireGame(room.gameId).view(room.game,viewer) : null,paused:room.paused,deadline:room.deadline};
   }
   private send(socket:WebSocket,data:unknown):void {try {socket.send(JSON.stringify(data));} catch {/* socket is closing */}}
-  private state(socket:WebSocket,room:StoredRoom):void {this.send(socket,{v:1,type:"STATE",state:this.publicState(room)});}
+  private state(socket:WebSocket,room:StoredRoom):void {this.send(socket,{v:1,type:"STATE",state:this.publicState(room,(socket.deserializeAttachment() as SocketData|null)?.sessionId??undefined)});}
   private broadcast(room:StoredRoom):void {
-    const msg=JSON.stringify({v:1,type:"STATE",state:this.publicState(room)});
     const ids=new Set(this.sessions(room).filter(s=>!s.revoked).map(s=>s.id));
     for(const ws of this.ctx.getWebSockets()) {
       const attachment=ws.deserializeAttachment() as SocketData|null;
-      if(ws.readyState===1 && attachment?.sessionId && ids.has(attachment.sessionId)) {try{ws.send(msg);}catch{/* closing */}}
+      if(ws.readyState===1 && attachment?.sessionId && ids.has(attachment.sessionId)) {try{this.state(ws,room);}catch{/* closing */}}
     }
   }
   private expiry(room:StoredRoom):number {return room.lastActivity+(room.status==="LOBBY"?LOBBY_TTL:GAME_TTL);}
@@ -184,7 +183,10 @@ export class Room extends DurableObject<Env> {
   }
   private setDeadline(room:StoredRoom,reset:boolean):void {
     if(room.status!=="IN_GAME" || room.paused || !room.game) {room.deadline=null;room.deadlineReason=null;return;}
-    if(this.activePlayer(room)?.revoked){room.deadline=Date.now()+1;room.deadlineReason="disconnect";return;}
+    // In a simultaneous draft with a configured clock, a revoked seat is
+    // handled at the shared deadline, never by replacing the round's clock.
+    const sharedTimer=room.settings.timerSeconds>0&&Boolean(requireGame(room.gameId).automaticRound);
+    if(this.activePlayer(room)?.revoked&&!sharedTimer){room.deadline=Date.now()+1;room.deadlineReason="disconnect";return;}
     if(room.settings.timerSeconds>0) {
       if(reset||room.deadline===null||room.deadlineReason!=="timer") room.deadline=Date.now()+room.settings.timerSeconds*1000;
       room.deadlineReason="timer";
@@ -295,8 +297,10 @@ export class Room extends DurableObject<Env> {
         if(typeof msg.id!=="string"||!/^[A-Za-z0-9_.:-]{1,100}$/.test(msg.id)) return fail(400,"Invalid action ID");
         actionId=msg.id;
         if(session.seen.includes(actionId)){this.state(socket,room);return;}
-        if(msg.revision!==room.revision) return fail(409,"State changed; try again");
         const action=object(msg.action);
+        // Simultaneous draft choices commute only inside the same authenticated match/era/round.
+        // The engine independently rejects cards not in the player's own hand and duplicate choices.
+        if(msg.revision!==room.revision && !(msg.revision<room.revision&&room.status==="IN_GAME"&&room.game&&session.role==="player"&&requireGame(room.gameId).acceptsConcurrent?.(room.game,action))) return fail(409,"State changed; try again");
         await this.action(room,session,action);
         session.seen.push(actionId); if(session.seen.length>128)session.seen.shift();
         await this.save(room);
@@ -388,7 +392,11 @@ export class Room extends DurableObject<Env> {
     try{room.game=adapter.apply(room.game,session.id,action);}catch(e){return fail(409,e instanceof Error?e.message.slice(0,200):"Illegal move");}
     const turn=adapter.turn(room.game);
     if(turn.finished){room.status="FINISHED";room.paused=false;}
-    this.setDeadline(room,previous!==turn.player);
+    const changedRound=Boolean(adapter.acceptsConcurrent&&!adapter.acceptsConcurrent(room.game,action));
+    const reset=adapter.automaticRound&&room.settings.timerSeconds>0
+      ?changedRound
+      :previous!==turn.player||changedRound;
+    this.setDeadline(room,reset);
   }
   async webSocketClose(socket:WebSocket):Promise<void> {
     return this.serialize(async()=>{
@@ -438,7 +446,9 @@ export class Room extends DurableObject<Env> {
       if(room.status==="IN_GAME"&&room.game&&!room.paused&&room.deadline!==null&&now>=room.deadline){
         // Resolve a stalled turn via the same engine as interactive play.
         const adapter=requireGame(room.gameId);
-        room.game=adapter.automaticTurn(room.game);
+        room.game=room.deadlineReason==="timer"&&adapter.automaticRound
+          ?adapter.automaticRound(room.game)
+          :adapter.automaticTurn(room.game);
         if(adapter.turn(room.game).finished)room.status="FINISHED";
         this.setDeadline(room,true);
         await this.save(room);

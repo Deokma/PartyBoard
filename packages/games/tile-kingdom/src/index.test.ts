@@ -9,7 +9,7 @@ const pt=(tileId:string,x:number,y:number,rotation=0):PlacedTile=>({tileId,x,y,r
 function fixture(board:PlacedTile[],meeples:Meeple[]=[]):GameState{
   return {
     ...createGame(["a","b","c"]),board,currentPlayer:"a",currentTile:null,phase:"meeple",
-    deck:[],lastPlaced:board[board.length-1]!,meeples,scored:[],
+    deck:["abbey"],lastPlaced:board[board.length-1]!,meeples,scored:[],
     players:["a","b","c"].map(id=>({id,score:0,meeples:7-meeples.filter(m=>m.player===id).length})),
   };
 }
@@ -78,7 +78,9 @@ describe("connected features and scoring",()=>{
     const result=skip(s);
     expect(result.players.map(p=>[p.score,p.meeples])).toEqual([[3,7],[3,7],[0,7]]);
     expect(result.meeples).toHaveLength(0);
-    expect(end(result).players.map(p=>p.score)).toEqual([3,3,0]);
+    expect(result.currentPlayer).toBe("b");
+    expect(result.phase).toBe("tile");
+    expect(()=>end(result)).toThrow("WRONG_PHASE");
   });
   it("counts city tiles and shields, including small cities",()=>{
     const board=[pt("city-cap",0,0),pt("city-cap-shield",0,-1,2)];
@@ -95,13 +97,15 @@ describe("connected features and scoring",()=>{
     for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++) if(x||y) board.push(pt("abbey",x,y));
     const s=skip(fixture(board,[man("a",0,0,"m")]));
     expect(s.players[0]).toMatchObject({score:9,meeples:7});
-    expect(end(s).players[0]?.score).toBe(9);
+    expect(s.currentPlayer).toBe("b");
+    expect(s.phase).toBe("tile");
+    expect(()=>end(s)).toThrow("WRONG_PHASE");
   });
   it("scores incomplete cities and shields, roads and monasteries at the end",()=>{
     const board=[pt("city-cap-shield",0,0),pt("straight",1,0),pt("abbey",0,1)];
-    const s=skip(fixture(board,[man("a",0,0,"c"),man("b",1,0,"r"),man("c",0,1,"m")]));
+    const s={...fixture(board,[man("a",0,0,"c"),man("b",1,0,"r"),man("c",0,1,"m")]),deck:[]};
     expect(s.players.map(p=>p.score)).toEqual([0,0,0]);
-    const final=end(s);
+    const final=skip(s);
     expect(final.players.map(p=>p.score)).toEqual([2,1,3]);
     expect(final.meeples).toHaveLength(0);
     expect(final.phase).toBe("finished");
@@ -111,7 +115,7 @@ describe("connected features and scoring",()=>{
     const s=skip(fixture(board,[man("a",0,0,"f")]));
     expect(s.players[0]?.score).toBe(0);
     expect(s.players[0]?.meeples).toBe(6);
-    expect(end(s).players[0]).toMatchObject({score:6,meeples:7});
+    expect(skip({...fixture(board,[man("a",0,0,"f")]),deck:[]}).players[0]).toMatchObject({score:6,meeples:7});
   });
   it("does not count the same completed adjacent city twice",()=>{
     // Neither field around the city-span is connected through its city boundaries.
@@ -131,6 +135,76 @@ describe("connected features and scoring",()=>{
     expect(meepleOptions(s)).toEqual(["m"]);
   });
 });
+describe("authoritative score ledger",()=>{
+  it("records tied road majorities and exact feature positions without mutating input",()=>{
+    const board=[pt("abbey-road",0,-1),pt("straight",0,0),pt("abbey-road",0,1,2)];
+    const original=fixture(board,[man("a",0,-1,"r"),man("b",0,1,"r")]);
+    const result=skip(original),view=publicGame(result);
+    expect(original.scoreLedger).toEqual([]);
+    expect(view.scoreSummary).toBeUndefined();
+    expect(view.scoreLedger).toHaveLength(1);
+    expect(view.scoreLedger![0]).toMatchObject({
+      sequence:1,turn:2,timing:"during",reason:"completed-feature",kind:"road",complete:true,
+      units:3,shields:0,adjacentCompletedCities:0,pointsPerUnit:1,featurePoints:3,
+      awards:[{player:"a",meeples:1,majority:true,points:3},{player:"b",meeples:1,majority:true,points:3}],
+    });
+    expect(view.scoreLedger![0]!.nodes).toEqual(expect.arrayContaining([{x:0,y:-1,featureId:"r"},{x:0,y:0,featureId:"r"},{x:0,y:1,featureId:"r"}]));
+    view.scoreLedger![0]!.awards[0]!.points=99;view.scoreLedger![0]!.nodes[0]!.x=99;
+    expect(result.scoreLedger![0]!.awards[0]!.points).toBe(3);
+    expect(result.scoreLedger![0]!.nodes.every(n=>n.x===0)).toBe(true);
+  });
+  it("records majority and minority awards, including zero point claimants",()=>{
+    const board=[pt("abbey-road",0,-1),pt("straight",0,0),pt("abbey-road",0,1,2)];
+    const result=skip({...fixture(board,[man("a",0,-1,"r"),man("b",0,0,"r"),man("b",0,1,"r")]),deck:[]});
+    const ledger=result.scoreLedger!;
+    expect(ledger[0]?.awards).toEqual([{player:"a",meeples:1,majority:false,points:0},{player:"b",meeples:2,majority:true,points:3}]);
+    expect(publicGame(result).scoreSummary).toEqual([
+      {player:"a",total:0,recorded:0,untracked:0,during:0,final:0,byKind:{road:0,city:0,monastery:0,field:0}},
+      {player:"b",total:3,recorded:3,untracked:0,during:3,final:0,byKind:{road:3,city:0,monastery:0,field:0}},
+      {player:"c",total:0,recorded:0,untracked:0,during:0,final:0,byKind:{road:0,city:0,monastery:0,field:0}},
+    ]);
+  });
+  it("records city shields and completed monastery neighborhood during normal scoring",()=>{
+    const cityBoard=[pt("city-cap",0,0),pt("city-cap-shield",0,-1,2)];
+    const city=skip(fixture(cityBoard,[man("a",0,0,"c")])).scoreLedger![0]!;
+    expect(city).toMatchObject({kind:"city",timing:"during",complete:true,units:2,shields:1,pointsPerUnit:2,featurePoints:6});
+    const abbeyBoard=[pt("abbey",0,0)];
+    for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)if(x||y)abbeyBoard.push(pt("abbey",x,y));
+    const abbey=skip(fixture(abbeyBoard,[man("a",0,0,"m")])).scoreLedger![0]!;
+    expect(abbey).toMatchObject({kind:"monastery",timing:"during",complete:true,units:9,pointsPerUnit:1,featurePoints:9,nodes:[{x:0,y:0,featureId:"m"}]});
+    expect(abbey.contextTiles).toHaveLength(9);
+  });
+  it("records exact incomplete end-of-match formulas and monastery context",()=>{
+    const board=[pt("city-cap-shield",0,0),pt("straight",1,0),pt("abbey",0,1)];
+    const result=skip({...fixture(board,[man("a",0,0,"c"),man("b",1,0,"r"),man("c",0,1,"m")]),deck:[]});
+    const ledger=result.scoreLedger!;
+    expect(ledger.map(e=>e.sequence)).toEqual([1,2,3]);
+    expect(ledger.every(e=>e.timing==="final"&&e.reason==="final-feature"&&!e.complete)).toBe(true);
+    expect(ledger.find(e=>e.kind==="city")).toMatchObject({units:1,shields:1,pointsPerUnit:1,featurePoints:2});
+    expect(ledger.find(e=>e.kind==="road")).toMatchObject({units:1,pointsPerUnit:1,featurePoints:1});
+    expect(ledger.find(e=>e.kind==="monastery")).toMatchObject({units:3,pointsPerUnit:1,featurePoints:3,contextTiles:expect.arrayContaining([{x:0,y:0},{x:1,y:0},{x:0,y:1}])});
+    expect(publicGame(result).scoreSummary?.map(s=>[s.total,s.recorded,s.untracked,s.during,s.final])).toEqual([[2,2,0,0,2],[1,1,0,0,1],[3,3,0,0,3]]);
+  });
+  it("records distinct completed adjacent cities and a zero-point farm",()=>{
+    const board=[pt("city-twins",0,0),pt("city-cap",0,-1,2),pt("city-cap",0,1)];
+    const result=skip({...fixture(board,[man("a",0,0,"f")]),deck:[]});
+    expect(result.scoreLedger).toHaveLength(1);
+    expect(result.scoreLedger![0]).toMatchObject({kind:"field",timing:"final",reason:"final-farm",complete:false,units:2,adjacentCompletedCities:2,pointsPerUnit:3,featurePoints:6,awards:[{player:"a",meeples:1,majority:true,points:6}]});
+    expect(result.scoreLedger![0]!.contextTiles).toHaveLength(3);
+    const emptyFarm=skip({...fixture([pt("abbey",0,0)],[man("a",0,0,"f")]),deck:[]});
+    expect(emptyFarm.scoreLedger).toHaveLength(1);
+    expect(emptyFarm.scoreLedger![0]).toMatchObject({kind:"field",units:0,featurePoints:0,awards:[{player:"a",meeples:1,majority:true,points:0}]});
+  });
+  it("discloses prior untracked points in loaded pre-ledger games",()=>{
+    const original={...fixture([pt("straight",0,0)],[man("a",0,0,"r")]),deck:[],scoreLedger:undefined};
+    original.players[0]!.score=11;
+    const final=skip(original);
+    expect(publicGame(final).scoreSummary?.[0]).toMatchObject({player:"a",total:12,recorded:1,untracked:11,during:0,final:1});
+    expect(final.scoreLedger).toHaveLength(1);
+    expect(publicGame(autoTurn(final)).scoreLedger).toEqual(publicGame(final).scoreLedger);
+    expect(()=>applyGameAction(final,final.currentPlayer,{type:"END_TURN"})).toThrow("GAME_FINISHED");
+  });
+});
 describe("authoritative game loop",()=>{
   it("rejects wrong turn, invalid phase, and preserves input and private state",()=>{
     const s=createGame(["a","b"]);
@@ -146,6 +220,56 @@ describe("authoritative game loop",()=>{
     expect(client).not.toHaveProperty("scored");
     client.players[0]!.score=999;
     expect(s.players[0]!.score).toBe(0);
+  });
+  it("finishes a legal meeple placement atomically and preserves last tile highlight",()=>{
+    const s={...fixture([pt("city-cap",0,0),pt("city-cap",0,-1,2)]),phase:"meeple" as const};
+    const next=applyGameAction(s,"a",{type:"PLACE_MEEPLE",featureId:"c"});
+    expect(next.phase).toBe("tile");
+    expect(next.currentPlayer).toBe("b");
+    expect(next.players[0]).toMatchObject({score:4,meeples:7});
+    expect(next.lastPlaced).toMatchObject({x:0,y:-1});
+    expect(next.currentTile).toBe("abbey");
+    expect(meepleOptions(next)).toEqual([]);
+    expect(()=>applyGameAction(next,"a",{type:"END_TURN"})).toThrow("NOT_YOUR_TURN");
+  });
+  it("automatically passes turn when no reserve meeples remain",()=>{
+    const s={...createGame(["a","b","c"]),currentTile:"abbey",deck:["abbey","abbey"]};
+    s.players[0]!.meeples=0;
+    const move=legalPlacements(s.board,"abbey")[0]!;
+    const next=applyGameAction(s,"a",{type:"PLACE_TILE",...move});
+    expect(next.currentPlayer).toBe("b");
+    expect(next.phase).toBe("tile");
+    expect(next.lastPlaced).toEqual({x:move.x,y:move.y});
+    expect(next.board).toHaveLength(2);
+    expect(next.deck).toEqual(["abbey"]);
+    expect(autoTurn(s).currentPlayer).toBe("b");
+    expect(autoTurn(s).board).toHaveLength(2);
+  });
+  it("automatically passes when the only claimable feature is occupied",()=>{
+    const s={...fixture([pt("straight",0,0)],[man("b",0,0,"r")]),phase:"tile" as const,currentTile:"straight",simplified:true};
+    const next=applyGameAction(s,"a",{type:"PLACE_TILE",x:0,y:1,rotation:0});
+    expect(next.phase).toBe("tile");
+    expect(next.currentPlayer).toBe("b");
+    expect(next.players[0]?.meeples).toBe(7);
+    expect(next.meeples).toEqual(s.meeples);
+  });
+  it("ends the match automatically after the last tile when meeple choice is impossible",()=>{
+    const s={...createGame(["a","b"]),currentTile:"abbey",deck:[]};
+    s.players[0]!.meeples=0;
+    const move=legalPlacements(s.board,"abbey")[0]!;
+    const next=applyGameAction(s,"a",{type:"PLACE_TILE",...move});
+    expect(next.phase).toBe("finished");
+    expect(next.board).toHaveLength(2);
+    expect(next.currentTile).toBeNull();
+    expect(autoTurn(s).phase).toBe("finished");
+  });
+  it("completes legacy end phases once without overlapping the next player's move",()=>{
+    const legacy={...fixture([pt("abbey",0,0)]),phase:"end" as const};
+    const next=autoTurn(legacy);
+    expect(next.currentPlayer).toBe("b");
+    expect(next.phase).toBe("tile");
+    expect(next.board).toHaveLength(1);
+    expect(()=>applyGameAction(next,"a",{type:"END_TURN"})).toThrow("NOT_YOUR_TURN");
   });
   it("switches turn after score resolution",()=>{
     const s=createGame(["a","b"]);
@@ -175,7 +299,7 @@ describe("authoritative game loop",()=>{
           s=choice && actions%4!==0
             ?applyGameAction(s,player,{type:"PLACE_MEEPLE",featureId:choice})
             :applyGameAction(s,player,{type:"SKIP_MEEPLE"});
-        }else s=end(s);
+        }else throw new Error("Unexpected legacy end phase");
         expect(s.board.length+s.deck.length+Number(!!s.currentTile)+s.discarded).toBe(72);
         for(const [i,p] of s.players.entries()){
           expect(p.meeples+s.meeples.filter(m=>m.player===p.id).length).toBe(7);
@@ -183,12 +307,23 @@ describe("authoritative game loop",()=>{
           expect(p.score).toBeGreaterThanOrEqual(prev.players[i]!.score);
         }
         expect(new Set(s.board.map(t=>t.x+","+t.y)).size).toBe(s.board.length);
-        expect(++actions).toBeLessThan(220);
+        expect(++actions).toBeLessThan(144);
       }
       expect(s.players.every(p=>p.meeples===7)).toBe(true);
       expect(s.meeples).toHaveLength(0);
       expect(s.board.length+s.discarded).toBe(72);
       expect(s.players.some(p=>p.score>0)).toBe(true);
+      const ledger=s.scoreLedger!;
+      expect(ledger.map(e=>e.sequence)).toEqual(ledger.map((_,i)=>i+1));
+      expect(ledger.every((e,i)=>e.turn>=0&&e.turn<72&&(!i||e.turn>=ledger[i-1]!.turn))).toBe(true);
+      expect(new Set(ledger.map(e=>e.featureKey)).size).toBe(ledger.length);
+      expect(ledger.every(e=>e.featurePoints===(e.units+e.shields)*e.pointsPerUnit)).toBe(true);
+      for(const summary of publicGame(s).scoreSummary!){
+        expect(summary.recorded).toBe(summary.total);
+        expect(summary.untracked).toBe(0);
+        expect(Object.values(summary.byKind).reduce((a,b)=>a+b,0)).toBe(summary.total);
+        expect(summary.during+summary.final).toBe(summary.total);
+      }
     }
   },15000);
   it("discards tiles with no legal placement and reaches finished state",()=>{

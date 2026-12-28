@@ -2,9 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Application, Container, Graphics, Sprite, Texture, Text } from 'pixi.js';
 import { TILE_DEFS, featureComponents, type PlacedTile } from '../../../../packages/games/tile-kingdom/src/index';
 import { featureAnchor, rotatePoint, tileCanvas, TILE_SIZE } from './art';
+import { cornerSegments } from './roads';
+import {scoreNodes,scoreContextTiles} from './scoreGeometry';
 import type { BoardProps, Position } from './Board';
 
 const size=TILE_SIZE;
+function cornerHighlight(g:Graphics,x:number,y:number,color:string,width:number,alpha:number){
+  for(const [a,b] of cornerSegments(1.5,12)){
+    g.moveTo(x+a[0],y+a[1]).lineTo(x+b[0],y+b[1]).stroke({color,width,alpha});
+  }
+  return g;
+}
 const clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 const key=({x,y}:Position)=>`${x},${y}`;
 function frontier(board:PlacedTile[]):Position[]{
@@ -40,6 +48,7 @@ class BoardScene {
   world=new Container();
   terrain=new Container();
   overlay=new Container();
+  scoreOverlay=new Container();
   effects=new Container();
   highlights:{graphic:Graphics;age:number}[]=[];
   previousCompleted=new Set<string>();
@@ -60,7 +69,7 @@ class BoardScene {
   lastPinch=0;
   lastPinchCenter:Position|null=null;
   constructor(readonly app:Application,private readonly host:HTMLElement,private readonly latest:()=>BoardProps) {
-    this.world.addChild(this.terrain,this.effects,this.overlay);app.stage.addChild(this.world);
+    this.world.addChild(this.terrain,this.effects,this.overlay,this.scoreOverlay);app.stage.addChild(this.world);
     app.stop();
     const canvas=app.canvas;
     canvas.addEventListener('pointerdown',this.pointerDown);
@@ -93,7 +102,7 @@ class BoardScene {
     if(this.manual){this.camera.x+=dx;this.camera.y+=dy;this.target.x+=dx;this.target.y+=dy;}else this.fit(!this.initialized);
     this.applyCamera();this.invalidate();
   }
-  applyCamera(){this.world.scale.set(this.camera.scale);this.world.position.set(this.camera.x,this.camera.y);}
+  applyCamera(){this.world.scale.set(this.camera.scale);this.world.position.set(this.camera.x,this.camera.y);for(const mark of this.scoreMarks)mark.scale.set(Math.max(1,.68/this.camera.scale));}
   tick=(now:number)=> {
     this.frame=null;
     const ms=Math.min(Math.max(1,now-this.lastTime),80);this.lastTime=now;
@@ -136,9 +145,40 @@ class BoardScene {
     s.rotation=tile.rotation*Math.PI/2;
     return s;
   }
+  private scoreMarks:Graphics[]=[];
+  private drawScore(props:BoardProps){
+    this.clearLayer(this.scoreOverlay);this.scoreMarks=[];
+    const board=props.game?.board??[],nodes=scoreNodes(board,props.scoreHighlight),context=scoreContextTiles(board,nodes,props.scoreContext);
+    const paths=new Graphics(),selectedTiles=new Set<string>();
+    for(const tile of context)cornerHighlight(paths,tile.x*size,tile.y*size,'#a8c6df',2,.72);
+    for(const n of nodes){
+      const x=n.tile.x*size,y=n.tile.y*size,k=key(n.tile);
+      if(!selectedTiles.has(k)){cornerHighlight(paths,x,y,n.color,2.4,.86);selectedTiles.add(k);}
+      for(const path of n.paths){
+        if(!path.length)continue;
+        paths.moveTo(x+path[0][0],y+path[0][1]);path.slice(1).forEach(([a,b])=>paths.lineTo(x+a,y+b));
+        paths.stroke({color:n.color,width:7,alpha:.60,cap:'round',join:'round'});
+        paths.moveTo(x+path[0][0],y+path[0][1]);path.slice(1).forEach(([a,b])=>paths.lineTo(x+a,y+b));
+        paths.stroke({color:'#fff8cb',width:1.55,alpha:.94,cap:'round',join:'round'});
+      }
+    }
+    this.scoreOverlay.addChild(paths);
+    for(const n of nodes){
+      const marker=new Graphics().circle(0,0,9.3).fill({color:'#19262b',alpha:.78})
+        .circle(0,0,7.15).stroke({color:'#fff7dd',width:3.1})
+        .circle(0,0,7.15).stroke({color:n.color,width:1.9})
+        .circle(0,0,2.5).fill(n.color);
+      marker.position.set(n.tile.x*size+n.anchor[0],n.tile.y*size+n.anchor[1]);
+      this.scoreOverlay.addChild(marker);this.scoreMarks.push(marker);
+    }
+    this.host.dataset.scoreHighlightCount=String(nodes.length);
+    this.host.dataset.scoreContextCount=String(context.length);
+  }
+
   sync(props:BoardProps){
     const previous=this.props.selected;
     this.props=props;
+    this.drawScore(props);
     const game=props.game;
     this.clearLayer(this.overlay);
     if(!game){this.entering=[];this.clearLayer(this.terrain);this.prevKeys.clear();this.previousCompleted.clear();this.previousMeeples.clear();this.clearLayer(this.effects);this.highlights=[];this.manual=false;this.initialized=false;this.invalidate();return;}
@@ -156,7 +196,7 @@ class BoardScene {
                     const gx=tile.x*size+x,gy=tile.y*size+y;
           glow.circle(gx,gy,17).fill({color:'#ffdc73',alpha:.22}).stroke({width:1.7,color:'#fff5bd',alpha:.97});
           glow.circle(gx,gy,12.5).stroke({width:.6,color:'#f8e8ad',alpha:.96});
-          glow.rect(tile.x*size+2,tile.y*size+2,size-4,size-4).stroke({width:2.1,color:'#e6b958',alpha:.78});
+          cornerHighlight(glow,tile.x*size,tile.y*size,'#e6b958',2.1,.78);
           for(let i=0;i<8;i++){
             const a=i*Math.PI/4,u=Math.cos(a),v=Math.sin(a);
             glow.moveTo(gx+u*19,gy+v*19).lineTo(gx+u*23,gy+v*23).stroke({width:1.15,color:'#fff4c2',alpha:.94});
@@ -210,12 +250,12 @@ class BoardScene {
       if(selected&&game.legalPlacements.some(p=>p.x===selected.x&&p.y===selected.y&&p.rotation===rotation)){
         const ghost=this.sprite({...selected,tileId:game.currentTile,rotation});ghost.alpha=.94;
         this.overlay.addChild(ghost);
-        this.overlay.addChild(new Graphics().roundRect(selected.x*size+1.5,selected.y*size+1.5,size-3,size-3,3).stroke({color:'#fffde6',width:5}));
+        this.overlay.addChild(cornerHighlight(new Graphics(),selected.x*size,selected.y*size,'#fffde6',4,1));
       }
     }
     if(game.lastPlaced){
       const {x,y}=game.lastPlaced;
-      const border=new Graphics().rect(x*size+1,y*size+1,size-2,size-2).stroke({color:'#f8dc92',width:2,alpha:.73});
+      const border=cornerHighlight(new Graphics(),x*size,y*size,'#f8dc92',2,.73);
       this.overlay.addChild(border);
     }
     const currentMeeples=new Set<string>();
@@ -369,7 +409,7 @@ export default function FlatBoard(props:BoardProps){
     void init();
     return()=>{cancelled=true;const current=scene.current;if(current?.app===app){current.destroy();scene.current=null;app.destroy({removeView:true},{children:true});}};
   },[]);
-  useEffect(()=>scene.current?.sync(latest.current),[props.game,props.rotation,props.selected?.x,props.selected?.y,props.selectedFeature,props.colors,props.hints,!!props.onFeatureSelect,!!props.onSelect]);
+  useEffect(()=>scene.current?.sync(latest.current),[props.game,props.rotation,props.selected?.x,props.selected?.y,props.selectedFeature,props.colors,props.hints,!!props.onFeatureSelect,!!props.onSelect,props.scoreHighlight,props.scoreContext]);
   return <section className={`tk-board ${props.className??''}`}>
     <div className="tk-board__surface" data-testid="game-board" ref={host}/>
     <div className="tk-board__compass" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" strokeDasharray="1 3"/><path d="M32 6L36 26L56 32L36 36L32 58L28 36L8 32L28 28Z" fill="none" stroke="currentColor" strokeWidth="1.2"/><path d="M32 10V32L28 28Z M54 32H32L36 28Z M32 55V32L36 36Z M10 32H32L28 36Z" fill="currentColor"/><circle cx="32" cy="32" r="3" fill="currentColor"/></svg></div>

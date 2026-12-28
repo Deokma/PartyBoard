@@ -6,22 +6,45 @@ export interface Session {code:string; token:string; role:Role; id:string}
 export interface Player {id:string; nickname:string; color:string; connected:boolean; ready:boolean}
 export interface RoomSettings {short:boolean; timerSeconds:number; assistance:boolean; simplified?:boolean}
 export interface RoomState<Game=unknown> {
-  code:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
+  code:string; gameId?:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
   players:Player[]; settings:RoomSettings; game:Game|null; paused:boolean; deadline:number|null;
 }
+export type IslandResource='wood'|'clay'|'grain'|'wool'|'ore';
+export type IslandResourceMap=Partial<Record<IslandResource,number>>;
+export type CourtRole='whisperer'|'regent'|'scribe'|'broker'|'mason'|'wright'|'watchman';
 export type Action =
  | {type:'START_GAME'|'PAUSE'|'RESUME'|'RESET'|'SKIP_MEEPLE'|'END_TURN'|'LEAVE'|'REQUEST_STATE'}
  | {type:'KICK';playerId:string}
  | {type:'READY';ready?:boolean}
  | ({type:'SETTINGS';settings?:Partial<RoomSettings>} & Partial<RoomSettings>)
  | {type:'PLACE_TILE';x:number;y:number;rotation:number}
- | {type:'PLACE_MEEPLE';featureId:string};
+ | {type:'PLACE_MEEPLE';featureId:string}
+ | {type:'DUNGEON_OPEN'|'DUNGEON_PASS'|'DUNGEON_FIGHT'|'DUNGEON_RETREAT'}
+ | {type:'DUNGEON_CARD';cardId:string}
+ | {type:'COURT_DRAFT';role:CourtRole}
+ | {type:'COURT_MARK';role:CourtRole|null}
+ | {type:'COURT_INCOME';choice:'coins'|'blueprints'}
+ | {type:'COURT_BUILD'|'COURT_DISCARD';cardId:string}
+  | {type:'COURT_END'}
+ | {type:'ISLAND_OUTPOST'|'ISLAND_TOWN';vertex:string}
+ | {type:'ISLAND_ROAD';edge:string}
+ | {type:'ISLAND_STORM';tile:string}
+ | {type:'ISLAND_ROLL'|'ISLAND_END'}
+ | {type:'ISLAND_BANK_TRADE';give:IslandResource;want:IslandResource}
+ | {type:'ISLAND_OFFER';target:string|null;give:IslandResourceMap;want:IslandResourceMap}
+ | {type:'ISLAND_ACCEPT'|'ISLAND_DECLINE'|'ISLAND_CANCEL';offerId:number}
+ | {type:'HORIZON_CHOOSE';cardId:string;mode:'build'|'salvage';draftId:string;era:number;round:number};
 export type ClientMessage = {v:1;type:'AUTH';token:string} | {v:1;type:'ACTION';id:string;revision:number;action:Action};
 export type ServerMessage<Game=unknown> = {v:1;type:'STATE';state:RoomState<Game>} | {v:1;type:'ERROR';message:string;id?:string};
-const simple = new Set(['START_GAME','PAUSE','RESUME','RESET','SKIP_MEEPLE','END_TURN','LEAVE','REQUEST_STATE']);
+const simple = new Set(['START_GAME','PAUSE','RESUME','RESET','SKIP_MEEPLE','END_TURN','LEAVE','REQUEST_STATE','DUNGEON_OPEN','DUNGEON_PASS','DUNGEON_FIGHT','DUNGEON_RETREAT','COURT_END','ISLAND_ROLL','ISLAND_END']);
+const courtRoles=new Set<CourtRole>(['whisperer','regent','scribe','broker','mason','wright','watchman']);
+function courtRole(v:unknown):v is CourtRole{return typeof v==='string'&&courtRoles.has(v as CourtRole)}
 function record(v:unknown): v is Record<string,unknown> {return typeof v==='object'&&v!==null&&!Array.isArray(v)}
 function str(v:unknown,max:number):v is string {return typeof v==='string'&&v.length>0&&v.length<=max}
 function integer(v:unknown,min:number,max:number):v is number {return typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max}
+const islandResources=new Set<IslandResource>(['wood','clay','grain','wool','ore']);
+function islandResource(v:unknown):v is IslandResource{return typeof v==='string'&&islandResources.has(v as IslandResource)}
+function islandMap(v:unknown):v is IslandResourceMap{return record(v)&&Object.entries(v).every(([k,n])=>islandResource(k)&&integer(n,0,9))&&Object.values(v).length>0&&(Object.values(v) as number[]).reduce((a,b)=>a+b,0)>=1&&(Object.values(v) as number[]).reduce((a,b)=>a+b,0)<=9}
 function settings(v:unknown):boolean {return record(v)&&Object.entries(v).every(([k,x])=>k==='timerSeconds'?integer(x,0,600):['short','assistance','simplified'].includes(k)&&typeof x==='boolean')}
 export function parseClientMessage(input:unknown):ClientMessage {
   if(!record(input)||input.v!==1)throw Error('Invalid protocol version');
@@ -29,6 +52,18 @@ export function parseClientMessage(input:unknown):ClientMessage {
   if(input.type!=='ACTION'||!str(input.id,96)||!integer(input.revision,0,Number.MAX_SAFE_INTEGER)||!record(input.action))throw Error('Invalid message');
   const a=input.action; let action:Action;
   if(typeof a.type==='string'&&simple.has(a.type))action={type:a.type} as Action;
+  else if((a.type==='ISLAND_OUTPOST'||a.type==='ISLAND_TOWN')&&str(a.vertex,64))action={type:a.type,vertex:a.vertex};
+  else if(a.type==='ISLAND_ROAD'&&str(a.edge,64))action={type:a.type,edge:a.edge};
+  else if(a.type==='ISLAND_STORM'&&str(a.tile,64))action={type:a.type,tile:a.tile};
+  else if(a.type==='ISLAND_BANK_TRADE'&&islandResource(a.give)&&islandResource(a.want)&&a.give!==a.want)action={type:a.type,give:a.give,want:a.want};
+  else if(a.type==='ISLAND_OFFER'&&(a.target===null||str(a.target,96))&&islandMap(a.give)&&islandMap(a.want))action={type:a.type,target:a.target,give:a.give,want:a.want};
+  else if((a.type==='ISLAND_ACCEPT'||a.type==='ISLAND_DECLINE'||a.type==='ISLAND_CANCEL')&&integer(a.offerId,1,1000000))action={type:a.type,offerId:a.offerId};
+  else if(a.type==='HORIZON_CHOOSE'&&str(a.cardId,64)&&str(a.draftId,64)&&integer(a.era,1,3)&&integer(a.round,1,4)&&(a.mode==='build'||a.mode==='salvage'))action={type:a.type,cardId:a.cardId,mode:a.mode,draftId:a.draftId,era:a.era,round:a.round};
+  else if(a.type==='COURT_DRAFT'&&courtRole(a.role))action={type:a.type,role:a.role};
+  else if(a.type==='COURT_MARK'&&(a.role===null||courtRole(a.role)))action={type:a.type,role:a.role};
+  else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
+  else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
+  else if(a.type==='DUNGEON_CARD'&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='PLACE_TILE'&&integer(a.x,-72,72)&&integer(a.y,-72,72)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};
   else if(a.type==='PLACE_MEEPLE'&&str(a.featureId,64))action={type:a.type,featureId:a.featureId};
   else if(a.type==='KICK'&&str(a.playerId,96))action={type:a.type,playerId:a.playerId};

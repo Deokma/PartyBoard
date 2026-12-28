@@ -26,6 +26,38 @@ export type GameAction =
   | { type: "SKIP_MEEPLE" }
   | { type: "END_TURN" };
 export interface GameOptions { short?: boolean; simplified?: boolean }
+export interface ScoreAward {
+  /** Monotonically increasing 1-based scoring-event number. */
+  sequence:number;
+  /** Number of played non-start tiles when points were awarded. */
+  turn:number;
+  timing:"during"|"final";
+  kind:FeatureKind;
+  complete:boolean;
+  reason:"completed-feature"|"final-feature"|"final-farm";
+  featureKey:string;
+  nodes:{x:number;y:number;featureId:string}[];
+  /** Occupied monastery neighborhood or adjacent completed farm city tiles. */
+  contextTiles?:Position[];
+  /** Distinct feature tiles; occupied monastery neighborhood; or complete adjacent cities for a field. */
+  units:number;
+  shields:number;
+  adjacentCompletedCities:number;
+  pointsPerUnit:number;
+  featurePoints:number;
+  /** All claimants, including minority players who receive zero points. */
+  awards:{player:string;meeples:number;majority:boolean;points:number}[];
+}
+export interface PlayerScoreSummary {
+  player:string;
+  total:number;
+  recorded:number;
+  /** Points already present in old saved matches without a recorded ledger. */
+  untracked:number;
+  during:number;
+  final:number;
+  byKind:Record<FeatureKind,number>;
+}
 export interface GameState {
   board: PlacedTile[];
   players: GamePlayer[];
@@ -36,10 +68,14 @@ export interface GameState {
   lastPlaced: Position | null;
   meeples: Meeple[];
   scored: string[];
+  /** Optional for existing persisted rooms from pre-ledger versions. */
+  scoreLedger?:ScoreAward[];
   discarded: number;
   simplified: boolean;
 }
 export interface PublicGame {
+  scoreLedger?:ScoreAward[];
+  scoreSummary?:PlayerScoreSummary[];
   board: PlacedTile[];
   players: GamePlayer[];
   currentPlayer: string;
@@ -261,32 +297,83 @@ export function meepleOptions(state:GameState):string[] {
     return !!c && meeplesFor(c,state.meeples).length===0;
   }).map(f=>f.id);
 }
-function awardAndReturn(state:GameState,c:FeatureComponent,final:boolean) {
+function copyScoreLedger(ledger:ScoreAward[]|undefined):ScoreAward[] {
+  return (ledger??[]).map(entry=>({...entry,nodes:entry.nodes.map(node=>({...node})),
+    contextTiles:entry.contextTiles?.map(tile=>({...tile})),awards:entry.awards.map(award=>({...award}))}));
+}
+function uniquePositions(list:Position[]):Position[] {
+  return [...new Map(list.map(({x,y})=>[key(x,y),{x,y}])).values()];
+}
+function scoreAward(state:GameState,c:FeatureComponent,final:boolean,awards:ScoreAward["awards"],components:FeatureComponent[]):ScoreAward {
+  const tileCount=uniquePositions(c.nodes.map(n=>n.tile)).length;
+  const shields=c.kind==="city"?c.nodes.reduce((sum,n)=>sum+(n.feature.shields??0),0):0;
+  const adjacentCompletedCities=c.kind==="field"?c.adjacentCityKeys.length:0;
+  const units=c.kind==="monastery"?c.points:c.kind==="field"?adjacentCompletedCities:tileCount;
+  const pointsPerUnit=c.kind==="city"?(c.complete?2:1):c.kind==="field"?3:1;
+  let contextTiles:Position[]|undefined;
+  if(c.kind==="monastery"){
+    const {x,y}=c.nodes[0]!.tile;
+    contextTiles=uniquePositions(state.board.filter(tile=>Math.abs(tile.x-x)<=1&&Math.abs(tile.y-y)<=1));
+  } else if(c.kind==="field"){
+    const cityKeys=new Set(c.adjacentCityKeys);
+    contextTiles=uniquePositions(components.filter(city=>cityKeys.has(city.key)).flatMap(city=>city.nodes.map(node=>node.tile)));
+  }
+  return {
+    sequence:(state.scoreLedger?.length??0)+1,turn:Math.max(0,state.board.length-1),
+    timing:final?"final":"during",kind:c.kind,complete:c.complete,
+    reason:!final?"completed-feature":c.kind==="field"?"final-farm":"final-feature",
+    featureKey:c.key,nodes:c.nodes.map(n=>({x:n.tile.x,y:n.tile.y,featureId:n.feature.id})),
+    ...(contextTiles===undefined?{}:{contextTiles}),
+    units,shields,adjacentCompletedCities,pointsPerUnit,featurePoints:c.points,awards,
+  };
+}
+function playerScoreSummary(state:GameState):PlayerScoreSummary[] {
+  return state.players.map(player=>{
+    const byKind:Record<FeatureKind,number>={road:0,city:0,monastery:0,field:0};
+    let during=0,final=0;
+    for(const entry of state.scoreLedger??[]){
+      const points=entry.awards.find(award=>award.player===player.id)?.points??0;
+      byKind[entry.kind]+=points;
+      if(entry.timing==="during") during+=points;else final+=points;
+    }
+    const recorded=during+final;
+    return {player:player.id,total:player.score,recorded,untracked:player.score-recorded,during,final,byKind};
+  });
+}
+function awardAndReturn(state:GameState,c:FeatureComponent,final:boolean,components:FeatureComponent[]) {
   const men=meeplesFor(c,state.meeples);
   if(!men.length) return;
   const counts=new Map<string,number>();
   for(const m of men) counts.set(m.player,(counts.get(m.player)??0)+1);
   const majority=Math.max(...counts.values());
+  const awards:ScoreAward["awards"]=[];
   for(const player of state.players){
     const num=counts.get(player.id)??0;
-    if(num===majority) player.score+=c.points;
+    const wins=num===majority,points=wins?c.points:0;
+    if(num) awards.push({player:player.id,meeples:num,majority:wins,points});
+    player.score+=points;
     player.meeples+=num;
   }
+  const entry=scoreAward(state,c,final,awards,components);
+  (state.scoreLedger??=[]).push(entry);
   const removed=new Set(men);
   state.meeples=state.meeples.filter(m=>!removed.has(m));
-  if(!final) state.scored.push(c.key);
+  state.scored.push(c.key);
 }
 function scoreCompleted(state:GameState) {
   const done=new Set(state.scored);
-  for(const c of analyze(state.board).components) if(c.complete && c.kind!=="field" && !done.has(c.key)) awardAndReturn(state,c,false);
+  const components=analyze(state.board).components;
+  for(const c of components) if(c.complete && c.kind!=="field" && !done.has(c.key)) awardAndReturn(state,c,false,components);
 }
 function finish(state:GameState) {
   const done=new Set(state.scored);
-  for(const c of analyze(state.board).components) if(!done.has(c.key)) awardAndReturn(state,c,true);
+  const components=analyze(state.board).components;
+  for(const c of components) if(!done.has(c.key)) awardAndReturn(state,c,true,components);
   state.phase="finished"; state.currentTile=null; state.lastPlaced=null; state.deck=[];
 }
 function draw(state:GameState) {
-  state.lastPlaced=null;
+  // Preserve the last placement for the shared board highlight while the next
+  // player draws. Meeple options are still restricted to the meeple phase.
   while(state.deck.length){
     const id=state.deck.pop()!;
     if(legalPlacements(state.board,id).length){ state.currentTile=id; state.phase="tile"; return; }
@@ -313,12 +400,21 @@ export function createGame(players:string[], options:GameOptions={}):GameState {
   }
   const state:GameState={
     board:[{x:0,y:0,tileId:"start",rotation:0}],players:players.map(id=>({id,score:0,meeples:7})),deck,
-    currentPlayer:players[0]!,phase:"tile",currentTile:null,lastPlaced:null,meeples:[],scored:[],discarded:0,simplified:!!options.simplified,
+    currentPlayer:players[0]!,phase:"tile",currentTile:null,lastPlaced:null,meeples:[],scored:[],scoreLedger:[],discarded:0,simplified:!!options.simplified,
   };
   draw(state);return state;
 }
 function makeCopy(s:GameState):GameState {
-  return {...s, board:s.board.map(t=>({...t})), players:s.players.map(p=>({...p})),deck:[...s.deck],meeples:s.meeples.map(m=>({...m})),scored:[...s.scored],lastPlaced:s.lastPlaced?{...s.lastPlaced}:null };
+  return {...s, board:s.board.map(t=>({...t})), players:s.players.map(p=>({...p})),deck:[...s.deck],meeples:s.meeples.map(m=>({...m})),scored:[...s.scored],scoreLedger:copyScoreLedger(s.scoreLedger),lastPlaced:s.lastPlaced?{...s.lastPlaced}:null };
+}
+function advanceTurn(state:GameState) {
+  const i=state.players.findIndex(p=>p.id===state.currentPlayer);
+  state.currentPlayer=state.players[(i+1)%state.players.length]!.id;
+  draw(state);
+}
+function resolveTurn(state:GameState) {
+  scoreCompleted(state);
+  advanceTurn(state);
 }
 export function applyGameAction(state:GameState,player:string,action:GameAction):GameState {
   if(state.currentPlayer!==player) throw new Error("NOT_YOUR_TURN");
@@ -331,6 +427,8 @@ export function applyGameAction(state:GameState,player:string,action:GameAction)
       if(!isLegalPlacement(state.board,state.currentTile,{x,y,rotation})) throw new Error("ILLEGAL_PLACEMENT");
       next.board.push({x,y,tileId:state.currentTile,rotation});
       next.lastPlaced={x,y}; next.currentTile=null; next.phase="meeple";
+      // Nothing to claim: settle completed features and pass the turn atomically.
+      if(!meepleOptions(next).length) resolveTurn(next);
       return next;
     }
     case "PLACE_MEEPLE": {
@@ -338,22 +436,24 @@ export function applyGameAction(state:GameState,player:string,action:GameAction)
       if(!meepleOptions(state).includes(action.featureId)) throw new Error("ILLEGAL_MEEPLE");
       next.meeples.push({player,x:state.lastPlaced.x,y:state.lastPlaced.y,featureId:action.featureId});
       next.players.find(p=>p.id===player)!.meeples--;
-      scoreCompleted(next); next.phase="end"; return next;
+      resolveTurn(next); return next;
     }
     case "SKIP_MEEPLE": {
       if(state.phase!=="meeple") throw new Error("WRONG_PHASE");
-      scoreCompleted(next); next.phase="end"; return next;
+      resolveTurn(next); return next;
     }
     case "END_TURN": {
       if(state.phase!=="end") throw new Error("WRONG_PHASE");
-      const i=next.players.findIndex(p=>p.id===player);
-      next.currentPlayer=next.players[(i+1)%next.players.length]!.id; draw(next); return next;
+      // Compatibility for rooms saved by older versions at the completed-meeple phase.
+      advanceTurn(next); return next;
     }
     default: throw new Error("INVALID_ACTION");
   }
 }
 export function publicGame(state:GameState):PublicGame {
   return {
+    scoreLedger:copyScoreLedger(state.scoreLedger),
+    ...(state.phase==="finished"?{scoreSummary:playerScoreSummary(state)}:{}),
     board:state.board.map(t=>({...t})),players:state.players.map(p=>({...p})),currentPlayer:state.currentPlayer,
     phase:state.phase,currentTile:state.currentTile,remaining:state.deck.length+(state.currentTile?1:0),
     legalPlacements:state.phase==="tile"&&state.currentTile?legalPlacements(state.board,state.currentTile):[],
@@ -371,7 +471,8 @@ export function autoTurn(state:GameState):GameState {
     if(!p) throw new Error("NO_LEGAL_PLACEMENT");
     s=applyGameAction(s,player,{type:"PLACE_TILE",...p});
   }
+  if(s.currentPlayer!==player || s.phase==="finished") return s;
   if(s.phase==="meeple") s=applyGameAction(s,player,{type:"SKIP_MEEPLE"});
-  if(s.phase==="end") s=applyGameAction(s,player,{type:"END_TURN"});
+  else if(s.phase==="end") s=applyGameAction(s,player,{type:"END_TURN"});
   return s;
 }

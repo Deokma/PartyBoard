@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { TILE_DEFS, type PublicGame } from '../../../../packages/games/tile-kingdom/src/index';
 import { featureAnchor, rotatePoint, tileCanvas, TILE_TEXTURE_SIZE } from './art';
+import type {ScoreFeatureRef,ScoreTileRef} from './scoreGeometry';
 import './board.css';
 
 export type Position = {x:number;y:number};
@@ -15,6 +16,8 @@ export interface BoardProps {
   hints?: boolean;
   className?: string;
   view?: "2d" | "3d";
+  scoreHighlight?: readonly ScoreFeatureRef[];
+  scoreContext?: readonly ScoreTileRef[];
 }
 const FlatBoard=lazy(()=>import('./FlatBoard'));
 const DesktopBoard=lazy(()=>import('./ThreeBoard'));

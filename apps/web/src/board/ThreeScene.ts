@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { TILE_DEFS, featureComponents, type PlacedTile, type PublicGame } from '../../../../packages/games/tile-kingdom/src/index';
 import type { BoardProps } from './Board';
 import { featureAnchor, rotatePoint } from './art';
+import { cornerSegments } from './roads';
+import {scoreNodes,scoreContextTiles} from './scoreGeometry';
 import { miniatureFor, surfaceFor, type MaterialImages, type PieceKind } from './miniatures';
 
 const PI=Math.PI, ELEV=48*PI/180, DEFAULT_YAW=36*PI/180;
@@ -53,6 +55,7 @@ export class ThreeScene {
   readonly terrain=new THREE.Group();
   readonly figures=new THREE.Group();
   readonly accents=new THREE.Group();
+  readonly scoreLayer=new THREE.Group();
   readonly pulsesLayer=new THREE.Group();
   readonly shadowFloor:THREE.Mesh;
   readonly sun:THREE.DirectionalLight;
@@ -130,7 +133,7 @@ export class ThreeScene {
     c.tabIndex=0;c.setAttribute('aria-label','3D Tile Kingdom tabletop. Drag to pan, Shift-drag to orbit, wheel to zoom.');
     c.addEventListener('pointerdown',this.pointerDown);c.addEventListener('pointermove',this.pointerMove);c.addEventListener('pointerup',this.pointerUp);c.addEventListener('pointercancel',this.pointerUp);c.addEventListener('lostpointercapture',this.pointerUp);c.addEventListener('wheel',this.wheel,{passive:false});c.addEventListener('keydown',this.keyDown);
     c.addEventListener('contextmenu',this.contextMenu);host.appendChild(c);
-    this.scene.add(this.terrain,this.figures,this.accents,this.pulsesLayer);
+    this.scene.add(this.terrain,this.figures,this.accents,this.pulsesLayer,this.scoreLayer);
     this.scene.add(new THREE.HemisphereLight('#e3f5ff','#b3a68a',2.05));
     this.sun=new THREE.DirectionalLight('#fff0d5',3.1);
     this.sun.position.set(-5.4,8.5,4.7);this.sun.castShadow=true;
@@ -189,6 +192,8 @@ export class ThreeScene {
       const t=p.age/p.duration,spread=this.reduced?1:.8+t*.85;
       p.mesh.scale.setScalar(p.size*spread);p.mesh.material.opacity=(this.reduced?.8:Math.min(1,t*9))*Math.min(1,(1-t)*2.5)*.8;return true;
     });
+    const markerSize=Math.max(.15,Math.min(.7,15/Math.max(1,this.resizeH/(2*this.pose.span))));
+    for(const sprite of this.scoreSprites)sprite.scale.set(markerSize,markerSize,1);
     this.renderer.render(this.scene,this.camera);
     this.host.dataset.renderer='three';
     this.host.dataset.cameraYaw=(this.target.yaw/PI*180).toFixed(2);
@@ -199,7 +204,7 @@ export class ThreeScene {
     for(const child of [...group.children]){
       group.remove(child);
       if(child instanceof THREE.InstancedMesh){this.arrivals.remove(child);child.dispose();}
-      else if(child instanceof THREE.LineLoop)child.geometry.dispose();
+      else if(child instanceof THREE.Line)child.geometry.dispose();
     }
   }
   private clearPulses(){
@@ -317,15 +322,86 @@ export class ThreeScene {
   private accentsFor(game:PublicGame){
     this.clearInstances(this.accents);
     if(game.lastPlaced){
-      const {x,y:z}=game.lastPlaced,s=.495,h=.073;
-      const g=new THREE.BufferGeometry().setFromPoints([[x-s,h,z-s],[x+s,h,z-s],[x+s,h,z+s],[x-s,h,z+s]].map(([x,y,z])=>new THREE.Vector3(x,y,z)));
-      this.accents.add(new THREE.LineLoop(g,this.lastTileMat));
+      const {x,y:z}=game.lastPlaced,h=.073;
+      const points=cornerSegments(1.2,12).flatMap(pair=>pair.map(([u,v])=>new THREE.Vector3(x+u/100-.5,h,z+v/100-.5)));
+      const g=new THREE.BufferGeometry().setFromPoints(points);
+      this.accents.add(new THREE.LineSegments(g,this.lastTileMat));
     }
   }
+  private scoreHash='';
+  private scoreSprites:THREE.Sprite[]=[];
+  private scoreMats=new Map<string,THREE.SpriteMaterial>();
+  private scoreMarkerMaterial(color:string){
+    const cached=this.scoreMats.get(color);if(cached)return cached;
+    const c=document.createElement('canvas');c.width=64;c.height=64;
+    const ctx=c.getContext('2d')!;
+    ctx.beginPath();ctx.arc(32,32,28,0,PI*2);ctx.fillStyle='#19262bcc';ctx.fill();
+    ctx.beginPath();ctx.arc(32,32,23,0,PI*2);ctx.strokeStyle='#fff7dd';ctx.lineWidth=7;ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=4;ctx.stroke();
+    ctx.beginPath();ctx.arc(32,32,7.3,0,PI*2);ctx.fillStyle=color;ctx.fill();
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
+    this.scoreMats.set(color,mat);return mat;
+  }
+  private clearScore(){
+    for(const child of [...this.scoreLayer.children]){
+      this.scoreLayer.remove(child);
+      if(child instanceof THREE.Sprite)continue; // shared marker textures disposed with scene
+      if(child instanceof THREE.Mesh||child instanceof THREE.Line){child.geometry.dispose();child.material.dispose();}
+    }
+    this.scoreSprites=[];
+  }
+  private scoreRibbon(vertices:number[],a:number[],b:number[],width:number,height:number){
+    const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<1e-8)return;
+    const nx=-dz/l*width,nz=dx/l*width;
+    const p=[a[0]+nx,height,a[1]+nz],q=[a[0]-nx,height,a[1]-nz],r=[b[0]+nx,height,b[1]+nz],s=[b[0]-nx,height,b[1]-nz];
+    vertices.push(...p,...q,...r,...q,...s,...r);
+  }
+  private drawScore(props:BoardProps){
+    this.clearScore();
+    const board=props.game?.board??[],nodes=scoreNodes(board,props.scoreHighlight),context=scoreContextTiles(board,nodes,props.scoreContext);
+    const strokes=new Map<string,number[]>(),cores:number[]=[],edges=new Map<string,THREE.Vector3[]>(),selectedTiles=new Set<string>();
+    const corners=(t:{x:number;y:number},color:string)=>{
+      const points=edges.get(color)??[];
+      for(const pair of cornerSegments(1.2,12))for(const [x,z] of pair)points.push(new THREE.Vector3(t.x+x/100-.5,.076,t.y+z/100-.5));
+      edges.set(color,points);
+    };
+    for(const t of context)corners(t,'#a8c6df');
+    for(const n of nodes){
+      const k=key(n.tile),{x,y:z}=n.tile;
+      if(!selectedTiles.has(k)){corners(n.tile,n.color);selectedTiles.add(k);}
+      const v=strokes.get(n.color)??[];
+      for(const path of n.paths)for(let i=1;i<path.length;i++){
+        const a=[x+path[i-1][0]/100-.5,z+path[i-1][1]/100-.5],b=[x+path[i][0]/100-.5,z+path[i][1]/100-.5];
+        this.scoreRibbon(v,a,b,.035,.0715);this.scoreRibbon(cores,a,b,.008,.0725);
+      }
+      if(v.length)strokes.set(n.color,v);
+      const sprite=new THREE.Sprite(this.scoreMarkerMaterial(n.color));sprite.renderOrder=40;
+      const pos=this.featureWorld(n.tile,n.feature.id)!;
+      sprite.position.set(pos.x,pos.standY+.035,pos.z);
+      this.scoreLayer.add(sprite);this.scoreSprites.push(sprite);
+    }
+    const addRibbon=(v:number[],color:string,opacity:number,order:number)=>{
+      if(!v.length)return;
+      const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+      const mat=new THREE.MeshBasicMaterial({color,opacity,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+      const mesh=new THREE.Mesh(geom,mat);mesh.renderOrder=order;this.scoreLayer.add(mesh);
+    };
+    for(const [color,v] of strokes)addRibbon(v,color,.7,10);
+    addRibbon(cores,'#fff8cb',.94,11);
+    for(const [color,points] of edges){
+      const g=new THREE.BufferGeometry().setFromPoints(points);
+      const m=new THREE.LineBasicMaterial({color,opacity:.85,transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
+      const line=new THREE.LineSegments(g,m);line.renderOrder=20;this.scoreLayer.add(line);
+    }
+    this.host.dataset.scoreHighlightCount=String(nodes.length);
+    this.host.dataset.scoreContextCount=String(context.length);
+  }
+
   sync(props:BoardProps){
     const previous=this.gameProps.game;
     this.gameProps=props;
-    const game=props.game;if(!game){this.clearInstances(this.terrain);this.clearInstances(this.figures);this.clearInstances(this.accents);this.clearPulses();this.labels.clear();this.first=true;this.invalidate();return;}
+    const game=props.game;if(!game){this.clearInstances(this.terrain);this.clearInstances(this.figures);this.clearInstances(this.accents);this.drawScore(props);this.scoreHash="";this.clearPulses();this.labels.clear();this.first=true;this.invalidate();return;}
     const bh=game.board.map(t=>[t.x,t.y,t.tileId,t.rotation].join(':')).join('|');
     const fh=game.meeples.map(t=>[t.x,t.y,t.player,t.featureId,playerColor(t.player,props.colors)].join(':')).join('|');
     const last=game.lastPlaced?key(game.lastPlaced):'';
@@ -376,6 +452,8 @@ export class ThreeScene {
       this.previousPieces=current;
     }
     if(this.lastHash!==last||this.first){this.accentsFor(game);this.lastHash=last;}
+    const sh=JSON.stringify([bh,props.scoreHighlight??[],props.scoreContext??[]]);
+    if(this.scoreHash!==sh||this.first){this.drawScore(props);this.scoreHash=sh;}
     this.first=false;this.invalidate();
   }
   fit(resetOrbit=false,immediate=false){
@@ -439,6 +517,8 @@ export class ThreeScene {
     Object.values(this.geom).forEach(g=>g.dispose());Object.values(this.mats).forEach(m=>m.dispose());
     this.slabGeom.dispose();this.slabMat.map?.dispose();this.slabMat.dispose();this.surfaceGeom.dispose();this.figureGeom.dispose();this.standGeom.dispose();this.stemGeom.dispose();this.figureMat.dispose();this.standMat.dispose();this.pulseGeom.dispose();this.lastTileMat.dispose();
     this.surfaces.forEach(m=>{m.map?.dispose();m.dispose();});this.imageTextures.forEach(t=>t.dispose());this.shadowFloor.geometry.dispose();(this.shadowFloor.material as THREE.Material).dispose();this.sun.shadow.map?.dispose();
+    this.clearScore();
+    this.scoreMats.forEach(m=>{m.map?.dispose();m.dispose()});this.scoreMats.clear();
     this.renderer.dispose();c.remove();
   }
 }

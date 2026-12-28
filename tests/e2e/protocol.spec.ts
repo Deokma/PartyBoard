@@ -72,6 +72,17 @@ test('isolated rooms, authorization, duplicate actions, invalid messages and rec
   expect((await state(page,'alice-restored')).players.find(p=>p.id===a.id)?.connected).toBe(true);
   expect((await state(page,'other')).status).toBe('LOBBY');
   expect((await state(page,'other')).game).toBeNull();
+
+  const actor=active==='alice'?'alice-restored':'bob';
+  const afterReconnect=await state(page,'host');
+  await sync(page,actor,afterReconnect.revision);
+  expect(afterReconnect.game?.phase).toBe('meeple');
+  const complete=await accepted(page,actor,{type:'SKIP_MEEPLE'});
+  expect(complete.game?.phase).toBe('tile');
+  expect(complete.game?.currentPlayer).toBe(active==='alice'?b.id:a.id);
+  const extra=await sendAction(page,actor,complete.revision,{type:'END_TURN'});
+  await expect.poll(async()=>(await messages(page,actor)).some(m=>m.type==='ERROR'&&m.id===extra)).toBe(true);
+  expect((await state(page,actor)).revision).toBe(complete.revision);
 });
 
 test('an authoritative standard match terminates through real WebSockets',async({request,page},testInfo)=>{
@@ -86,7 +97,7 @@ test('an authoritative standard match terminates through real WebSockets',async(
   const start=Date.now(); let actions=0,seed=0x1234abcd;
   function pick(count:number){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%count;}
 
-  while(snapshot.status!=='FINISHED'&&actions<240){
+  while(snapshot.status!=='FINISHED'&&actions<144){
     const game=snapshot.game!; expect(game).toBeTruthy();
     expect(game.board.length).toBeLessThanOrEqual(72);
     expect(new Set(game.board.map(tile=>tile.x+','+tile.y)).size).toBe(game.board.length);
@@ -101,15 +112,28 @@ test('an authoritative standard match terminates through real WebSockets',async(
     }else if(game.phase==='meeple'){
       snapshot=await accepted(page,key,game.meepleOptions.length&&pick(2)===0
         ?{type:'PLACE_MEEPLE',featureId:game.meepleOptions[pick(game.meepleOptions.length)]}:{type:'SKIP_MEEPLE'});
-    }else if(game.phase==='end'){
-      snapshot=await accepted(page,key,{type:'END_TURN'});
+    }else if(game.phase==='end'){throw new Error("Turn must finish without END_TURN");
+      // Legacy end phase must never be reached in a new game.
     }else{throw new Error('Unexpected non-final phase: '+game.phase);}
+    // Every meeple decision ends the turn immediately, and a tile either
+    // opens a legal claim phase or hands over to exactly the next player.
+    const expectedNext=game.currentPlayer===a.id?b.id:a.id;
+    if(snapshot.status!=='FINISHED') {
+      expect(snapshot.game?.phase).toMatch(/^(tile|meeple)$/);
+      if(game.phase==='meeple'||snapshot.game?.phase==='tile'){
+        expect(snapshot.game?.currentPlayer).toBe(expectedNext);
+        expect(snapshot.game?.phase).toBe('tile');
+      }else{
+        expect(snapshot.game?.currentPlayer).toBe(game.currentPlayer);
+        expect(snapshot.game?.meepleOptions.length).toBeGreaterThan(0);
+      }
+    }
     actions++;
     await page.waitForTimeout(280);
   }
   expect(snapshot.status).toBe('FINISHED');expect(snapshot.game?.phase).toBe('finished');
   expect(snapshot.game?.remaining).toBe(0);
-  expect(actions).toBeLessThan(240);
+  expect(actions).toBeLessThan(144);
   await sync(page,'host',snapshot.revision); expect(await state(page,'host')).toEqual(snapshot);
   await testInfo.attach('local-match-measurement',{body:JSON.stringify({actions,elapsedMs:Date.now()-start,final:snapshot},null,2),contentType:'application/json'});
 });
