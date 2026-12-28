@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { usageDashboard, type UsageEnv } from "./usage";
 import { DEFAULT_GAME_ID, getGame, requireGame } from "../../../packages/core/src/index";
 import { parseClientMessage, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
 type RoomStatus = "LOBBY" | "IN_GAME" | "FINISHED" | "CLOSED";
@@ -12,7 +13,7 @@ type StoredRoom = {
 type RateState = {window: number; create: number; join: number};
 const RATE_WINDOW=60000, RATE_CREATE=20, RATE_JOIN=60;
 type SocketData = { sessionId: string | null; openedAt: number; windowAt: number; count: number };
-export interface Env { ROOMS: DurableObjectNamespace<Room>; ALLOWED_ORIGINS?: string }
+export interface Env extends UsageEnv { ROOMS: DurableObjectNamespace<Room>; ALLOWED_ORIGINS?: string }
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_JSON = 4096, MAX_SOCKETS = 16, MAX_MESSAGES = 40, WINDOW_MS = 10000;
 const LOBBY_TTL = 2 * 60 * 60 * 1000, GAME_TTL = 24 * 60 * 60 * 1000;
@@ -96,6 +97,7 @@ async function checkPostRate(request:Request,env:Env,kind:"create"|"join"):Promi
 export default {
   async fetch(request:Request,env:Env):Promise<Response> {
     const url=new URL(request.url), origin=request.headers.get("Origin");
+    if(url.pathname==="/admin/usage") return usageDashboard(request,env);
     if(origin && !allowedOrigin(origin,env,request)) return json({error:"Origin not allowed"},403);
     if(request.method==="OPTIONS") return origin ? cors(new Response(null,{status:204}),origin):json({error:"Origin required"},403);
     try {
