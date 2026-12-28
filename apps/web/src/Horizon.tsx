@@ -368,10 +368,9 @@ export function HorizonMatch({t,state,session,available,send,exit}:{
   const seat=g.players.find(p=>p.id===inspected);
   const player=(id:string)=>state.players.find(p=>p.id===id);
   const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
-  const leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
   useEffect(()=>{setInspected(null);setReview(false)},[g.draftId,finished]);
   return <main className={'horizon-match '+(host?'horizon-host':'horizon-phone')} data-era={g.era} data-seats={g.players.length}>
-    <Status state={state} host={host} t={t} lang={lang} send={send} onLeave={leave} onReset={reset} onResults={()=>setReview(false)}/>
+    <Status state={state} host={host} t={t} lang={lang} send={send} onLeave={exit} onReset={reset} onResults={()=>setReview(false)}/>
     {host||finished?<div className="horizon-table">
       <div className="horizon-cities">
         {g.players.map(p=><City key={p.id} seat={p} player={player(p.id)} lang={lang} finished={finished} open={()=>setInspected(p.id)}/>)}

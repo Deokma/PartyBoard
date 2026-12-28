@@ -273,7 +273,6 @@ export function CourtMatch(props:MatchProps){
   const phaseText=finished?t.finished:state.paused?t.paused:g.phase==='draft'?tr('Тайный выбор роли','Secret role draft'):
     g.phase==='mark'?tr('Выбор цели интриги','Choose a target'):g.phase==='income'?tr('Доход города','City income'):tr('Строительство','Construction');
   const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
-  const leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
   const [review,setReview]=useState(false);
   useEffect(()=>{if(!finished)setReview(false)},[finished]);
   const shared={g,ru,name};
@@ -294,7 +293,7 @@ export function CourtMatch(props:MatchProps){
           {!finished&&<button className="secondary" onClick={()=>send({type:state.paused?'RESUME':'PAUSE'})}><CourtGlyph name={state.paused?'play':'pause'}/>{state.paused?t.resume:t.pause}</button>}
           <button className="text-button" onClick={reset}>{t.reset}</button>
         </>}
-        <button className="text-button" aria-label={t.leave} title={t.leave} onClick={leave}><CourtGlyph name="close"/></button>
+        <button className="text-button" aria-label={t.leave} title={t.leave} onClick={exit}><CourtGlyph name="close"/></button>
       </div>
     </header>
     {host?<Tableau {...shared} players={state.players} winner={winner}/>:<Controller {...props} {...shared}/>}

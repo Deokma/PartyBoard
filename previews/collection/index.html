@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PartyBoard · Пять игр за одним столом</title>
+  <style>
+    :root{color-scheme:dark;--paper:#fff8e4;--accent:#ffc58c;--soft:#bad9ce}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 68% 0%,#255749 0,transparent 58rem),#0b2124;color:var(--paper);font:16px/1.5 system-ui,sans-serif}
+    main,footer,header{max-width:1220px;margin:auto;padding-inline:clamp(16px,5vw,70px)}
+    header,header a,nav,footer,.more{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    header,footer{justify-content:space-between;padding-block:22px}
+    header a{color:inherit;text-decoration:none;font:bold 1.4rem Georgia,serif}
+    svg{width:26px;height:29px;fill:var(--accent)}
+    p{margin:0;color:var(--soft);max-width:64ch;text-wrap:pretty}
+    h1,h2{margin:0;font:700 clamp(34px,4.7vw,72px)/1.12 Georgia,serif;letter-spacing:-.035em;text-wrap:balance}
+    h2{font-size:clamp(30px,4vw,47px);margin:7px 0 12px}
+    .lead{margin:18px 0 26px;display:grid;grid-template-columns:1.55fr 1fr;gap:28px;align-items:end}
+    .lead p{padding-bottom:.35em}
+    video,img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 12px 36px #00131845}
+    video{margin:0 auto;background:#0b2124;max-width:min(100%,117vh)}
+    nav{margin-top:24px;row-gap:16px;justify-content:center}
+    nav a,.more a{min-height:44px;background:#ffffff0e;padding:10px 15px;border-radius:12px;color:var(--paper);text-decoration:none;font-size:.92em;font-weight:600}
+    nav a:hover,.more a:hover{background:#ffffff25}
+    a{color:var(--accent);text-underline-offset:.25em}
+    :focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+    section{margin-top:clamp(40px,7vw,86px);border-top:1px solid #ffffff24;padding-top:30px}
+    small{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+    .pair{display:grid;grid-template-columns:minmax(0,3.8fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2.4vw,30px);margin:26px 0 20px}
+    .pair a{display:block;cursor:zoom-in}
+    .more{gap:9px}
+    .more a{color:var(--accent)}
+    footer{margin-top:55px;padding-bottom:48px;color:var(--soft)}
+    dialog{border:0;background:transparent;overflow:visible;padding:0;max-width:96vw;max-height:92dvh}
+    dialog::backdrop{background:#020f13eb}
+    dialog img{width:auto;max-height:90dvh;max-width:95vw;cursor:zoom-out;object-fit:contain}
+    dialog button{display:grid;place-items:center;position:absolute;right:5px;top:5px;border:0;border-radius:50%;background:#092c2bdf;color:white;font:28px Arial;cursor:pointer;width:44px;height:44px}
+    @media(max-width:740px){
+      .lead,.pair{grid-template-columns:minmax(0,1fr);gap:18px}
+      .pair a:last-child{justify-self:center;max-width:min(72%,304px)}
+      header{gap:4px;font-size:.85em}
+      nav{gap:8px;justify-content:flex-start}
+      nav a,.more a{font-size:.84em;padding:12px}
+    }
+  </style>
+</head>
+<body>
+<header id="top">
+  <a href="#top"><svg viewBox="0 0 34 36" aria-hidden="true"><path d="M1 4h6v6h6V2h8v8h6V4h6v28H21V22a4 4 0 0 0-8 0v10H1Z"/></svg>PartyBoard</a>
+  <p>Локальные партии · 2–5 игроков</p>
+</header>
+<main>
+  <div class="lead">
+    <h1>Пять игр за&nbsp;одним столом</h1>
+    <p>Один общий экран и личный контроллер у каждого игрока. Посмотрите короткую запись или откройте снимки в полном размере.</p>
+  </div>
+  <video controls playsinline preload="metadata" width="1280" height="720" poster="menu.jpg" src="demo.mp4" aria-label="Демонстрация пяти игр без звука">
+    <a href="demo.mp4">Открыть запись</a>
+  </video>
+  <nav aria-label="Разделы галереи">
+    <a href="#menu">Каталог</a>
+    <a href="#lobby">Лобби</a>
+    <a href="#tile">Tile Kingdom</a>
+    <a href="#dungeon">Loot &amp; Betrayal</a>
+    <a href="#court">Crown &amp; Conspiracy</a>
+    <a href="#island">Island Traders</a>
+    <a href="#horizon">Seven Horizons</a>
+  </nav>
+  <section id="menu">
+    <small>01 &nbsp;·&nbsp; Каталог</small>
+    <h2>Выбор игры</h2>
+    <p>На компьютере ведущий выбирает игру. На телефоне первым делом можно войти по коду.</p>
+    <div class="pair">
+      <a href="menu.jpg"><img src="menu.jpg" width="1280" height="720" alt="Пять игр на фоне замка и деревни"></a>
+      <a href="menu-phone.jpg"><img src="menu-phone.jpg" width="390" height="844" alt="Каталог и вход по коду на телефоне"></a>
+    </div>
+    <div class="more"><a href="menu-320.jpg">Меню на 320 px ↗</a><a href="picker.jpg">Выбор игры ↗</a><a href="rules.jpg">Краткие правила ↗</a></div>
+  </section>
+  <section id="lobby">
+    <small>02 &nbsp;·&nbsp; Лобби</small>
+    <h2>За одним столом</h2>
+    <p>Ведущий выбирает режим, игроки сканируют QR-код и подтверждают готовность.</p>
+    <div class="pair">
+      <a href="lobby.jpg"><img src="lobby.jpg" width="1280" height="720" alt="Комната Seven Horizons с тремя игроками и QR-кодом"></a>
+      <a href="lobby-phone.jpg"><img src="lobby-phone.jpg" width="390" height="844" alt="Алиса готова к началу партии"></a>
+    </div>
+  </section>
+  <section id="tile">
+    <small>03 &nbsp;·&nbsp; Плитки и фигурки</small>
+    <h2>Tile Kingdom</h2>
+    <p>Поверните плитку и выберите свободное место. На большом экране видно, как растут города и соединяются дороги.</p>
+    <div class="pair">
+      <a href="tile.jpg"><img src="tile.jpg" width="1280" height="720" alt="Города, поля и дороги на изометрическом игровом поле"></a>
+      <a href="tile-phone.jpg"><img src="tile-phone.jpg" width="390" height="844" alt="Выбор места и поворот плитки на контроллере"></a>
+    </div>
+    <div class="more"><a href="tile-meeple.jpg">Установка фигурки ↗</a><a href="tile-rotate.jpg">Другой ракурс ↗</a></div>
+  </section>
+  <section id="dungeon">
+    <small>04 &nbsp;·&nbsp; Карточная RPG</small>
+    <h2>Loot &amp; Betrayal</h2>
+    <p>На общем экране рыцарь встречает монстра. Каждый игрок видит свои предметы и решает, как вмешаться в бой.</p>
+    <div class="pair">
+      <a href="dungeon.jpg"><img src="dungeon.jpg" width="1280" height="720" alt="Рыцарь и демон в подземелье"></a>
+      <a href="dungeon-phone.jpg"><img src="dungeon-phone.jpg" width="390" height="844" alt="Три карты снаряжения и особых действий игрока"></a>
+    </div>
+    <div class="more"><a href="dungeon-320.jpg">Семь карт на 320 px ↗</a><a href="dungeon-trick.jpg">Вмешательство соперника ↗</a></div>
+  </section>
+  <section id="court">
+    <small>05 &nbsp;·&nbsp; Тайные роли</small>
+    <h2>Crown &amp; Conspiracy</h2>
+    <p>На телефоне можно тайно выбрать роль и распорядиться чертежами. На столе открываются кварталы соперников.</p>
+    <div class="pair">
+      <a href="court.jpg"><img src="court.jpg" width="1280" height="720" alt="Города двух игроков и раскрытая роль Мастера"></a>
+      <a href="court-phone.jpg"><img src="court-phone.jpg" width="390" height="844" alt="Тайный выбор из шести ролей при дворе"></a>
+    </div>
+    <div class="more"><a href="court-320.jpg">Строительство на 320 px ↗</a></div>
+  </section>
+  <section id="island">
+    <small>06 &nbsp;·&nbsp; Торговля</small>
+    <h2>Island Traders</h2>
+    <p>Дороги, гавани и поселения видны всем. На телефоне можно сравнить доступные позиции и подтвердить строительство.</p>
+    <div class="pair">
+      <a href="island.jpg"><img src="island.jpg" width="1280" height="720" alt="Остров с поселениями и дорогами трёх игроков"></a>
+      <a href="island-phone.jpg"><img src="island-phone.jpg" width="390" height="844" alt="Выбор места первого поселения"></a>
+    </div>
+    <div class="more"><a href="island-320.jpg">Постройка на 320 px ↗</a><a href="island-results.jpg">Итоги партии ↗</a></div>
+  </section>
+  <section id="horizon">
+    <small>07 &nbsp;·&nbsp; Цивилизации</small>
+    <h2>Seven Horizons</h2>
+    <p>Игроки одновременно выбирают карты. На общем экране видны открытые карты и развитие каждой цивилизации за три эпохи.</p>
+    <div class="pair">
+      <a href="horizon.jpg"><img src="horizon.jpg" width="1280" height="720" alt="Три цивилизации и карты, открытые в прошлом раунде"></a>
+      <a href="horizon-phone.jpg"><img src="horizon-phone.jpg" width="390" height="844" alt="Строительство или обмен выбранной карты"></a>
+    </div>
+    <div class="more"><a href="horizon-320.jpg">Пять карт на 320 px ↗</a><a href="horizon-final.jpg">Подсчёт очков ↗</a></div>
+  </section>
+</main>
+<footer><span>Записано в Edge с эмуляцией экранов телефонов</span><a href="#top">Наверх ↑</a></footer>
+<dialog aria-label="Снимок в полном размере">
+  <img alt="">
+  <button type="button" aria-label="Закрыть">×</button>
+</dialog>
+<script>
+  const modal = document.querySelector('dialog')
+  if (modal.showModal) {
+    document.querySelectorAll('a[href$=".jpg"]').forEach(link => link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+      event.preventDefault()
+      const picture = modal.querySelector('img')
+      picture.src = link.href
+      picture.alt = link.querySelector('img')?.alt || link.textContent
+      modal.showModal()
+    }))
+    modal.addEventListener('click', () => modal.close())
+  }
+</script>
+</body>
+</html>

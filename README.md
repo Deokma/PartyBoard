@@ -37,7 +37,7 @@ A simultaneous civilization card draft for 2–5 players, three eras, private ch
 
 ## In-game help and original illustrations
 
-Use the question-mark button on the home screen, in the lobby, or during a match. All five games have a Russian/English quick guide with goal, turn sequence, scoring example and strategic tip. Guides do not interrupt an active match or expose private information. The original vector art includes the Loot deck, seven court portraits and twelve civilization illustrations; local browser gallery tests verify image loading.
+Use the question-mark button on the home screen, in the lobby, or during a match. All five games have a Russian/English quick guide with a goal, turn sequence, scoring example and strategic tip. Guides do not interrupt an active match or expose private information. The game shelf, Loot deck, seven court portraits and twelve civilization cards use local WebP illustrations. The cards have original vector fallbacks when artwork is unavailable. See the [art notes](previews/collection/art-prompts.md).
 
 ## Run locally
 
@@ -59,34 +59,41 @@ servers, or use the deployed version below.
 
 ```sh
 pnpm test
+pnpm typecheck
 pnpm build
 pnpm exec playwright install chromium
 pnpm test:e2e
+pnpm test:production
 ```
 
 For production set `VITE_API_URL` to the deployed HTTPS Worker address
 (the frontend converts it to WSS when opening sockets). Keep local development
 and test settings separate.
 
-The automated multiplayer suite uses Chromium with separate phone-controller
-contexts and the actual local backend. Tests exercise room isolation, host
-authorization, reconnection, and completion of an automatically played match.
-Playwright test attachments contain screenshots and a local timing report;
-screenshots are not proof of deployed gameplay.
+The multiplayer suite uses Chromium with separate phone-controller contexts and
+the local Worker. It exercises room isolation, reconnection, recovery after a
+failed game download, and full matches. The production smoke suite starts a
+separate preview at `http://localhost:4173/PartyBoard/` and connects to the
+local Worker on port 8787. It checks the invite URL, asset paths, phone layout,
+renderer loading and the first move in every game. It writes its local build
+to `apps/web/.smoke.local/` and leaves `dist/` untouched. Set
+`PLAYWRIGHT_CHANNEL=msedge` to use an installed Edge browser.
 
 ## Screenshots
 
-Actual local multiplayer test of the isometric desktop tabletop and two streamlined phone controllers.
+Open the [local gallery](previews/collection/index.html) in a browser to compare
+the shared screen and phone controls for all five games, or watch the
+[gameplay reel](previews/collection/demo.mp4). These are local multiplayer
+sessions with emulated mobile viewports. Real devices and the public deployment
+need separate verification.
 
-![PartyBoard landing screen](docs/screenshots/host-home.jpg)
+![PartyBoard game shelf](previews/collection/menu.jpg)
 
-![Host lobby with two test players](docs/screenshots/host-lobby.jpg)
+![Shared lobby and invitation code](previews/collection/lobby.jpg)
 
-![Isometric host board with textured terrain and miniature scenery after eight turns](docs/screenshots/host-board.jpg)
+![Isometric host board in Tile Kingdom](previews/collection/tile.jpg)
 
-![Phone controller during the active turn](docs/screenshots/phone-active-turn.jpg)
-
-![Phone meeple placement](docs/screenshots/phone-meeple.jpg)
+<img src="previews/collection/tile-phone.jpg" alt="Tile placement" width="270"> <img src="previews/collection/court-phone.jpg" alt="Private roles" width="270"> <img src="previews/collection/horizon-phone.jpg" alt="Simultaneous draft" width="270">
 
 ## Architecture
 
@@ -103,6 +110,7 @@ Actual local multiplayer test of the isometric desktop tabletop and two streamli
 | `packages/games/island-traders` | Island topology, finite economy and trade |
 | `packages/games/seven-horizons` | Simultaneous draft and civilization scoring |
 | `tests/e2e` | Multiplayer protocol and browser interaction tests |
+| `tests/production` | Compiled Pages build checked against a local Worker |
 
 A room's code maps to a dedicated Durable Object. Secure room sessions identify
 the host and players separately. The backend accepts only legal, current-turn

@@ -1,7 +1,7 @@
-import {useEffect,useRef,useState,useMemo,lazy,Suspense} from 'react';
+import {useEffect,useRef,useState,useMemo,lazy,Suspense,Component,type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createRoom,joinRoom,websocketUrl,saveSession,getSession,clearSession,type RoomState,type Session,type RoomAction,type Language,type Connection} from './network';
-import {copy} from './i18n';
+import {copy,roomMessage,type Copy} from './i18n';
 import {Crest,JoinPanel,Lobby} from './screens';
 import queen from './art/queen.svg';
 import type {PublicHorizon} from '../../../packages/games/seven-horizons/src/index';
@@ -30,17 +30,18 @@ export const store=(k:string,v:string)=>{try{localStorage.setItem(k,v)}catch{/* 
 function useHash(){const [hash,setHash]=useState(location.hash.slice(1)||'/');useEffect(()=>{const cb=()=>setHash(location.hash.slice(1)||'/');window.addEventListener('hashchange',cb);return()=>window.removeEventListener('hashchange',cb)},[]);return hash;}
 function useRoom(session:Session|null){
  const [state,setState]=useState<AnyRoom|null>(null),[connection,setConnection]=useState<Connection>('connecting'),[error,setError]=useState(''),[pending,setPending]=useState(false);
- const socket=useRef<WebSocket|null>(null),last=useRef<AnyRoom|null>(null),wait=useRef<{id:string;revision:number;timeout:ReturnType<typeof setTimeout>}|null>(null);
+ const [ended,setEnded]=useState(''),[attempt,setAttempt]=useState(0);
+ const socket=useRef<WebSocket|null>(null),last=useRef<AnyRoom|null>(null),wait=useRef<{id:string;revision:number;leaving:boolean;timeout:ReturnType<typeof setTimeout>}|null>(null);
  function clearPending(){if(wait.current)clearTimeout(wait.current.timeout);wait.current=null;setPending(false)}
  useEffect(()=>{
-  let stopped=false,terminal=false,retry:ReturnType<typeof setTimeout>|undefined,delay=750;
-  last.current=null;setState(null);setError('');clearPending();setConnection('connecting');
+  let stopped=false,terminal=false,retry:ReturnType<typeof setTimeout>|undefined,delay=750,failedOpens=0;
+  last.current=null;setState(null);setEnded('');setError('');clearPending();setConnection('connecting');
   if(!session)return;
   function connect(){
    if(stopped)return;
    setConnection('connecting');
    let ws:WebSocket;
-   try{ws=new WebSocket(websocketUrl(session!.code))}catch(e){setError((e as Error).message);setConnection('offline');return}
+   try{ws=new WebSocket(websocketUrl(session!.code))}catch{terminal=true;setEnded('Unavailable');setConnection('offline');return}
    socket.current=ws;
    ws.onopen=()=>{if(!stopped)ws.send(JSON.stringify({v:1,type:'AUTH',token:session!.token}))};
    ws.onmessage=e=>{
@@ -50,7 +51,7 @@ function useRoom(session:Session|null){
      if(message.v!==1)return;
      if(message.type==='STATE'&&message.state&&typeof message.state.revision==='number'){
       last.current=message.state;setState(message.state);setConnection('online');delay=750;
-      if(wait.current&&message.state.revision>wait.current.revision)clearPending();
+      if(wait.current&&!wait.current.leaving&&message.state.revision>wait.current.revision)clearPending();
      }else if(message.type==='ERROR'){
       setError(String(message.message||'Action rejected'));if(!message.id||message.id===wait.current?.id)clearPending();
      }
@@ -60,8 +61,20 @@ function useRoom(session:Session|null){
    ws.onclose=(event)=>{
     if(stopped)return;
     if(socket.current===ws)socket.current=null;
+    const leaving=wait.current?.leaving;
     clearPending();setConnection('offline');
-    if(['Room closed','Room expired','Invalid session','Session revoked','Reconnected'].includes(event.reason)){terminal=true;setError(event.reason);last.current=null;setState(null);if(event.reason!=='Reconnected')clearSession(session!);return;}
+    if(['Room closed','Room expired','Invalid session','Session revoked','Reconnected'].includes(event.reason)){
+     terminal=true;setError('');last.current=null;setState(null);
+     if(event.reason!=='Reconnected')clearSession(session!);
+     setEnded(leaving&&event.reason==='Session revoked'?'Left':event.reason);
+     return;
+    }
+    // Closed rooms can reject the upgrade before sending a WebSocket close reason.
+    // Bound attempts only on the initial open. A game in progress keeps reconnecting.
+    if(!last.current&&navigator.onLine&&++failedOpens>=3){
+     terminal=true;setEnded('Unavailable');return;
+    }
+    if(!navigator.onLine)return;
     retry=setTimeout(connect,delay+Math.random()*200);delay=Math.min(12000,delay*2);
    };
   }
@@ -69,19 +82,35 @@ function useRoom(session:Session|null){
   const wake=()=>{if(!terminal&&document.visibilityState==='visible'&&!socket.current){if(retry)clearTimeout(retry);if(!stopped)connect();}};
   window.addEventListener('online',wake);document.addEventListener('visibilitychange',wake);
   return()=>{stopped=true;if(retry)clearTimeout(retry);const ws=socket.current;socket.current=null;if(ws){ws.onclose=null;ws.close()}if(wait.current)clearTimeout(wait.current.timeout);wait.current=null;window.removeEventListener('online',wake);document.removeEventListener('visibilitychange',wake)};
- },[session?.code,session?.token]);
+ },[session?.code,session?.token,attempt]);
  const send=(action:RoomAction)=>{
   if(socket.current?.readyState!==WebSocket.OPEN||!last.current||wait.current)return false;
   setError('');const id=crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
   const revision=last.current.revision;
-  wait.current={id,revision,timeout:setTimeout(()=>{clearPending();setError('Action response timed out')},12000)};
+  wait.current={id,revision,leaving:action.type==='LEAVE',timeout:setTimeout(()=>{clearPending();setError('Action response timed out')},12000)};
   setPending(true);
   try{socket.current.send(JSON.stringify({v:1,type:'ACTION',id,revision,action}));return true;}catch{clearPending();setError('Connection lost');return false}
  };
- return {state,connection,error,setError,pending,send};
+ return {state,connection,error,setError,pending,send,ended,retry:()=>setAttempt(n=>n+1)};
 }
+// A failed lazy chunk must not strand a player after a new client release.
+// A full reload fetches the latest index and reuses the saved seat.
+class MatchBoundary extends Component<{t:Copy;children:ReactNode},{failed:boolean}> {
+  state={failed:false};
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    if(!this.state.failed)return this.props.children;
+    const {t}=this.props;
+    return <main className="center-screen room-recovery" role="alert">
+      <div className="loading-mark"><Crest/></div>
+      <h2>{t.loadFailure}</h2><p>{t.reloadHelp}</p>
+      <button className="primary big" data-testid="match-reload" onClick={()=>location.reload()}>{t.retry}</button>
+    </main>;
+  }
+}
+
 type LiveMatchProps = {
-  t: typeof copy[keyof typeof copy];
+  t: Copy;
   state: AnyRoom;
   session: Session;
   available: boolean;
@@ -117,9 +146,27 @@ function App(){
  const [working,setWorking]=useState(false);
  const enter=(s:Session)=>{saveSession(s);setNewSession(s);setFatal('');nav('/'+(s.role==='host'?'room':'play')+'/'+s.code)};
  const make=async()=>{if(working)return;setWorking(true);setFatal('');try{enter(await createRoom(lang,gameId))}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
- const doJoin=async(code:string,nickname:string,color:string)=>{setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
- const exit=()=>{if(session){clearSession(session);setNewSession(null)}nav('/')};
+ const doJoin=async(code:string,nickname:string,color:string)=>{if(working)return;setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const go=(dest:string)=>{setFatal('');nav(dest)};
+ const backToMenu=()=>{setNewSession(null);go('/')};
+ useEffect(()=>{
+   if(room.ended==='Left'){setNewSession(null);setFatal('');nav('/')}
+ },[room.ended]);
+ const exit=()=>{
+   if(!session)return;
+   // During a match the server preserves the seat and its turn order. Closing
+   // just this socket keeps the same reconnect path as a suspended phone.
+   if(session.role==='player'&&room.state?.status!=='LOBBY'){
+     if(!confirm(t.disconnectConfirm))return;
+     setNewSession(null);
+     go('/join?code='+session.code);
+     return;
+   }
+   if(!confirm(session.role==='host'?t.closeConfirm:t.leaveConfirm))return;
+   // Only the Worker's acknowledgement releases the seat. A delayed or
+   // rejected LEAVE must not strand the host outside an active room.
+   if(!room.send({type:'LEAVE'}))room.setError(t.waitBeforeLeaving);
+ };
  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"})},[mode]);
  const isRoom=Boolean(role&&session);
  const lastGame=useRef<{board:number;score:number}|null>(null);
@@ -129,8 +176,8 @@ function App(){
   if(previous&&(current.board>previous.board||current.score>previous.score)&&sound>0)playChime(sound,current.score>previous.score);
  },[room.state?.revision,sound]);
  const currentGame=gameById(room.state?.gameId??gameId);
- useEffect(()=>{document.title=mode==='host'||room.state?currentGame.name+' · PartyBoard':'PartyBoard'},[currentGame,mode,!!room.state]);
- return <div data-game={currentGame.id} style={themeFor(currentGame)} className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
+ useEffect(()=>{document.title=mode==='host'||isRoom?currentGame.name+' · PartyBoard':'PartyBoard'},[currentGame,mode,isRoom]);
+ return <div data-game={currentGame.id} style={themeFor(currentGame,role==='player')} className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
   <header className="topbar"><button className="brand" onClick={()=>!isRoom&&go('/')} aria-label="PartyBoard"><img className="brand-mark" src={queen} alt="" aria-hidden="true"/><span>Party<span>Board</span></span></button>
    <div className="top-controls">{isRoom&&<span className={'connection '+room.connection} data-testid="connection-status"><i/>{t[room.connection==='online'?'connected':room.connection]}</span>}
    {isRoom&&role==='host'&&<button className="icon-btn full" title={t.fullscreen} aria-label={t.fullscreen} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.()}}><Icon name="fullscreen"/></button>}
@@ -138,20 +185,32 @@ function App(){
    <button className="language" onClick={()=>setLang(lang==='ru'?'en':'ru')}>{lang==='ru'?'RU / EN':'EN / RU'}</button>
    </div>
   </header>
-  {fatal&&<div role="alert" className="error-banner">{fatal}<button onClick={()=>setFatal('')}>×</button></div>}
-  {isRoom&&room.error&&<div role="alert" className="error-banner">{room.error}<button onClick={()=>room.setError('')}>×</button></div>}
+  {fatal&&mode==='host'&&<div role="alert" className="error-banner">{roomMessage(fatal,t,true)}<button aria-label={t.dismiss} onClick={()=>setFatal('')}>×</button></div>}
+  {isRoom&&room.error&&<div role="alert" className="error-banner">{roomMessage(room.error,t)}<button aria-label={t.dismiss} onClick={()=>room.setError('')}>×</button></div>}
   {!isRoom&&mode==='home'&&<Landing t={t} go={go}/>}
   {!isRoom&&mode==='host'&&<GamePicker t={t} go={go} game={game} working={working} make={make}/>}
-  {!isRoom&&(mode==='join'||role==='player')&&<JoinPanel t={t} initialCode={code} working={working} onJoin={doJoin} onResume={enter} back={()=>go('/')}/>}
+  {!isRoom&&(mode==='join'||role==='player')&&<JoinPanel key={code} t={t} initialCode={code} working={working} error={roomMessage(fatal,t,true)} onEdit={()=>setFatal('')} onJoin={doJoin} onResume={enter} back={()=>go('/')}/>}
   {!isRoom&&role==='host'&&<main className="center-screen"><h2>{t.joinMissing}</h2><button className="primary" onClick={()=>go('/host')}>{t.create}</button></main>}
-  {isRoom&&!room.state&&<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2><p>{room.connection==='offline'?t.offline:t.connecting}</p><button className="secondary" onClick={exit}>{t.back}</button></main>}
+  {isRoom&&!room.state&&<main className="center-screen room-recovery">
+    <div className="loading-mark"><Crest/></div>
+    {room.ended==='Unavailable'?<>
+      <h2>{t.unavailable}</h2><p>{t.unavailableHelp}</p>
+      <button className="primary big" data-testid="room-retry" onClick={room.retry}>{t.retry}</button>
+    </>:room.ended&&room.ended!=='Left'?<div role="status" data-testid="room-ended">
+      <h2>{room.ended==='Reconnected'?t.otherTab:room.ended==='Session revoked'||room.ended==='Invalid session'?t.sessionEnded:t.closed}</h2>
+      <p>{room.ended==='Reconnected'?t.otherTabHelp:t.expiredHelp}</p>
+    </div>:<><h2>{t.waitingState}</h2><p>{room.connection==='offline'?t.offline:t.connecting}</p></>}
+    <button className="secondary" data-testid="room-back" onClick={backToMenu}>{t.back}</button>
+  </main>}
   {room.state&&session&&room.state.status==='LOBBY'&&<Lobby t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'} send={room.send} exit={exit}/>}
   {room.state&&session&&(room.state.status==='IN_GAME'||room.state.status==='FINISHED')&&room.state.game&&
+    <MatchBoundary t={t} key={session.code+room.state.gameId}>
     <Suspense fallback={<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2></main>}>
       <LiveMatch t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'&&!room.state.paused}
         send={room.send} exit={exit}/>
-    </Suspense>}
-  {room.state?.status==='CLOSED'&&<main className="center-screen"><h1>{t.closed}</h1><button className="primary" onClick={exit}>{t.back}</button></main>}
+    </Suspense>
+    </MatchBoundary>}
+  {room.state?.status==='CLOSED'&&<main className="center-screen"><h1>{t.closed}</h1><button className="primary" onClick={backToMenu}>{t.back}</button></main>}
   {!isRoom&&<footer>{t.copyright} <span>◆</span> PartyBoard</footer>}
  </div>
 }

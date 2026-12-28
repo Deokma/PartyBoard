@@ -2,8 +2,8 @@ import {useEffect,useRef,useState,type FormEvent,type CSSProperties} from 'react
 import {GameIcon} from './GameIcon';
 import {gameById} from './catalog';
 import kingdom from './art/valley.webp';
-import {getSession,type RoomState,type Session,type Settings,type RoomAction,type Player} from './network';
-import {copy,type Copy} from './i18n';
+import {getSession,isRoomCode,type RoomState,type Session,type Settings,type RoomAction,type Player} from './network';
+import {copy,roomMessage,type Copy} from './i18n';
 import {GUIDES} from './GameRules';
 import './lobby.css';
 import {palette,hex} from '../../../packages/ui/src/index';
@@ -12,30 +12,35 @@ export function Crest(){return <svg viewBox="0 0 48 52" aria-hidden="true"><path
 export function Landscape(){return <img className="landscape" src={kingdom} alt="" aria-hidden="true" draggable={false}/> }
 export function Meeple(){return <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 9a6 6 0 1 1 12 0l-2 5 8 4 2 6-5 2-4-4v9h-5l-1-8-1 8h-5v-9l-4 4-5-2 2-6 10-4Z" fill="currentColor" stroke="rgba(0,0,0,.29)" strokeWidth="1.2" strokeLinejoin="round"/></svg>}
 export function PlayerToken({p}:{p:Player}){return <span className="player-token" style={{'--player-color':hex(p.color)} as CSSProperties}><Meeple/></span>}
-export function JoinPanel({t,initialCode,working,onJoin,onResume,back}:{t:Copy;initialCode:string;working:boolean;onJoin:(code:string,nickname:string,color:string)=>void;onResume:(session:Session)=>void;back:()=>void}){
+export function JoinPanel({t,initialCode,working,error,onEdit,onJoin,onResume,back}:{
+ t:Copy;initialCode:string;working:boolean;error:string;onEdit:()=>void;
+ onJoin:(code:string,nickname:string,color:string)=>void;onResume:(session:Session)=>void;back:()=>void;
+}){
  const [code,setCode]=useState(initialCode),[nickname,setNickname]=useState(()=>{try{return localStorage.getItem('partyboard.nickname')||''}catch{return ''}}),[color,setColor]=useState(palette[0][0] as string);
- const resume=/^[A-Z0-9]{4}$/.test(code)?getSession(code,'player'):null;
- const submit=(e:FormEvent)=>{e.preventDefault();if(!/^[A-Z0-9]{4}$/.test(code)||!nickname.trim())return;try{localStorage.setItem('partyboard.nickname',nickname.trim())}catch{}onJoin(code,nickname.trim(),color)};
+ const resume=isRoomCode(code)?getSession(code,'player'):null;
+ const invalid=code.length>=4&&!isRoomCode(code);
+ const feedback=invalid?roomMessage('Invalid room code',t):error;
+ const submit=(e:FormEvent)=>{e.preventDefault();if(working)return;if(resume){onResume(resume);return}if(!isRoomCode(code)||!nickname.trim())return;try{localStorage.setItem('partyboard.nickname',nickname.trim())}catch{}onJoin(code,nickname.trim(),color)};
  return <main className="center-screen join-screen">
-   <form className="parchment join-form" onSubmit={submit}>
+   <form className="parchment join-form" onSubmit={submit} onChange={onEdit} aria-busy={working}>
      <header>
        <button type="button" className="text-button" onClick={back}>
          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>
          {t.back}
        </button>
        <h1>{t.join}</h1>
-       <p>{t.joinPrompt}</p>
+       {feedback?<p role="alert" className="join-alert">{feedback}</p>:<p>{resume?t.resumeHelp:t.joinPrompt}</p>}
      </header>
-     {resume&&<button className="secondary resume-room" type="button" data-testid="resume-room" disabled={working} onClick={()=>onResume(resume)}>
-       {t===copy.ru?'Вернуться в комнату':'Resume room'} · {code}
-     </button>}
      <label>{t.enterCode}
-       <input data-testid="join-code" className="code-input" autoCapitalize="characters" autoComplete="off"
+       <input data-testid="join-code" className="code-input" autoCapitalize="characters" autoComplete="off" aria-invalid={invalid} readOnly={working}
          spellCheck={false} enterKeyHint="next" maxLength={4} pattern="[A-Z0-9]{4}" required value={code}
          onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''))} placeholder="ABCD"/>
      </label>
+     {resume?<button type="submit" className="primary big resume-room" data-testid="resume-room" disabled={working}>
+       {t.resumeRoom}
+     </button>:<>
      <label>{t.nickname}
-       <input data-testid="nickname" autoComplete="nickname" maxLength={24} required value={nickname}
+       <input data-testid="nickname" autoComplete="nickname" maxLength={24} required value={nickname} readOnly={working}
          onChange={e=>setNickname(e.target.value)} placeholder={t.enterNick}/>
      </label>
      <fieldset>
@@ -43,14 +48,15 @@ export function JoinPanel({t,initialCode,working,onJoin,onResume,back}:{t:Copy;i
        <div className="color-palette">
          {palette.map(([name,value,key])=><button type="button" className={color===name?'selected':''} key={name}
            data-testid={'color-'+name} title={t[key]} aria-label={t[key]} aria-pressed={color===name}
-           style={{'--player-color':value} as CSSProperties} onClick={()=>setColor(name)}>
+           style={{'--player-color':value} as CSSProperties} disabled={working} onClick={()=>{onEdit();setColor(name)}}>
            <Meeple/>
          </button>)}
        </div>
      </fieldset>
-     <button type="submit" className="primary big" data-testid="join-submit" disabled={working||code.length!==4||!nickname.trim()}>
+     <button type="submit" className="primary big" data-testid="join-submit" disabled={working||!isRoomCode(code)||!nickname.trim()}>
        {working?t.joining:t.joinSubmit}
      </button>
+     </>}
    </form>
  </main>
 }
@@ -74,14 +80,13 @@ export function Lobby({t,state,session,available,send,exit}:{t:Copy;state:RoomSt
  useEffect(()=>{if(copyStatus==='manual'){linkRef.current?.focus();linkRef.current?.select()}},[copyStatus]);
  const setting=(change:Partial<Settings>)=>send({type:'SETTINGS',...state.settings,...change});
  const copyInvite=async()=>{try{await navigator.clipboard.writeText(invite);setCopyStatus('done')}catch{setCopyStatus('manual')}};
- const leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
  const status=connected<2?t.minimum:!allConnected?tr('Дождитесь подключения всех или освободите место.','Wait for everyone to reconnect, or remove an offline seat.'):ready===connected?tr('Все готовы. Можно начинать!','Everybody is ready. Start the game!'):tr('Можно начать, но не все отметились готовыми.','You can start, but not everyone has marked ready.');
  const modeInfo=(state.settings.short?meta.quick:meta.full)[lang];
  const facts=<div className="lobby-facts">{!host&&<span>{state.settings.short?t.short:t.standard}</span>}<b data-testid="lobby-game-goal">{modeInfo}</b>{!host&&<small>{state.settings.timerSeconds?state.settings.timerSeconds+t.sec+' · '+(guide.id==='seven-horizons'?tr('на выбор','per draft'):tr('на ход','per turn')):t.off}</small>}</div>;
  const roster=(slots:boolean)=><div className="player-list">{Array.from({length:slots?5:state.players.length},(_,i)=>{const p=state.players[i];return p?<div className={'lobby-player '+(!p.connected?'seat-offline':p.ready?'seat-ready':'seat-online')} key={p.id} data-testid="room-player"><PlayerToken p={p}/><div><strong>{p.nickname}{p.id===session.id&&<small className="seat-you">{t.you}</small>}</strong><small data-testid="seat-status"><i aria-hidden="true"/>{p.connected?(p.ready?t.ready:t.notReady):t.offline}</small></div>{host&&<button className="icon-btn" title={t.remove} aria-label={t.remove+' '+p.nickname} disabled={!available} onClick={()=>send({type:'KICK',playerId:p.id})}>×</button>}</div>:<div className="lobby-player empty" key={i}><div className="empty-token">+</div><span>{t.empty}</span></div>})}</div>;
  const meter=<div className="lobby-progress" data-testid="lobby-progress"><div><b>{connected}/5</b> {tr('в сети','connected')} <span>·</span> <b data-testid="lobby-ready-count">{ready}/{connected}</b> {tr('готовы','ready')}</div><div className="seat-meter" aria-hidden="true">{Array.from({length:5},(_,i)=>{const p=state.players[i];return <span key={i} className={!p?'':!p.connected?'offline':p.ready?'ready':'online'}/>})}</div></div>;
  return <main className={'lobby '+(!host?'mobile-lobby':'')}><div className="lobby-backdrop" aria-hidden="true"/>
- <div className="room-heading"><div className="lobby-heading-title"><div className="royal-seal" aria-hidden="true"><GameIcon id={game.id}/></div><div><span className="eyebrow">{t.waiting}</span><h1>{game.name}</h1></div></div><button className="text-button lobby-leave" onClick={leave}>← {t.leave}</button></div>
+ <div className="room-heading"><div className="lobby-heading-title"><div className="royal-seal" aria-hidden="true"><GameIcon id={game.id}/></div><div><span className="eyebrow">{t.waiting}</span><h1>{game.name}</h1></div></div><button className="text-button lobby-leave" onClick={exit}>← {t.leave}</button></div>
  {host?<div className="lobby-grid">
  <section className="invite-panel parchment"><span className="eyebrow">{t.roomCode}</span><div className="room-code" data-testid="room-code">{state.code}</div>{qr&&<div className="qr-frame"><img className="qr" data-testid="lobby-qr" src={qr} alt={tr('QR-код для подключения с телефона','Scan QR to join on a phone')}/></div>}<p>{tr('Сканируйте QR-код камерой телефона или введите код на главной странице.','Scan this QR with your phone camera or enter the room code on the homepage.')}</p><button className="secondary" onClick={copyInvite} data-testid="lobby-copy">{copyStatus==='done'?t.copied:t.copy}</button><details open={copyStatus==='manual'||undefined} className="lobby-link"><summary>{tr('Показать ссылку','Show invite link')}</summary><input ref={linkRef} readOnly value={invite} aria-label={tr('Ссылка для входа','Join link')} onFocus={e=>e.target.select()}/>{copyStatus==='manual'&&<small role="status">{tr('Скопируйте выделенную ссылку вручную.','Copy the selected link manually.')}</small>}</details></section>
  <section className="players-panel parchment"><h2>{t.players}</h2>{meter}{roster(true)}</section>

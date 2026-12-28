@@ -8,6 +8,7 @@
     "build": "pnpm --filter @partyboard/server build && pnpm --filter @partyboard/web build",
     "test": "vitest run",
     "test:e2e": "playwright test -c tests/e2e/playwright.config.ts",
+    "test:production": "playwright test -c tests/production/playwright.config.ts",
     "typecheck": "pnpm --filter @partyboard/server typecheck && pnpm --filter @partyboard/web typecheck"
   },
   "devDependencies": {

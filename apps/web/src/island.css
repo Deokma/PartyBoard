@@ -196,6 +196,9 @@
 .island-results p {font-size:13px;margin-bottom:8px}
 .island-results>div {display:grid;grid-template-columns:minmax(0,1fr) 80px 36px;text-align:left;padding:8px;align-items:center;border-bottom:1px solid var(--line)}
 .island-results strong {overflow-wrap:anywhere}
+.island-results>div small {display:block;color:var(--shade);font-size:12px}
+.island-results .island-winner {background:#d9ebdd;border-radius:10px}
+.island-results .island-tiebreak {margin:10px 0 2px;font-size:12px;text-wrap:pretty}
 .island-results>div b {font-size:19px;color:#147967;text-align:right}
 .island-results .big {width:100%;margin-top:12px}
 

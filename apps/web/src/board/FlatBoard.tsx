@@ -87,7 +87,8 @@ class BoardScene {
   observer:ResizeObserver;
   frame:number|null=null;
   lastTime=0;
-  reducedMotion=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly motion=typeof matchMedia!=='undefined'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+  get reducedMotion(){return this.motion?.matches??false}
   invalidate(){
     if(this.frame!==null)return;
     this.lastTime=performance.now();

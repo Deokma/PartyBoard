@@ -281,7 +281,6 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
   const me=g.players.find(p=>p.id===session.id),turn=g.currentPlayer===session.id&&state.status==='IN_GAME';
   const playerName=(id?:string)=>state.players.find(p=>p.id===id)?.nickname??'—';
   const finished=g.phase==='finished';
-  const leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
   const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
   const phaseLabel=finished?t.finished:state.paused?t.paused:!host&&!turn?t.otherTurn:
     g.phase==='prepare'?(ru?'У двери подземелья':'At the dungeon door'):
@@ -299,7 +298,7 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
       <div className="dungeon-heading-actions">
         {host&&!finished&&<><button className="secondary" onClick={()=>send({type:state.paused?'RESUME':'PAUSE'})}>{state.paused?t.resume:t.pause}</button>
           <button className="text-button" data-testid="room-reset" onClick={reset}>{t.reset}</button></>}
-        <button className="text-button loot-exit" aria-label={t.leave} title={t.leave} onClick={leave}>×</button>
+        <button className="text-button loot-exit" aria-label={t.leave} title={t.leave} onClick={exit}>×</button>
       </div>
     </header>
     {finished?<section className="dungeon-victory">
@@ -308,7 +307,7 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
       <h2>{playerName(g.winner??undefined)}</h2>
       <HeroList g={g} ru={ru} playerName={playerName} state={state}/>
       {host?<button className="primary big" data-testid="room-reset" onClick={reset}>{t.newGame}</button>:
-        <button className="secondary big" onClick={leave}>{t.leave}</button>}
+        <button className="secondary big" onClick={exit}>{t.leave}</button>}
     </section>:host?<Stage state={state} g={g} ru={ru} playerName={playerName}/>:
       me&&<Hand g={g} ru={ru} me={me} turn={turn} paused={state.paused}
         ready={turn&&available&&!state.paused} send={send} playerName={playerName}/>}

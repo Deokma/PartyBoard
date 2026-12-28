@@ -53,9 +53,9 @@ export type Game = typeof games[number];
 export type GameId = Game['id'];
 export const gameById = (id?: string | null): Game => games.find(game=>game.id===id) ?? games[0];
 export const gamePath = (game: Game) => game.id === games[0].id ? '/host' : '/host?game='+game.id;
-export const themeFor = (game: Game): CSSProperties => ({
+export const themeFor = (game: Game, controller = false): CSSProperties => ({
   '--game-color':game.color,
   '--game-ink':game.ink,
-  '--game-cover':'url("'+game.cover+'")',
+  '--game-cover':'url("'+(controller?game.thumb:game.cover)+'")',
   '--game-thumb':'url("'+game.thumb+'")'
 } as CSSProperties);

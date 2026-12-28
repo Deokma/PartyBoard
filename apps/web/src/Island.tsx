@@ -97,7 +97,7 @@ export function IslandMatch({t,state,session,available,send,exit}:{t:Copy;state:
  const name=(id?:string)=>state.players.find(p=>p.id===id)?.nickname??'—';
  const colors=Object.fromEntries(state.players.map(p=>[p.id,hex(p.color)]));
  const winner=g.winners.map(name).join(' · ');
- const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})},leave=()=>{if(confirm(t.leaveConfirm)){send({type:'LEAVE'});exit()}};
+ const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
  const confirmPosition=()=>{if(!selected||!legal.includes(selected))return;const a:RoomAction=effective==='roads'?{type:'ISLAND_ROAD',edge:selected}:effective==='towns'?{type:'ISLAND_TOWN',vertex:selected}:effective==='storm'?{type:'ISLAND_STORM',tile:selected}:{type:'ISLAND_OUTPOST',vertex:selected};if(send(a)){setSelected(null);setMode(null)}};
  const eventText=(e:PublicIsland['events'][number])=>{const p=name(e.player);switch(e.key){case 'setup':case 'outpost':return p+tr(' основал поселение',' founded an outpost');case 'road':return p+tr(' проложил дорогу',' laid a road');case 'town':return p+tr(' улучшил поселение',' upgraded a town');case 'roll':return p+tr(' выбросил ',' rolled ')+e.value;case 'storm':return p+tr(' переместил шторм',' moved the storm');case 'production':return p+' +'+e.value+' '+(e.resource?resourceLabel(e.resource,ru):'');case 'shortage':return tr('В банке не хватает: ','Bank shortage: ')+(e.resource?resourceLabel(e.resource,ru):'');case 'trade':return p+tr(' совершил обмен',' traded')+(e.other?' · '+name(e.other):'');case 'offer':return p+tr(' предложил обмен',' offered a trade');case 'declined':return p+tr(' отказался от сделки',' declined the trade');case 'turn':return tr('Ход ','Turn: ')+p;case 'finished':return tr('Партия завершена','Match finished')}};
  const o=g.offer,canRespond=!host&&available&&!state.paused&&state.status==='IN_GAME'&&o&&o.from!==session.id&&(o.target===null||o.target===session.id)&&!o.declined.includes(session.id);
@@ -158,7 +158,7 @@ export function IslandMatch({t,state,session,available,send,exit}:{t:Copy;state:
          {!finished&&<button className="secondary" onClick={()=>send({type:state.paused?'RESUME':'PAUSE'})}>{state.paused?t.resume:t.pause}</button>}
          <button className="text-button" onClick={reset}>{t.reset}</button>
        </>}
-       <button className="text-button island-leave" onClick={leave} aria-label={t.leave} title={t.leave}>×</button>
+       <button className="text-button island-leave" onClick={exit} aria-label={t.leave} title={t.leave}>×</button>
      </div>
    </header>
    {host?<div className="island-host-grid">
@@ -249,6 +249,28 @@ export function IslandMatch({t,state,session,available,send,exit}:{t:Copy;state:
      </section>}
      {!turn&&!finished&&!o&&<p className="parchment island-wait">{tr('Ходит','Acting')} <b>{name(g.currentPlayer)}</b></p>}
    </>}
- {finished&&results&&<div className="island-results-overlay"><section className="parchment island-results"><Sail/><span className="eyebrow">{tr('Победители','Winners')}</span><h2>{winner}</h2><p>{tr('Очки: поселения + 2 × города + бонус сети','Points: outposts + 2 × towns + network bonus')}</p>{[...g.players].sort((a,b)=>b.total-a.total||b.resources-a.resources).map(p=><div key={p.id}><strong>{name(p.id)}</strong><span>{p.outposts} + {2*p.towns} + {p.bonus}</span><b>{p.total}</b></div>)}<button className="primary big" data-testid="island-review" onClick={()=>setResults(false)}>{tr('Рассмотреть остров','Review island')}</button>{host&&<button className="secondary big" onClick={reset}>{t.newGame}</button>}</section></div>}
+ {finished&&results&&<div className="island-results-overlay">
+   <section className="parchment island-results" aria-labelledby="island-winner">
+     <Sail/>
+     <span className="eyebrow">{g.winners.length>1?tr('Общая победа','Shared victory'):tr('Победитель','Winner')}</span>
+     <h2 id="island-winner">{winner}</h2>
+     <p>{tr('Очки за поселения, города и сеть дорог','Points for outposts, towns and road networks')}</p>
+     {[...g.players].sort((a,b)=>b.total-a.total||b.resources-a.resources).map(p=>
+       <div key={p.id} className={g.winners.includes(p.id)?'island-winner':''}>
+         <span><strong>{name(p.id)}</strong>
+           <small>{tr('Ресурсы','Resources')} · {p.resources}</small>
+         </span>
+         <span>{p.outposts} + {2*p.towns} + {p.bonus}</span>
+         <b>{p.total}</b>
+       </div>
+     )}
+     <p className="island-tiebreak">{tr(
+       'При равных очках побеждает игрок с большим запасом ресурсов. Если запас тоже одинаковый, победа общая.',
+       'Resources break a tie on points. If resource counts are also equal, players share the win.'
+     )}</p>
+     <button className="primary big" data-testid="island-review" onClick={()=>setResults(false)}>{tr('Рассмотреть остров','Review island')}</button>
+     {host&&<button className="secondary big" onClick={reset}>{t.newGame}</button>}
+   </section>
+ </div>}
  </main>;
 }
