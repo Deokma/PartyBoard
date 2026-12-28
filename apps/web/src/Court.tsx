@@ -3,6 +3,7 @@ import {useEffect,useState,type CSSProperties} from 'react';
 import {copy,type Copy} from './i18n';
 import {PlayerToken,hex} from './screens';
 import type {RoomState,Session,RoomAction} from './network';
+import {useCountdown} from './serverClock';
 import {ROLES,type PublicCourt,type RoleId,type District} from '../../../packages/games/crown-conspiracy/src/index';
 import './court.css';
 
@@ -31,15 +32,8 @@ type SharedProps={g:PublicCourt;ru:boolean;name:(id?:string)=>string};
 type CourtPlayer=PublicCourt['players'][number];
 
 function Countdown({deadline,paused}:{deadline:number|null;paused:boolean}){
-  const [now,setNow]=useState(Date.now);
-  useEffect(()=>{
-    if(!deadline||paused)return;
-    setNow(Date.now());
-    const id=setInterval(()=>setNow(Date.now()),500);
-    return ()=>clearInterval(id);
-  },[deadline,paused]);
+  const left=useCountdown(deadline,paused);
   if(!deadline)return null;
-  const left=Math.max(0,Math.ceil((deadline-now)/1000));
   return <span className={'court-clock'+(left<10?' urgent':'')}><CourtGlyph name="clock"/>{paused?'Ⅱ':Math.floor(left/60)+':'+String(left%60).padStart(2,'0')}</span>;
 }
 

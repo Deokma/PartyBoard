@@ -10,12 +10,15 @@ type StoredRoom = {
   host: Session; players: Session[]; settings: Settings; gameId: string; game: unknown | null;
   paused: boolean; deadline: number | null; pausedRemaining: number | null; deadlineReason: "timer" | "disconnect" | null;
 };
-type RateState = {window: number; create: number; join: number};
-const RATE_WINDOW=60000, RATE_CREATE=20, RATE_JOIN=60;
-type SocketData = { sessionId: string | null; openedAt: number; windowAt: number; count: number };
+type RateKind = "create" | "join" | "ws";
+// ws is optional for rate buckets persisted by older workers.
+type RateState = {window: number; create: number; join: number; ws?: number};
+const RATE_WINDOW=60000, RATE_CREATE=20, RATE_JOIN=60, RATE_WS=60;
+const CONNECTION_KEY_HEADER="X-PartyBoard-Connection-Key";
+type SocketData = { sessionId: string | null; openedAt: number; windowAt: number; count: number; connectionKey?: string };
 export interface Env extends UsageEnv { ROOMS: DurableObjectNamespace<Room>; ALLOWED_ORIGINS?: string }
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const MAX_JSON = 4096, MAX_SOCKETS = 16, MAX_MESSAGES = 40, WINDOW_MS = 10000;
+const MAX_JSON = 4096, MAX_SOCKETS = 16, MAX_PENDING_PER_IP = 6, MAX_MESSAGES = 40, WINDOW_MS = 10000;
 const LOBBY_TTL = 2 * 60 * 60 * 1000, GAME_TTL = 24 * 60 * 60 * 1000;
 const AUTH_TIMEOUT = 15000, DISCONNECT_TIMEOUT = 90000, LOBBY_SESSION_TTL = 15 * 60 * 1000;
 const colors = new Set(["red","blue","green","yellow","purple","orange","pink","cyan","teal"]);
@@ -85,10 +88,12 @@ function errorResponse(e:unknown):Response {
   console.error("Room request failed", e instanceof Error ? e.name : "unknown");
   return json({error:"Service temporarily unavailable"},503);
 }
-async function checkPostRate(request:Request,env:Env,kind:"create"|"join"):Promise<boolean> {
+async function connectionKey(request:Request):Promise<string> {
   // Cloudflare sets CF-Connecting-IP at its trusted edge. Do not use a client-supplied forwarding header.
-  const ip=request.headers.get("CF-Connecting-IP")||"local";
-  const stub=env.ROOMS.get(env.ROOMS.idFromName("rate:"+await hash(ip)));
+  return hash(request.headers.get("CF-Connecting-IP")||"local");
+}
+async function checkRate(key:string,env:Env,kind:RateKind):Promise<boolean> {
+  const stub=env.ROOMS.get(env.ROOMS.idFromName("rate:"+key));
   const response=await stub.fetch(new Request("https://room.internal/rate",{method:"POST",body:JSON.stringify({kind})}));
   if(response.status===429)return false;
   if(!response.ok)throw Error("Rate control unavailable");
@@ -105,7 +110,7 @@ export default {
         const input=await readJson(request);
         const gameId=input.gameId===undefined?DEFAULT_GAME_ID:input.gameId;
         if(typeof gameId!=="string"||!getGame(gameId))return cors(json({error:"Unknown game"},400),origin);
-        if(!await checkPostRate(request,env,"create"))return cors(json({error:"Room creation rate exceeded"},429),origin);
+        if(!await checkRate(await connectionKey(request),env,"create"))return cors(json({error:"Room creation rate exceeded"},429),origin);
         for(let i=0;i<8;i++) {
           const roomCode=code(), stub=env.ROOMS.get(env.ROOMS.idFromName(roomCode));
           const response=await stub.fetch(new Request("https://room.internal/create",{method:"POST",body:JSON.stringify({code:roomCode,gameId})}));
@@ -120,12 +125,18 @@ export default {
       const stub=env.ROOMS.get(env.ROOMS.idFromName(roomCode));
       if(match[2]==="join" && request.method==="POST") {
         const input=await readJson(request);
-        if(!await checkPostRate(request,env,"join"))return cors(json({error:"Join rate exceeded"},429),origin);
+        if(!await checkRate(await connectionKey(request),env,"join"))return cors(json({error:"Join rate exceeded"},429),origin);
         return cors(await stub.fetch(new Request("https://room.internal/join",{method:"POST",body:JSON.stringify(input)})),origin);
       }
       if(match[2]==="ws" && request.method==="GET" && request.headers.get("Upgrade")?.toLowerCase()==="websocket") {
         if(!allowedOrigin(origin,env,request)) return json({error:"Origin not allowed"},403);
-        return await stub.fetch(new Request("https://room.internal/ws",request));
+        const key=await connectionKey(request);
+        // Use the existing per-IP bucket across rooms; arbitrary room codes cannot bypass the ceiling.
+        if(!await checkRate(key,env,"ws"))return json({error:"Connection rate exceeded"},429);
+        // Forward only the server-derived key, never a caller-provided value.
+        const headers=new Headers(request.headers);
+        headers.set(CONNECTION_KEY_HEADER,key);
+        return await stub.fetch(new Request("https://room.internal/ws",{method:"GET",headers}));
       }
       return cors(json({error:"Method not allowed"},405),origin);
     } catch(e) { return cors(errorResponse(e),origin); }
@@ -146,7 +157,7 @@ export class Room extends DurableObject<Env> {
   private sessions(room:StoredRoom):Session[] { return [room.host,...room.players]; }
   private publicState(room:StoredRoom,viewer?:string): RoomState & {gameId:string} {
     return {code:room.code,status:room.status,revision:room.revision,gameId:room.gameId,players:room.players.map(({id,nickname,color,ready,connected})=>({id,nickname,color,ready,connected})),
-      settings:room.settings,game:room.game!==null ? requireGame(room.gameId).view(room.game,viewer) : null,paused:room.paused,deadline:room.deadline};
+      settings:room.settings,game:room.game!==null ? requireGame(room.gameId).view(room.game,viewer) : null,paused:room.paused,deadline:room.deadline,serverTime:Date.now()};
   }
   private send(socket:WebSocket,data:unknown):void {try {socket.send(JSON.stringify(data));} catch {/* socket is closing */}}
   private state(socket:WebSocket,room:StoredRoom):void {this.send(socket,{v:1,type:"STATE",state:this.publicState(room,(socket.deserializeAttachment() as SocketData|null)?.sessionId??undefined)});}
@@ -171,9 +182,9 @@ export class Room extends DurableObject<Env> {
     const desired=Math.max(Date.now()+1,time), current=await this.ctx.storage.getAlarm();
     if(current===null || Math.abs(current-desired)>1000 || current<Date.now()) await this.ctx.storage.setAlarm(desired);
   }
-  private async save(room:StoredRoom,notify=true):Promise<void> {
+  private async save(room:StoredRoom,notify=true,touch=true):Promise<void> {
     room.revision++;
-    room.lastActivity=Date.now();
+    if(touch)room.lastActivity=Date.now();
     await this.ctx.storage.put("room",room);
     await this.schedule(room);
     if(notify)this.broadcast(room);
@@ -184,7 +195,11 @@ export class Room extends DurableObject<Env> {
     return room.players.find(p=>p.id===id);
   }
   private setDeadline(room:StoredRoom,reset:boolean):void {
-    if(room.status!=="IN_GAME" || room.paused || !room.game) {room.deadline=null;room.deadlineReason=null;return;}
+    if(room.status!=="IN_GAME" || !room.game) {room.deadline=null;room.deadlineReason=null;return;}
+    // Keep the reason alongside pausedRemaining so reconnects cannot reset the clock.
+    if(room.paused) {room.deadline=null;return;}
+    // Revoked seats cannot act. Do not schedule automatic turns when none remain.
+    if(room.players.every(p=>p.revoked)) {room.deadline=null;room.deadlineReason=null;return;}
     // In a simultaneous draft with a configured clock, a revoked seat is
     // handled at the shared deadline, never by replacing the round's clock.
     const sharedTimer=room.settings.timerSeconds>0&&Boolean(requireGame(room.gameId).automaticRound);
@@ -205,13 +220,13 @@ export class Room extends DurableObject<Env> {
         const path=new URL(request.url).pathname;
         if(path==="/rate" && request.method==="POST"){
           const {kind}=await readJson(request);
-          if(kind!=="create"&&kind!=="join")return fail(400,"Invalid rate operation");
+          if(kind!=="create"&&kind!=="join"&&kind!=="ws")return fail(400,"Invalid rate operation");
           const now=Date.now(),window=Math.floor(now/RATE_WINDOW)*RATE_WINDOW;
           let state=await this.ctx.storage.get<RateState>("rate");
-          if(!state||state.window!==window) state={window,create:0,join:0};
-          const limit=kind==="create"?RATE_CREATE:RATE_JOIN;
-          if(state[kind]>=limit)return json({error:"Rate exceeded"},429);
-          state[kind]++;
+          if(!state||state.window!==window) state={window,create:0,join:0,ws:0};
+          const limit=kind==="create"?RATE_CREATE:kind==="join"?RATE_JOIN:RATE_WS;
+          if((state[kind]??0)>=limit)return json({error:"Rate exceeded"},429);
+          state[kind]=(state[kind]??0)+1;
           await this.ctx.storage.put("rate",state);
           if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(window+2*RATE_WINDOW);
           return json({ok:true});
@@ -234,7 +249,9 @@ export class Room extends DurableObject<Env> {
           if(room.players.length>=5) return fail(409,"Room is full");
           const input=await readJson(request);
           const nickname=typeof input.nickname==="string" ? input.nickname.normalize("NFC").trim() : "";
-          if(nickname.length<1||nickname.length>24||/[\p{C}<>]/u.test(nickname)) return fail(400,"Invalid nickname");
+          // ZWJ joins emoji such as 👩‍💻 and 🏳️‍🌈; keep it in the displayed name.
+          const visibleNickname=nickname.replace(/\u200D/g,"");
+          if(!visibleNickname.trim()||nickname.length>24||/[\p{C}<>]/u.test(visibleNickname)) return fail(400,"Invalid nickname");
           const color=typeof input.color==="string" ? input.color.toLowerCase() : "";
           if(!colors.has(color)&&!/^#[0-9a-f]{6}$/.test(color)) return fail(400,"Invalid color");
           if(room.players.some(p=>p.color===color)) return fail(409,"Color already in use");
@@ -245,10 +262,18 @@ export class Room extends DurableObject<Env> {
           return json({code:room.code,id:session.id,role:session.role,token},201);
         }
         if(path==="/ws" && request.headers.get("Upgrade")?.toLowerCase()==="websocket") {
-          if(this.ctx.getWebSockets().length>=MAX_SOCKETS) return fail(429,"Too many connections");
+          const sockets=this.ctx.getWebSockets().filter(ws=>ws.readyState===1);
+          if(sockets.length>=MAX_SOCKETS) return fail(429,"Too many connections");
+          const key=request.headers.get(CONNECTION_KEY_HEADER);
+          if(!key||!/^[a-f0-9]{64}$/.test(key))return fail(403,"Connection context required");
+          const pending=sockets.filter(ws=>{
+            const a=ws.deserializeAttachment() as SocketData|null;
+            return a&&!a.sessionId&&a.connectionKey===key;
+          });
+          if(pending.length>=MAX_PENDING_PER_IP)return fail(429,"Too many pending connections");
           const pair=new WebSocketPair();
           this.ctx.acceptWebSocket(pair[1]);
-          pair[1].serializeAttachment({sessionId:null,openedAt:Date.now(),windowAt:Date.now(),count:0} satisfies SocketData);
+          pair[1].serializeAttachment({sessionId:null,openedAt:Date.now(),windowAt:Date.now(),count:0,connectionKey:key} satisfies SocketData);
           await this.schedule(room);
           return new Response(null,{status:101,webSocket:pair[0]});
         }
@@ -445,6 +470,12 @@ export class Room extends DurableObject<Env> {
           return;
         }
       }
+      // Recover already persisted all-revoked rooms from older worker versions.
+      if(room.status==="IN_GAME"&&room.players.every(p=>p.revoked)&&room.deadline!==null){
+        this.setDeadline(room,false);
+        await this.save(room,true,false);
+        return;
+      }
       if(room.status==="IN_GAME"&&room.game&&!room.paused&&room.deadline!==null&&now>=room.deadline){
         // Resolve a stalled turn via the same engine as interactive play.
         const adapter=requireGame(room.gameId);
@@ -453,7 +484,8 @@ export class Room extends DurableObject<Env> {
           :adapter.automaticTurn(room.game);
         if(adapter.turn(room.game).finished)room.status="FINISHED";
         this.setDeadline(room,true);
-        await this.save(room);
+        // An automatic turn is not player activity and must not extend room expiry.
+        await this.save(room,true,false);
       }else await this.schedule(room);
     });
   }

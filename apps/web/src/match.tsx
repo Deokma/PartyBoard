@@ -2,6 +2,7 @@ import {useEffect,useState,useRef} from 'react';
 import {Board,TilePreview} from './board';
 import {Crest,PlayerToken,hex} from './screens';
 import type {RoomState,Session,RoomAction} from './network';
+import {useCountdown} from './serverClock';
 import {copy,type Copy} from './i18n';
 import {TILE_DEFS} from '../../../packages/games/tile-kingdom/src/index';
 import './controller.css';
@@ -18,7 +19,7 @@ function RotateIcon({clockwise=false}:{clockwise?:boolean}){
  </svg>;
 }
 
-function Countdown({deadline,paused,t}:{deadline:number|null;paused:boolean;t:Copy}){const [now,setNow]=useState(Date.now());useEffect(()=>{if(!deadline||paused)return;setNow(Date.now());const id=setInterval(()=>setNow(Date.now()),250);return()=>clearInterval(id)},[deadline,paused]);if(!deadline)return null;const seconds=Math.max(0,Math.ceil((deadline-now)/1000));return <span className={'countdown '+(seconds<10?'urgent':'')} aria-label={t.turnTime}>{paused?'Ⅱ':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</span>}
+function Countdown({deadline,paused,t}:{deadline:number|null;paused:boolean;t:Copy}){const seconds=useCountdown(deadline,paused,250);if(!deadline)return null;return <span className={'countdown '+(seconds<10?'urgent':'')} aria-label={t.turnTime}>{paused?'Ⅱ':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</span>}
 export function Match({t,state,session,available,send,exit}:{t:Copy;state:RoomState;session:Session;available:boolean;send:(a:RoomAction)=>boolean;exit:()=>void}){
  const game=state.game!,host=session.role==='host';const current=state.players.find(p=>p.id===game.currentPlayer);
  const turn=!host&&game.currentPlayer===session.id&&state.status==='IN_GAME';

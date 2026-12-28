@@ -134,6 +134,11 @@ test('an authoritative standard match terminates through real WebSockets',async(
   expect(snapshot.status).toBe('FINISHED');expect(snapshot.game?.phase).toBe('finished');
   expect(snapshot.game?.remaining).toBe(0);
   expect(actions).toBeLessThan(144);
-  await sync(page,'host',snapshot.revision); expect(await state(page,'host')).toEqual(snapshot);
+  await sync(page,'host',snapshot.revision);
+  const {serverTime:hostTime,...hostState}=await state(page,'host');
+  const {serverTime:finalTime,...finalState}=snapshot;
+  expect(hostTime).toEqual(expect.any(Number));
+  expect(finalTime).toEqual(expect.any(Number));
+  expect(hostState).toEqual(finalState);
   await testInfo.attach('local-match-measurement',{body:JSON.stringify({actions,elapsedMs:Date.now()-start,final:snapshot},null,2),contentType:'application/json'});
 });

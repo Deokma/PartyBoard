@@ -8,6 +8,8 @@ export interface RoomSettings {short:boolean; timerSeconds:number; assistance:bo
 export interface RoomState<Game=unknown> {
   code:string; gameId?:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
   players:Player[]; settings:RoomSettings; game:Game|null; paused:boolean; deadline:number|null;
+  /** Server Unix time (ms) when this STATE was created; optional for v1 compatibility. */
+  serverTime?:number;
 }
 export type IslandResource='wood'|'clay'|'grain'|'wool'|'ore';
 export type IslandResourceMap=Partial<Record<IslandResource,number>>;

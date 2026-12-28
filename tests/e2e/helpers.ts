@@ -17,7 +17,7 @@ export interface GameSnapshot {
 export interface RoomSnapshot {
   code:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
   players:{id:string;nickname:string;color:string;connected:boolean;ready:boolean}[];
-  game:GameSnapshot|null; paused:boolean;
+  game:GameSnapshot|null; paused:boolean; serverTime?:number;
 }
 export type Incoming = { v:number;type:string;state?:RoomSnapshot;message?:string;id?:string };
 declare global {

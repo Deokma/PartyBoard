@@ -12,6 +12,7 @@ import type {PublicGame} from '../../../packages/games/tile-kingdom/src/index';
 import {Landing,GamePicker,Icon} from './Landing';
 import {gameById,themeFor} from './catalog';
 import {RulesDialog} from './GameRules';
+import {sampleServerClock,ServerClockContext,type ClockAnchor} from './serverClock';
 import '@fontsource/lora/700.css';
 import '@fontsource-variable/nunito-sans';
 import './style.css';
@@ -31,11 +32,12 @@ function useHash(){const [hash,setHash]=useState(location.hash.slice(1)||'/');us
 function useRoom(session:Session|null){
  const [state,setState]=useState<AnyRoom|null>(null),[connection,setConnection]=useState<Connection>('connecting'),[error,setError]=useState(''),[pending,setPending]=useState(false);
  const [ended,setEnded]=useState(''),[attempt,setAttempt]=useState(0);
+ const [clock,setClock]=useState<ClockAnchor|null>(null);
  const socket=useRef<WebSocket|null>(null),last=useRef<AnyRoom|null>(null),wait=useRef<{id:string;revision:number;leaving:boolean;timeout:ReturnType<typeof setTimeout>}|null>(null);
  function clearPending(){if(wait.current)clearTimeout(wait.current.timeout);wait.current=null;setPending(false)}
  useEffect(()=>{
   let stopped=false,terminal=false,retry:ReturnType<typeof setTimeout>|undefined,delay=750,failedOpens=0;
-  last.current=null;setState(null);setEnded('');setError('');clearPending();setConnection('connecting');
+  last.current=null;setState(null);setClock(null);setEnded('');setError('');clearPending();setConnection('connecting');
   if(!session)return;
   function connect(){
    if(stopped)return;
@@ -50,6 +52,8 @@ function useRoom(session:Session|null){
      const message=JSON.parse(String(e.data));
      if(message.v!==1)return;
      if(message.type==='STATE'&&message.state&&typeof message.state.revision==='number'){
+      // Resample on every STATE, including reconnects without a new revision.
+      setClock(sampleServerClock(message.state.serverTime));
       last.current=message.state;setState(message.state);setConnection('online');delay=750;
       if(wait.current&&!wait.current.leaving&&message.state.revision>wait.current.revision)clearPending();
      }else if(message.type==='ERROR'){
@@ -91,7 +95,7 @@ function useRoom(session:Session|null){
   setPending(true);
   try{socket.current.send(JSON.stringify({v:1,type:'ACTION',id,revision,action}));return true;}catch{clearPending();setError('Connection lost');return false}
  };
- return {state,connection,error,setError,pending,send,ended,retry:()=>setAttempt(n=>n+1)};
+ return {state,clock,connection,error,setError,pending,send,ended,retry:()=>setAttempt(n=>n+1)};
 }
 // A failed lazy chunk must not strand a player after a new client release.
 // A full reload fetches the latest index and reuses the saved seat.
@@ -206,8 +210,10 @@ function App(){
   {room.state&&session&&(room.state.status==='IN_GAME'||room.state.status==='FINISHED')&&room.state.game&&
     <MatchBoundary t={t} key={session.code+room.state.gameId}>
     <Suspense fallback={<main className="center-screen"><div className="loading-mark"><Crest/></div><h2>{t.waitingState}</h2></main>}>
+      <ServerClockContext.Provider value={room.clock}>
       <LiveMatch t={t} state={room.state} session={session} available={!room.pending&&room.connection==='online'&&!room.state.paused}
         send={room.send} exit={exit}/>
+      </ServerClockContext.Provider>
     </Suspense>
     </MatchBoundary>}
   {room.state?.status==='CLOSED'&&<main className="center-screen"><h1>{t.closed}</h1><button className="primary" onClick={backToMenu}>{t.back}</button></main>}

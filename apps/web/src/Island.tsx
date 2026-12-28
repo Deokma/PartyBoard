@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {copy,type Copy} from './i18n';
 import {PlayerToken,hex} from './screens';
 import type {RoomState,Session,RoomAction} from './network';
+import {useCountdown} from './serverClock';
 import {RESOURCES,COSTS,type Resource,type Resources,type PublicIsland} from '../../../packages/games/island-traders/src/index';
 import {IslandBoard,ResourceGlyph,resourceInfo,resourceLabel,type BuildMode} from './IslandBoard';
 import './island.css';
@@ -36,13 +37,7 @@ function Dice({values}:{values:[number,number]}) {
 }
 
 function TideClock({deadline,suffix}:{deadline:number;suffix:string}){
- const [now,setNow]=useState(Date.now());
- useEffect(()=>{
-   setNow(Date.now());
-   const timer=setInterval(()=>setNow(Date.now()),500);
-   return ()=>clearInterval(timer);
- },[deadline]);
- const seconds=Math.max(0,Math.ceil((deadline-now)/1000));
+ const seconds=useCountdown(deadline);
  return <time className={seconds<=10?'urgent':''}>{seconds}{suffix}</time>;
 }
 

@@ -3,6 +3,7 @@ import {useEffect,useState,useRef,type CSSProperties,type ReactNode} from 'react
 import {copy,type Copy} from './i18n';
 import {PlayerToken,hex} from './screens';
 import type {Player,RoomState,RoomAction,Session} from './network';
+import {useCountdown} from './serverClock';
 import type {PublicHorizon,Card,Kind,Material} from '../../../packages/games/seven-horizons/src/index';
 import {Astrolabe,Seal,type Mark} from './horizon-symbols';
 import './horizon.css';
@@ -67,14 +68,7 @@ function Effects({card,lang}:{card:Card;lang:Language}){
 }
 
 function Clock({deadline}:{deadline:number}){
-  const [now,setNow]=useState(Date.now);
-  useEffect(()=>{
-    const tick=()=>setNow(Date.now());
-    tick();
-    const id=setInterval(tick,500);
-    return ()=>clearInterval(id);
-  },[deadline]);
-  const left=Math.max(0,Math.ceil((deadline-now)/1000));
+  const left=useCountdown(deadline);
   return <span role="timer" className={'horizon-timer'+(left<=10?' urgent':'')}><Seal icon="timer"/>{Math.floor(left/60)}:{String(left%60).padStart(2,'0')}</span>;
 }
 

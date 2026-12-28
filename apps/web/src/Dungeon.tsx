@@ -3,6 +3,7 @@ import {copy,type Copy} from './i18n';
 import {PlayerToken} from './screens';
 import {GameIcon} from './GameIcon';
 import type {RoomState,Session,RoomAction} from './network';
+import {useCountdown} from './serverClock';
 import type {Card,Monster,PublicDungeon} from '../../../packages/games/loot-betrayal/src/index';
 import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey} from './DungeonIllustrations';
 import knight from './art/dungeon-paintings/knight.webp';
@@ -31,15 +32,8 @@ function eventValue(event:DungeonEvent,ru:boolean){
 }
 
 function Countdown({deadline,paused}:{deadline:number|null;paused:boolean}){
-  const [now,setNow]=useState(Date.now);
-  useEffect(()=>{
-    if(!deadline||paused)return;
-    setNow(Date.now());
-    const id=setInterval(()=>setNow(Date.now()),500);
-    return ()=>clearInterval(id);
-  },[deadline,paused]);
+  const seconds=useCountdown(deadline,paused);
   if(!deadline)return null;
-  const seconds=Math.max(0,Math.ceil((deadline-now)/1000));
   return <span className={'loot-clock'+(seconds<10?' urgent':'')}>{paused?'Ⅱ':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')}</span>;
 }
 

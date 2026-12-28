@@ -91,6 +91,7 @@ export function applyGameAction(original:State,who:string,a:CourtAction):State{
   s.phase='income';return s
  }
  if(s.phase==='income'&&a.type==='COURT_DISCARD'){
+  if(p.hand.length!==7)fail('Hand is not full');
   const i=p.hand.findIndex(c=>c.id===a.cardId);if(i<0)fail('Card not in hand');
   s.discard.push(...p.hand.splice(i,1));return s
  }
@@ -124,6 +125,6 @@ export function autoTurn(state:State):State{
 }
 export function publicGame(s:State,viewer?:string){
  const p=s.players.find(p=>p.id===viewer),active=actor(s);
- return {phase:s.phase,round:s.round,goal:s.goal,maxRounds:s.maxRounds,currentPlayer:active,leader:s.leader,firstCompleted:s.firstCompleted,players:s.players.map(x=>({id:x.id,coins:x.coins,built:x.built,handCount:x.hand.length,role:x.revealed?x.role:null,chosen:x.role!==null,score:score(s,x)})),myRole:p?.role??null,hand:p?.hand??[],availableRoles:s.phase==='draft'&&active===viewer?[...s.available]:[],markTargets:s.phase==='mark'&&active===viewer?ROLES.filter(r=>r.rank>1).map(r=>r.id):[],canDiscard:Boolean(p&&active===viewer&&s.phase==="income"),canDraw:Boolean(p&&active===viewer&&s.phase==='income'&&p.hand.length<7&&(s.deck.length||s.discard.length)),legalBuilds:p&&active===viewer?legalBuilds(s,p).map(c=>({id:c.id,cost:buildCost(p,c,s)})):[],remainingBuilds:p&&active===viewer&&s.phase==='build'?limit(p)-s.builds:0,events:s.events,winners:s.winners,deckCount:s.deck.length}
+ return {phase:s.phase,round:s.round,goal:s.goal,maxRounds:s.maxRounds,currentPlayer:active,leader:s.leader,firstCompleted:s.firstCompleted,players:s.players.map(x=>({id:x.id,coins:x.coins,built:x.built,handCount:x.hand.length,role:x.revealed?x.role:null,chosen:x.role!==null,score:score(s,x)})),myRole:p?.role??null,hand:p?.hand??[],availableRoles:s.phase==='draft'&&active===viewer?[...s.available]:[],markTargets:s.phase==='mark'&&active===viewer?ROLES.filter(r=>r.rank>1).map(r=>r.id):[],canDiscard:Boolean(p&&active===viewer&&s.phase==="income"&&p.hand.length===7),canDraw:Boolean(p&&active===viewer&&s.phase==='income'&&p.hand.length<7&&(s.deck.length||s.discard.length)),legalBuilds:p&&active===viewer?legalBuilds(s,p).map(c=>({id:c.id,cost:buildCost(p,c,s)})):[],remainingBuilds:p&&active===viewer&&s.phase==='build'?limit(p)-s.builds:0,events:s.events,winners:s.winners,deckCount:s.deck.length}
 }
 export type PublicCourt=ReturnType<typeof publicGame>;
