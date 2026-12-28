@@ -1,6 +1,7 @@
 import {useEffect, useRef} from 'react';
 import * as T from 'three';
-import {createKnight} from './ValleyKnight';
+// Rider entrance temporarily disabled; keep ValleyKnight.ts for a later return.
+// import {createKnight} from './ValleyKnight';
 
 const {sin,cos,PI,exp}=Math;
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
@@ -222,9 +223,9 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   const bird=new T.Mesh(geometry,new T.MeshBasicMaterial({color:'#39464c',side:T.DoubleSide}));
   scene.add(bird);return bird;
  });
- const animateKnight=createKnight(scene,hill,road);
+ // const animateKnight=createKnight(scene,hill,road);
  function animate(t:number,reduced=false){
-  animateKnight(t,reduced);
+  // animateKnight(t,reduced);
   elapsed.value=t;
   clouds.position.x=sin(t*.024)*9;
   for(const flag of flags){

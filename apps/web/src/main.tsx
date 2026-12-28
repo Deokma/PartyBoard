@@ -217,7 +217,15 @@ function App(){
     </Suspense>
     </MatchBoundary>}
   {room.state?.status==='CLOSED'&&<main className="center-screen"><h1>{t.closed}</h1><button className="primary" onClick={backToMenu}>{t.back}</button></main>}
-  {!isRoom&&<footer>{t.copyright} <span>◆</span> PartyBoard</footer>}
+  {!isRoom&&(mode==='home'?<footer className="landing-footer" data-testid="landing-footer">
+    <div className="landing-footer-inner">
+      <div className="landing-footer-brand"><img src={queen} alt="" aria-hidden="true"/><div><strong>PartyBoard</strong><small>{t.copyright}</small></div></div>
+      <div className="landing-footer-actions">
+        <button data-testid="footer-choose" onClick={()=>window.scrollTo({top:0})}><Icon name="monitor"/>{t.choose}</button>
+        <button data-testid="footer-join" onClick={()=>go('/join')}><Icon name="phone"/>{t.join}</button>
+      </div>
+    </div>
+  </footer>:<footer>{t.copyright} <span>◆</span> PartyBoard</footer>)}
  </div>
 }
 let audio:AudioContext|undefined;
