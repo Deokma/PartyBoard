@@ -6,6 +6,9 @@ import type {Player,RoomState,RoomAction,Session} from './network';
 import {useCountdown} from './serverClock';
 import type {PublicHorizon,Card,Kind,Material} from '../../../packages/games/seven-horizons/src/index';
 import {Astrolabe,Seal,type Mark} from './horizon-symbols';
+import {HorizonCity} from './HorizonCity';
+import {BuildEffect, CityKnowledge, RecentMove} from './HorizonFeedback';
+import {lastMove, neighbors, signed} from './horizonProgress';
 import './horizon.css';
 const palette:Record<Kind,{dark:string;light:string;ru:string;en:string}>={workshop:{dark:'#356451',light:'#dcead4',ru:'Мастерские',en:'Workshops'},commerce:{dark:'#a45620',light:'#ffdfb0',ru:'Торговля',en:'Commerce'},culture:{dark:'#924562',light:'#f7d9de',ru:'Культура',en:'Culture'},science:{dark:'#176880',light:'#c9eaec',ru:'Наука',en:'Science'},guard:{dark:'#9c342e',light:'#f7d4be',ru:'Охрана',en:'Guard'}};
 const kinds=Object.keys(palette) as Kind[];
@@ -74,6 +77,7 @@ function Clock({deadline}:{deadline:number}){
 
 function RoundPath({g,lang}:{g:PublicHorizon;lang:Language}){
   const tr=translate(lang);
+  const lastRound=g.round===g.rounds;
   return <div className="horizon-round" data-testid="horizon-round">
     <strong>{tr('Эпоха','Era')} {numerals[g.era-1]}</strong>
     <div className="horizon-dots" aria-hidden="true">
@@ -81,7 +85,7 @@ function RoundPath({g,lang}:{g:PublicHorizon;lang:Language}){
     </div>
     <span>{tr('Раунд','Round')} {g.round}/{g.rounds}</span>
     {g.phase!=='finished'&&<span className={'horizon-pass '+g.direction}>
-      <Seal icon="arrow"/>{g.direction==='left'?tr('Передача влево','Pass left'):tr('Передача вправо','Pass right')}
+      {!lastRound&&<Seal icon="arrow"/>}{lastRound?tr('Конец эпохи','Era ends'):g.direction==='left'?tr('Передача влево','Pass left'):tr('Передача вправо','Pass right')}
     </span>}
   </div>;
 }
@@ -121,8 +125,8 @@ function Status({state,host,t,lang,send,onLeave,onReset,onResults}:{
 }
 
 // Only public cards belong here. The board and ledger never read another seat's hand.
-function City({seat,player,lang,finished,open}:{
-  seat:Seat;player?:Player;lang:Language;finished:boolean;open:()=>void;
+function City({seat,player,lang,era,finished,open}:{
+  seat:Seat;player?:Player;lang:Language;era:number;finished:boolean;open:()=>void;
 }){
   const tr=translate(lang);
   return <section className={'horizon-city'+(seat.ready?' locked':'')} style={playerStyle(player)}>
@@ -138,15 +142,12 @@ function City({seat,player,lang,finished,open}:{
       <strong className="horizon-prestige" key={seat.score.total}><Value icon="point" n={seat.score.total} lang={lang}/></strong>
     </header>
     <button className="horizon-lanes" aria-label={tr('Постройки и очки','Buildings and score')+' · '+playerName(player)} onClick={open}>
+      <HorizonCity built={seat.built} era={era}/>
       {kinds.map(k=>{
-        const cards=seat.built.filter(c=>c.kind===k),last=cards.at(-1);
-        return <span key={k} className={'horizon-lane'+(last?' built':'')} style={kindStyle(k)}>
+        const count=seat.built.filter(c=>c.kind===k).length;
+        return <span key={k} className={'horizon-lane'+(count?' built':'')} style={kindStyle(k)}>
           <span className="horizon-lane-caption">{palette[k][lang]}</span>
-          {last?<span className="horizon-mini" key={last.id} title={cards.map(c=>cardName(c,lang)).join(', ')}>
-            <HorizonArt kind={k} template={last.template}/>
-            {cards.length>1&&<b className="horizon-stack">×{cards.length}</b>}
-            <Effects card={last} lang={lang}/>
-          </span>:<span className="horizon-slot"><Seal icon={k}/></span>}
+          <span className="horizon-lane-count"><Seal icon={k}/>{count}</span>
         </span>;
       })}
     </button>
@@ -155,17 +156,17 @@ function City({seat,player,lang,finished,open}:{
 
 function Reveal({g,players,lang}:{g:PublicHorizon;players:Player[];lang:Language}){
   const tr=translate(lang),last=g.events.at(-1);
-  const recent=g.events.filter(e=>e.era===last?.era&&e.round===last?.round);
   return <section className="horizon-reveal" aria-live="polite">
     <header>
-      <h2>{last?tr('Карты раскрыты','Cards revealed'):tr('Первое раскрытие','First reveal')}</h2>
-      <span>{last?tr('Эпоха ','Era ')+numerals[last.era-1]+' · '+tr('Раунд ','Round ')+last.round:tr('Когда все сделают выбор','Once everyone has chosen')}</span>
+      <h2>{last?tr('Итоги раунда','Round results'):tr('Выбирайте тайно','Choose in secret')}</h2>
+      <span>{last?tr('Эпоха ','Era ')+numerals[last.era-1]+' · '+tr('Раунд ','Round ')+last.round:tr('Когда все выберут, ходы сработают вместе','All moves take effect together')}</span>
     </header>
     <div className="horizon-events">
       {g.players.map(seat=>{
         const player=players.find(p=>p.id===seat.id);
-        const event=recent.find(e=>e.player===seat.id);
-        if(!event)return <article key={seat.id} className={'horizon-facedown'+(seat.ready?' is-locked':'')} style={playerStyle(player)}>
+        const change=lastMove(g,seat);
+        const event=change?.event;
+        if(!event||!change)return <article key={seat.id} className={'horizon-facedown'+(seat.ready?' is-locked':'')} style={playerStyle(player)}>
           <div className="horizon-back"><Astrolabe/></div>
           <div><b>{playerName(player)}</b><span>{seat.ready?tr('Карта выбрана','Card locked'):tr('Выбор на телефоне','Choose on phone')}</span></div>
           {seat.ready&&<Seal icon="lock"/>}
@@ -176,9 +177,11 @@ function Reveal({g,players,lang}:{g:PublicHorizon;players:Player[];lang:Language
             <b>{playerName(player)}</b>
             <strong>{cardName(event.card,lang)}</strong>
             <span className="horizon-outcome">
-              {event.mode==='build'?<><span>{tr('Построено','Built')}</span><Effects card={event.card} lang={lang}/></>
-                :<><span>{tr('Обмен','Recycled')}</span><Value icon="coin" n={event.coins} lang={lang} plus/></>}
+              <span>{event.mode==='build'?tr('Построено','Built'):tr('Продано','Sold')}</span>
+              <Value icon="coin" n={change.coins} lang={lang} plus/>
+              <Value icon="point" n={change.points} lang={lang} plus/>
             </span>
+            {event.round===g.rounds&&<small>{tr('Из них за охрану ','Guard included ')}{signed(change.guard)}</small>}
           </div>
         </article>;
       })}
@@ -215,6 +218,11 @@ function Hand({seat,g,players,available,lang,send}:{
 }){
   const [selected,setSelected]=useState<string|null>(null);
   const tr=translate(lang),hand=g.private?.hand??[],choice=g.private?.choice;
+  const adjacent=neighbors(g.players,seat);
+  const recipient=adjacent[g.direction==='left'?0:adjacent.length-1];
+  const next=playerName(players.find(p=>p.id===recipient.id));
+  const pass=g.round===g.rounds?tr('Последняя карта уйдёт в сброс. Сравним охрану.','Discard the last card, then compare guards.'):
+    tr('Остальные карты получит ','The other cards go to ')+next+'.';
   const chosen=hand.find(c=>c.id===(choice?.cardId??selected));
   const submit=(mode:Decision)=>{
     if(!chosen||choice||!available||mode==='build'&&!chosen.canBuild)return;
@@ -224,12 +232,12 @@ function Hand({seat,g,players,available,lang,send}:{
     <div className="horizon-pick" style={kindStyle(chosen.kind)}>
       <HorizonArt kind={chosen.kind} template={chosen.template}/>
       <div>
-        <small><Seal icon="lock"/>{choice.mode==='build'?tr('Строительство','Build'):tr('Обмен','Recycle')}</small>
+        <small><Seal icon="lock"/>{choice.mode==='build'?tr('Строительство','Build'):tr('Продажа','Sell')}</small>
         <strong>{cardName(chosen,lang)}</strong>
         {choice.mode==='build'?<Effects card={chosen} lang={lang}/>:<Value icon="coin" n={3} lang={lang} plus/>}
       </div>
     </div>
-    <p>{tr('Ваша карта скрыта до общего раскрытия.','Your card stays hidden until everyone has picked.')}</p>
+    <p>{tr('Когда все выберут, ходы сработают одновременно.','All moves take effect once everyone picks.')} {pass}</p>
     <div className="horizon-waiting">
       {g.players.map(p=>{
         const player=players.find(x=>x.id===p.id);
@@ -239,13 +247,13 @@ function Hand({seat,g,players,available,lang,send}:{
   </section>;
   return <section className="horizon-hand">
     <h2>{tr('Выберите одну карту','Choose one card')} <small>{hand.length}</small></h2>
-    <p>{tr('Постройте за монеты или обменяйте карту на 3 монеты.','Pay to build or recycle the card for 3 coins.')}</p>
+    <p>{tr('Постройте или продайте за 3 монеты.','Build or sell for 3 coins.')} {pass}</p>
     <div className="horizon-card-grid">
       {hand.map(c=><button type="button" className={'horizon-card'+(chosen===c?' selected':'')+(c.canBuild?'':' costly')}
         key={c.id} style={kindStyle(c.kind)}
         data-testid={'horizon-card-'+c.id} disabled={!available}
         aria-pressed={chosen===c} onClick={()=>setSelected(chosen===c?null:c.id)}>
-        <span className="horizon-card-category"><Seal icon={c.kind}/>{palette[c.kind][lang]}</span>
+        <span className="horizon-card-category"><Seal icon={c.kind}/>{c.science?tokens[lang][c.science]:c.yield?tokens[lang][c.yield]:palette[c.kind][lang]}</span>
         <span className="horizon-card-art">
           <HorizonArt kind={c.kind} template={c.template}/>
           <span className="horizon-price">
@@ -256,7 +264,7 @@ function Hand({seat,g,players,available,lang,send}:{
         </span>
         <strong>{cardName(c,lang)}</strong>
         <Effects card={c} lang={lang}/>
-        {!c.canBuild&&<small>{tr('Только обмен','Recycle only')}</small>}
+        {!c.canBuild&&<small>{tr('Только продажа','Sell only')}</small>}
       </button>)}
     </div>
     {chosen&&<div className="horizon-confirm has-choice">
@@ -265,14 +273,16 @@ function Hand({seat,g,players,available,lang,send}:{
         <button className="horizon-close" aria-label={tr('Снять выбор','Deselect')} onClick={()=>setSelected(null)}><Seal icon="close"/></button>
       </div>
       <ProductionCost card={chosen} seat={seat} lang={lang}/>
+      <BuildEffect card={chosen} seat={seat} lang={lang} g={g}/>
       <div className="horizon-confirm-actions">
         <button className="horizon-button action" data-testid="horizon-build" disabled={!available||!chosen.canBuild} onClick={()=>submit('build')}>
           {tr('Построить','Build')} <Value icon="coin" n={chosen.buildCost} lang={lang}/>
         </button>
         <button className="horizon-button" data-testid="horizon-salvage" disabled={!available} onClick={()=>submit('salvage')}>
-          {tr('Обменять','Recycle')} <Value icon="coin" n={3} lang={lang} plus/>
+          {tr('Продать','Sell')} <Value icon="coin" n={3} lang={lang} plus/>
         </button>
       </div>
+      <small className="horizon-sell-note">{tr('Продажа даёт 3 монеты (+1 очко казны) вместо эффекта карты.','Selling gives 3 coins (+1 treasury point) instead of the card effect.')}</small>
     </div>}
   </section>;
 }
@@ -298,11 +308,13 @@ function Breakdown({seat,lang}:{seat:Seat;lang:Language}){
   </div>;
 }
 
-function Ledger({seat,player,lang,onClose}:{seat:Seat;player?:Player;lang:Language;onClose:()=>void}){
+function Ledger({seat,player,lang,g,onClose}:{g:PublicHorizon;seat:Seat;player?:Player;lang:Language;onClose:()=>void}){
   const tr=translate(lang);
   return <Modal title={tr('Постройки и очки','Buildings and score')} className="horizon-ledger" close={onClose}>
     <h2>{playerName(player)} <Value icon="point" n={seat.score.total} lang={lang}/></h2>
+    <HorizonCity built={seat.built} era={g.era}/>
     <Breakdown seat={seat} lang={lang}/>
+    <CityKnowledge g={g} seat={seat} lang={lang}/>
     <h3>{tr('Постройки','Buildings')} · {seat.built.length}</h3>
     {seat.built.length?<div className="horizon-ledger-cards">
       {seat.built.map(c=><div key={c.id} style={kindStyle(c.kind)}>
@@ -367,17 +379,19 @@ export function HorizonMatch({t,state,session,available,send,exit}:{
     <Status state={state} host={host} t={t} lang={lang} send={send} onLeave={exit} onReset={reset} onResults={()=>setReview(false)}/>
     {host||finished?<div className="horizon-table">
       <div className="horizon-cities">
-        {g.players.map(p=><City key={p.id} seat={p} player={player(p.id)} lang={lang} finished={finished} open={()=>setInspected(p.id)}/>)}
+        {g.players.map(p=><City key={p.id} seat={p} player={player(p.id)} lang={lang} era={g.era} finished={finished} open={()=>setInspected(p.id)}/>)}
       </div>
       <Reveal g={g} players={state.players} lang={lang}/>
     </div>:me&&<>
       <Economy seat={me} lang={lang}/>
+      <RecentMove key={g.era+'-'+g.round} seat={me} g={g} lang={lang}/>
       <Hand key={g.draftId+'-'+g.era+'-'+g.round} seat={me} g={g} players={state.players} available={available} lang={lang} send={send}/>
       <button className="horizon-own" onClick={()=>setInspected(me.id)}>
-        <Seal icon="city"/>{tr('Моя цивилизация','My civilization')} · {me.built.length}<Seal icon="arrow"/>
+        <HorizonCity built={me.built} era={g.era}/>
+        <span><Seal icon="city"/>{tr('Мой город и очки','My city and score')} · {me.built.length}<Seal icon="arrow"/></span>
       </button>
     </>}
-    {seat&&(!finished||review)&&<Ledger seat={seat} player={player(seat.id)} lang={lang} onClose={()=>setInspected(null)}/>}
+    {seat&&(!finished||review)&&<Ledger g={g} seat={seat} player={player(seat.id)} lang={lang} onClose={()=>setInspected(null)}/>}
     {finished&&!review&&<Results state={state} t={t} host={host} lang={lang} onReview={()=>setReview(true)} onReset={reset}/>}
   </main>;
 }

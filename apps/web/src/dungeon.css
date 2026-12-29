@@ -373,3 +373,17 @@
   25%{opacity:.96}
   100%{translate:calc((var(--spark) - 6)*9px) -25cqh;opacity:0}
 }
+.vault-step{display:inline-block;margin-left:10px;color:#a8e8d6;letter-spacing:.03em;white-space:nowrap}
+.loot-dialog-status b,.loot-dialog-status span{display:block}
+.loot-dialog-status b{color:#8eecc7;font-size:1.04rem;line-height:1.3}
+.loot-dialog-status b.negative{color:#ffb298}
+.loot-dialog-status span{margin-top:4px;line-height:1.25}
+.battle-actions .big{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px}
+.battle-actions .big small{font-size:.76rem;line-height:1.18;font-weight:750}
+.battle-actions[data-winning="false"] .primary{background:#713b37;color:#fff4d8;box-shadow:inset 0 0 0 1px #e6a48290}
+.battle-actions[data-winning="false"] .secondary{background:#ffefd2;color:#233c4a}
+@media(max-width:365px){
+  .vault-step{margin-left:6px;letter-spacing:0}
+  .dungeon-phone .vault-title .eyebrow{letter-spacing:.035em}
+  .battle-actions .big{padding-inline:3px}
+}

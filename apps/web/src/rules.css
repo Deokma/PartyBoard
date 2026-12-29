@@ -108,3 +108,13 @@ body:has(.rules-dialog[open]){overflow:hidden}
   .home-guide-card .rules-content{margin:8px 2px}
 }
 @media(max-width:760px){.top-controls{gap:5px!important}.rules-trigger{width:38px;height:38px;min-height:38px!important;padding:5px!important}}
+.rules-content .rules-question { margin-top: 9px; color: #233f42; border-top: 1px solid #dcdac9 }
+.rules-question summary {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 44px; padding: 8px 0; cursor: pointer; font-weight: 850; line-height: 1.3;
+  color: var(--game-ink, #173e39); list-style: none;
+}
+.rules-question summary::-webkit-details-marker { display:none }
+.rules-question summary::after { content: '+'; flex: none; font-size: 1.3em; font-weight: 700 }
+.rules-question[open] summary::after { content: '−' }
+.rules-question p { margin: 0 0 12px; line-height: 1.5; text-wrap: pretty }

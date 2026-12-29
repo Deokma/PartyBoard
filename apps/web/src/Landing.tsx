@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
 import landscape from './art/valley.webp';
 import {copy,type Copy} from './i18n';
 import {HomeGuides} from './GameRules';
-import {games,gamePath,themeFor,type Game} from './catalog';
+import {games,gameLength,gamePath,themeFor,type Game} from './catalog';
 import {GameIcon} from './GameIcon';
 
 const Valley = lazy(() => import('./Valley').catch(() => ({ default: () => <></> })));
@@ -96,7 +96,7 @@ export function Landing({t,go}:MenuProps){
             <Painting src={game.thumb}/>
             <span className="shelf-copy">
               <strong>{game.name}</strong>
-              <span className="shelf-meta"><span>{game.genre[lang]}</span><span><Icon name="clock"/>{game.minutes} {ru?'мин':'min'}</span></span>
+              <span className="shelf-meta"><span>{game.genre[lang]}</span><span><Icon name="clock"/>{gameLength(game,ru)}</span></span>
             </span>
           </button>)}
           <Invitation t={t} go={go}/>
@@ -138,7 +138,7 @@ export function GamePicker({t,go,game,working,make}:MenuProps & {game:Game;worki
         <div key={game.id} className="feature-description" aria-live="polite">
           <span className="eyebrow"><GameIcon id={game.id}/>{game.genre[lang]}</span>
           <h1>{game.name}</h1>
-          <div className="feature-facts"><span><Icon name="players"/>{t.playerCount}</span><span><Icon name="clock"/>{game.minutes} {lang?'min':'мин'}</span></div>
+          <div className="feature-facts"><span><Icon name="players"/>{t.playerCount}</span><span><Icon name="clock"/>{gameLength(game,!lang)}</span></div>
           <p>{game.pitch[lang]}</p>
         </div>
         <button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}><Icon name="monitor"/>{working?t.joining:t.create}</button>

@@ -42,7 +42,7 @@ export const games = [
   },
   {
     id:'seven-horizons', name:'Seven Horizons', cover:horizon, thumb:horizonSmall,
-    color:'#36578e', ink:'#202f54', minutes:'15–30',
+    color:'#36578e', ink:'#202f54', rounds:'9 / 12',
     genre:['Цивилизации','Civilizations'],
     pitch:['Проведите цивилизацию через три эпохи. Все выбирают карты одновременно и передают оставшиеся соседям. Что оставить себе — науку, культуру или военную мощь?',
       'Lead a civilization across three eras. Everyone chooses a card at once and passes the rest on. What will you keep — science, culture or military might?']
@@ -50,6 +50,9 @@ export const games = [
 ] as const;
 
 export type Game = typeof games[number];
+export const gameLength = (game: Game, ru: boolean) => 'rounds' in game
+  ? game.rounds + (ru ? ' раундов' : ' rounds')
+  : game.minutes + (ru ? ' мин' : ' min');
 export type GameId = Game['id'];
 export const gameById = (id?: string | null): Game => games.find(game=>game.id===id) ?? games[0];
 export const gamePath = (game: Game) => game.id === games[0].id ? '/host' : '/host?game='+game.id;

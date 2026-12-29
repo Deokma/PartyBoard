@@ -13,10 +13,14 @@ export const GUIDES:readonly Guide[]=[
  example:['Дорога из трёх плиток, замкнутая с двух концов, приносит 3 очка. Если у двоих одинаковое большинство, каждый получит всю сумму.','A three-tile road completed at both ends awards 3 points. If two players tie for the majority, both receive the full award.'],
  tip:['Следите за свободными фигурками. После игры нажмите «Разбор партии» и выберите награду, чтобы увидеть её участок поля и расчёт.','Keep track of available meeples. At the end, review the match and select an award to see its exact feature and calculation.']},
  {id:'loot-betrayal',
- goal:['Первым достигните 4-го уровня в быстрой или 8-го в полной партии.','Be first to reach level 4 in a quick match or 8 in a full match.'],
- steps:[['Перед открытием двери экипируйте оружие и доспех (по одному каждого вида). Сила героя = уровень + экипировка.','Equip a weapon and armor before opening the door (one of each). Hero strength = level + equipment.'],['Откройте дверь. Сокровище даёт карты, ловушка снижает уровень, монстр начинает бой. Другие игроки по очереди помогают, мешают или пропускают.','Open the door. Treasure grants cards, traps reduce level, monsters start combat. Other players can help, sabotage or pass in turn.'],['Герой может применить усиления и сразиться либо отступить. Победа требует силы строго больше силы монстра; даёт уровень и добычу. Отступление даёт карту.','The hero can use boosts, then fight or retreat. To win, hero strength must be strictly greater than monster strength; victory gives a level and loot. Retreat grants a card.']],
- example:['Сила 5 против монстра 5 означает поражение. Сыграйте усиление +3, чтобы победить со счётом 8:5, если противники не помешали.','Strength 5 versus monster strength 5 loses. Use a +3 boost to win 8:5 if opponents do not interfere.'],
- tip:['Нажмите карту для просмотра эффекта. Помощник успешного героя получает дополнительную карту.','Tap a card to inspect its effect. A helper of a victorious hero earns an extra card.']},
+ goal:['Побеждайте монстров. Кто первым достигнет уровня 4 в быстрой партии или 8 в полной, тот выиграет.','Defeat monsters. The first hero to reach level 4 in a quick game or 8 in a full game wins.'],
+ steps:[
+   ['До двери. Наденьте оружие и броню с телефона. Их сила прибавляется к уровню. Второй предмет того же типа заменит первый.','Before the door, equip a weapon and armor on your phone. Their power adds to your level. A new item replaces the old one in that slot.'],
+   ['Откройте дверь. Клад даёт две карты, ловушка снимает один уровень. Если вышел монстр, остальные по очереди усиливают героя, усиливают монстра или пропускают.','Open the door. Treasure gives two cards, a trap costs one level. If a monster appears, each rival can strengthen the hero or monster, or pass.'],
+   ['После ответов вы можете сыграть несколько усилений. Вступайте в бой, если вы строго сильнее. При равенстве побеждает монстр. Можно отступить, сохранить уровень и взять карту.','After the replies, play as many boosts as you like. Fight when you are strictly stronger. The monster wins ties. Retreat to keep your level and draw a card.'],
+ ],
+ example:['Вы на уровне 2, копьё даёт ещё 3. Против силы 5 вы пока проигрываете. Сыграйте эликсир +3 и нажмите «Сражаться». При счёте 8 против 5 вы получаете уровень 3 и добычу.','At level 2, a spear adds 3. Against a monster with 5 power you lose the tie. Play a +3 elixir and tap Fight. At 8 to 5 you reach level 3 and take the loot.'],
+ tip:['Помогать выгодно, если герой победит и вы получите карту. Сначала проверьте, не принесёт ли ему этот бой победу в партии.','Helping earns a card if the hero wins. Check whether that victory would also win them the game.']},
  {id:'crown-conspiracy',
  goal:['Постройте самый ценный город: 4 квартала в быстрой или 6 в полной партии запускают финал раунда.','Build the most valuable city: 4 districts in a quick or 6 in a full match trigger the end of the round.'],
  steps:[['В начале раунда тайно выберите роль. Роль определяет порядок и способность. На общем экране её увидят лишь во время вашего хода.','At the start of a round, secretly choose a role. It determines initiative and ability, revealed on the shared screen only on your turn.'],['Получите 2 монеты или 2 чертежа. Используйте способность роли (например, скидка Мастера).','Take 2 coins or 2 blueprints. Use your role ability, such as the Wright’s discount.'],['Постройте доступный квартал, заплатив монеты, либо закончите ход. Одинаковые шаблоны кварталов строить повторно нельзя.','Build an affordable district by paying coins, or end your turn. Duplicate district templates are not allowed.']],
@@ -28,11 +32,43 @@ export const GUIDES:readonly Guide[]=[
  example:['Поселение = 1 очко, город = 2. Уникальная крупнейшая связная сеть из 5 и более дорог даёт ещё 2 очка.','An outpost is worth 1 point, a town 2. The uniquely largest connected network of at least 5 roads grants 2 bonus points.'],
  tip:['В банке 4:1, с прибрежным поселением 3:1, с прибрежным городом 2:1. Запасы соперников скрыты, но размер руки виден.','Bank trades are 4:1, with a coastal outpost 3:1, with a coastal town 2:1. Rivals’ exact resources are hidden, but hand size is public.']},
  {id:'seven-horizons',
- goal:['Развивайте свою цивилизацию за три эпохи и наберите больше итоговых очков.','Develop your civilization across three eras and earn the most final points.'],
- steps:[['Все одновременно выбирают одну карту на телефоне. Постройте её за указанную цену или обменяйте на 3 монеты.','Everyone picks one card on their phone at the same time. Build it at the shown cost or recycle it for 3 coins.'],['После подтверждения всеми выбор раскрывается. Оставшиеся карты переходят соседу; направление передачи меняется во второй эпохе.','Once everyone confirms, choices reveal. Remaining cards pass to a neighbor; the direction changes in era two.'],['Мастерские снижают стоимость строительства, торговля даёт монеты, культура и наука — очки, охрана — силу для сравнений с соседями в конце эпох.','Workshops reduce construction costs, commerce gives coins, culture and science score points, and guard strength is compared with neighbors at era end.']],
- example:['Две карты одной дисциплины дают 4 очка науки (2²). По одной карте всех трёх дисциплин — 6 очков (1+1+1+3). Каждые 3 монеты в казне дают 1 очко.','Two cards of one discipline earn 4 science points (2²). One of each of the three disciplines earns 6 (1+1+1+3). Every 3 coins grant 1 point.'],
- tip:['Число на карточке — уже итоговая стоимость с учётом вашего производства. Выбор нельзя менять после подтверждения.','The card’s coin number is the final cost after your production. A confirmed choice cannot be changed.']}
+ goal:['Наберите больше всех очков за три эпохи. У каждого 9 решений в быстрой партии или 12 в полной.','Score the most points over three eras. Make 9 choices in a quick game or 12 in a full game.'],
+ steps:[
+   ['На телефоне выберите карту. Постройте её за указанную цену, чтобы получить эффект. Или продайте за 3 монеты. Проданная карта уйдёт в сброс, а её эффект не сработает.','Choose a card on your phone. Build it for the price shown to gain its effect. Or sell it for 3 coins. A sold card is discarded without its effect.'],
+   ['Все выбирают тайно. Когда все подтвердили ход, карты открываются вместе. Тогда применяются эффекты, меняются монеты и очки. Изменить решение после подтверждения нельзя.','Choose in secret. Once everyone locks in, the cards are revealed together. Effects, coins and points apply now. No one can change their choice in response.'],
+   ['Остальные карты достанутся соседу. В первой и третьей эпохах карты уходят влево, во второй — вправо. В конце эпохи последняя карта уходит в сброс, охрана приносит очки, а вы получаете новую руку, если игра продолжается.','The other cards pass to a neighbor. Hands move left in eras I and III and right in II. At era end the last card is discarded, guards score and the next era starts with fresh hands.'],
+ ],
+ example:['Театр стоит 1 монету и требует дерево и камень. Без мастерских вы заплатите 3. Если уже построили рощу и печь, платите только 1. Дерево и камень останутся для следующих строек.','A theater costs 1 coin and needs wood and stone. With neither, pay 3. With a grove and a kiln, pay only 1. Both materials are available for later builds too.'],
+ tip:['Перед передачей посмотрите на города соседей. Иногда лучше продать карту, которая дала бы сопернику много очков, и накопить на свою следующую постройку.','Check neighboring cities before passing. Selling a card can keep a big scoring opportunity away from a rival and help fund your next building.']}
 ];
+const extraRules: Partial<Record<GameId, readonly {title: Pair; text: Pair}[]>> = {
+  'loot-betrayal': [
+    {title:['Что я получу или потеряю?', 'What can I win or lose?'], text:[
+      'Победа даёт герою один уровень и столько карт, сколько трофеев указано у монстра. Поражение и ловушка снимают один уровень, но ниже первого опуститься нельзя. При отступлении трофеев нет, герой берёт одну карту.',
+      'Victory gives the hero one level and the loot cards shown on the monster. A defeat or trap costs one level, down to a minimum of 1. Retreat gives one card instead of loot.']},
+    {title:['Почему карта недоступна?', 'Why is a card unavailable?'], text:[
+      'До двери герой надевает снаряжение. В чужом бою можно один раз помочь герою или усилить монстра подставой. После этого герой играет усиления. Карты боя действуют только в этом бою. Оружие и броня остаются.',
+      'The hero equips gear before opening the door. In a rival’s battle, you can help the hero or boost the monster once. The hero plays boosts after the replies. Combat cards only last for that battle. Gear stays equipped.']},
+    {title:['Когда приходят новые карты?', 'When do I draw?'], text:[
+      'На старте у каждого три карты. Перед следующим ходом берёте ещё одну. Если в руке уже семь карт, самая старая уйдёт в сброс. За каждую успешную помощь вы получаете одну карту.',
+      'Start with three cards. Draw another before your next turn. If you already have seven, discard the oldest. Each successful assist earns you one card.']},
+  ],
+  'seven-horizons': [
+    {title:['Зачем дерево, камень и металл?', 'What are materials for?'], text:[
+      'За каждую недостающую единицу ресурса платите одну лишнюю монету. Мастерская навсегда покрывает одну такую единицу на каждой стройке. Цена на карте уже учитывает ваши ресурсы.',
+      'Pay one extra coin per missing material. Each workshop permanently covers one matching requirement on every build. The price shown already includes your materials.']},
+    {title:['Лист, звезда и шестерёнка', 'Leaf, star and gear'], text:[
+      'Лист — медицина, звезда — астрономия, шестерёнка — механика. 1, 2 или 3 одинаковых знака дают 1, 4 или 9 очков науки. Считайте квадрат количества каждого знака. За каждый полный набор из трёх разных добавьте ещё 3. Очки на самой карте идут отдельно.',
+      'Leaf means medicine, star means astronomy and gear means mechanics. Square the count of each symbol. One, two or three alike give 1, 4 or 9 science points. Add 3 more per complete set of all three. Printed points count separately.']},
+    {title:['С кем сравнивают охрану?', 'Who does my guard face?'], text:[
+      'В конце эпохи сравните силу с каждым соседом по отдельности. За каждого, кого превосходите, получите 2 очка в I эпохе, 4 во II и 6 в III. Ничья и отставание дают 0. Вдвоём сравнение одно. Охрана сохраняется между эпохами.',
+      'At era end compare your strength with each neighbor. Earn 2 points per win in era I, 4 in II and 6 in III. Ties and losses give 0. With two players there is only one comparison. Guard carries over.']},
+    {title:['Как складывается итог?', 'How is the total calculated?'], text:[
+      'Сложите очки с построек, науки и охраны. Каждые 3 оставшиеся монеты дают 1 очко казны. Соберите все пять типов построек для бонуса в 3 очка. При равном счёте выигрывает тот, у кого больше монет. Если и они равны, победа общая.',
+      'Add printed points, science and guard victories. Each 3 unspent coins give 1 treasury point. Build all five categories for 3 extra points. More coins break a tie. If those are equal too, share the victory.']},
+  ],
+};
+
 const indexFor=(id?:string)=>Math.max(0,GUIDES.findIndex(g=>g.id===id));
 const pick=(pair:Pair,ru:boolean)=>pair[ru?0:1];
 export function RulesContent({t,gameId,compact=false}:{t:Copy;gameId?:string;compact?:boolean}){
@@ -45,6 +81,9 @@ export function RulesContent({t,gameId,compact=false}:{t:Copy;gameId?:string;com
     <h3>{ru?'Как проходит ход':'How to play a turn'}</h3>
     <ol>{g.steps.map((s,i)=><li key={i}><span aria-hidden="true">{i+1}</span><p>{pick(s,ru)}</p></li>)}</ol>
     <div className="rules-example"><b>{ru?'Пример':'Example'}</b><p>{pick(g.example,ru)}</p></div>
+    {extraRules[g.id]?.map(({title,text})=><details key={title[1]} className="rules-question">
+      <summary>{pick(title,ru)}</summary><p>{pick(text,ru)}</p>
+    </details>)}
     <p className="rules-tip">{pick(g.tip,ru)}</p>
   </div>;
 }

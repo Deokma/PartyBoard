@@ -7,6 +7,7 @@ import {useCountdown} from './serverClock';
 import type {Card,Monster,PublicDungeon} from '../../../packages/games/loot-betrayal/src/index';
 import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey} from './DungeonIllustrations';
 import knight from './art/dungeon-paintings/knight.webp';
+import {battleOutlook, gearOutlook} from './dungeonOutlook';
 import './dungeon.css';
 
 const names={gear:['Снаряжение','Equipment'],boost:['Усиление','Boost'],hex:['Подстава','Sabotage'],aid:['Помощь','Help']} as const;
@@ -28,6 +29,8 @@ function eventArt(event:DungeonEvent):ArtKey|undefined{
 }
 function eventValue(event:DungeonEvent,ru:boolean){
   if(event.key==='win')return (ru?'Ур. ':'Lvl ')+event.value;
+  if(event.key==='loot')return ru?'+2 карты':'+2 cards';
+  if(event.key==='retreat')return ru?'+1 карта':'+1 card';
   return event.value?'+'+event.value:'';
 }
 
@@ -65,13 +68,38 @@ export function CardFace({card,ru,allowed,compact=false}:{card:Card;ru:boolean;a
     </div>
     <div className="loot-art-window"><DungeonIllustration kind={artKeyForCard(card)}/></div>
     <div className="loot-card-title"><strong>{compact?title.replace('Подозрительный','Подозри\u00adтельный'):title}</strong></div>
-    {compact?<small className="loot-hint">{allowed?(ru?'Можно сыграть':'Playable'):(ru?'Посмотреть':'Inspect')}</small>:
+    {compact?<small className="loot-hint">{allowed?(ru?'Можно сыграть':'Playable'):card.kind==='gear'?(ru?'До двери':'Before door'):card.kind==='boost'?(ru?'Мой бой':'My fight'):(ru?'Чужой бой':'Rival’s fight')}</small>:
       <><p className="loot-description">{explanation(card,ru)}</p>
         <div className="loot-card-bottom">{card.kind==='gear'?names.gear[ru?0:1]:ru?'Одноразовая':'Single use'}</div></>}
   </>
 }
 
-function CardDialog({card,ru,allowed,close,play,replaced}:{card:Card;ru:boolean;allowed:boolean;close:()=>void;play:()=>void;replaced?:Card}){
+function CardImpact({card,ru,me,g,allowed}:{card:Card;ru:boolean;me:Hero;g:PublicDungeon;allowed:boolean}){
+  if(!allowed){
+    const when=card.kind==='gear'?(ru?'В свой ход до открытия двери.':'On your turn before opening the door.'):
+      card.kind==='boost'?(ru?'В своём бою после ответов друзей.':'In your battle after the others reply.'):
+        (ru?'Во время своего ответа в чужом бою.':'On your reply in another hero’s battle.');
+    return <p className="loot-dialog-status">{when}</p>;
+  }
+  if(card.kind==='gear'){
+    const {replaced,power,delta}=gearOutlook(me,card);
+    return <div className="loot-dialog-status" data-testid="dungeon-forecast">
+      <b className={delta<0?'negative':''}>{ru?'Сила ':'Power '}{me.power} → {power}</b>
+      {replaced&&<span>{ru?'В сброс уйдёт «'+replaced.name+'»':replaced.en+' will be discarded'} (+{replaced.power})</span>}
+    </div>;
+  }
+  if(!g.combat)return null;
+  const {hero,monster,winning,needed}=battleOutlook(g.combat,card);
+  return <div className="loot-dialog-status" data-testid="dungeon-forecast">
+    <b>{ru?'После карты ':'After playing '}{hero} {ru?'против':'vs'} {monster}</b>
+    <span>{winning?(ru?'Герой впереди':'Hero leads'):hero===monster?
+      (ru?'Ничья в пользу монстра':'The monster wins ties'):
+      (ru?'Герою не хватает силы · ':'Hero still needs ')+needed}
+      {g.phase==='response'&&(ru?'. Герой ещё может усилиться.':'. The hero may still boost.')}</span>
+  </div>;
+}
+
+function CardDialog({card,ru,allowed,close,play,g,me}:{card:Card;ru:boolean;allowed:boolean;close:()=>void;play:()=>void;g:PublicDungeon;me:Hero}){
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     const d=ref.current!;
@@ -84,9 +112,7 @@ function CardDialog({card,ru,allowed,close,play,replaced}:{card:Card;ru:boolean;
     <div className="loot-dialog-body">
       <button type="button" className="loot-close" aria-label={ru?'Закрыть':'Close'} onClick={close}>×</button>
       <div className={'loot-card full-card '+card.kind}><CardFace card={card} ru={ru} allowed={allowed}/></div>
-      <p className="loot-dialog-status">{!allowed?(ru?'Эта карта сейчас недоступна':'This card cannot be played now'):
-        replaced?(ru?'Заменит «'+replaced.name+'»':'Replaces '+replaced.en)+' (+'+replaced.power+')':
-        (ru?'Готово к розыгрышу':'Ready to play')}</p>
+      <CardImpact card={card} ru={ru} allowed={allowed} g={g} me={me}/>
       <button className="primary big" data-testid="dungeon-play-card" disabled={!allowed} onClick={play}>{ru?'Сыграть карту':'Play card'}</button>
       <button className="text-button" data-testid="dungeon-close-card" onClick={close}>{ru?'Вернуться к руке':'Back to hand'}</button>
     </div>
@@ -159,7 +185,7 @@ function Battle({g,playerName,ru}:SceneProps){
   const hero=g.players.find(p=>p.id===g.activePlayer)!;
   const last=g.events.at(-1);
   const art=artKeyForEvent(last?.en);
-  const strong=heroPower>monsterPower;
+  const {winning:strong,needed}=battleOutlook(g.combat!);
   const label=ru?'Сила':'Power';
   return <>
     <div className="arena-label">{ru?'Сражение':'Battle'}</div>
@@ -189,8 +215,9 @@ function Battle({g,playerName,ru}:SceneProps){
         <strong className={last.key==='hex'?'monster-gain':''}>+{last.value}</strong>
       </div>:<p>{strong?(ru?'Герой сильнее':'The hero leads'):heroPower===monsterPower?
         (ru?'При равной силе побеждает монстр':'The monster wins ties'):(ru?'Монстр сильнее':'The monster leads')}</p>}
-      <small>{g.phase==='response'?(ru?'Осталось решений — ':'Decisions remaining · ')+remaining:
-        ru?'Герой может усилиться, сразиться или отступить.':'The hero can boost, fight or retreat.'}</small>
+      <small>{g.phase==='response'?(ru?'Ответов осталось · ':'Replies left · ')+remaining+' · ':''}
+        {strong?(ru?'За победу +1 уровень и добыча':'Win a level and loot'):
+          (ru?'Герою нужно ещё ':'Hero needs ')+needed+(ru?' к силе':' more power')}</small>
     </div>
   </>
 }
@@ -219,11 +246,26 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
   const {combat}=g;
   const playable=g.hand.filter(card=>canUse(card,g)).length;
   useEffect(()=>{if(selected&&!inspected)setSelected(null)},[selected,inspected]);
-  const prompt=!turn?(ru?'Сейчас решает '+playerName(g.currentPlayer):playerName(g.currentPlayer)+' is deciding'):
-    g.phase==='prepare'?(playable?(ru?'Сначала можно надеть снаряжение.':'You can equip gear first.'):(ru?'За дверью монстр, сокровище или ловушка.':'A monster, treasure or trap awaits.')):
-    g.phase==='response'?(playable?(ru?'Сыграйте помощь или подставу.':'Play help or sabotage.'):(ru?'В руке нет помощи или подставы.':'No help or sabotage in hand.')):
-    combat&&combat.heroPower>combat.monsterPower?(ru?'Вы сильнее. Победа даст уровень и добычу.':'You lead. Win a level and loot.'):
-    (ru?'Для победы нужна сила '+((combat?.monsterPower??0)+1)+'. Отступление даёт карту.':'You need '+((combat?.monsterPower??0)+1)+' power. Retreat to draw a card.');
+  const outlook=combat&&battleOutlook(combat);
+  const winLevel=me.level+1;
+  const reward=combat?.monster.reward??0;
+  const fighting=turn&&g.phase==='resolve'&&combat&&outlook;
+  const last=g.events.at(-1);
+  const mayFinish=g.players.find(hero=>hero.id===g.activePlayer)!.level+1>=g.target;
+  const responseHint=!playable?(ru?'Нет помощи или подставы. Можно пропустить.':'No help or sabotage in hand. Pass to continue.'):
+    mayFinish?(ru?'Если герой победит, он выиграет партию.':'Winning this battle would win the hero the game.'):
+    g.hand.some(c=>c.kind==='aid')?(ru?'Помогите герою и получите карту, если он победит.':'Help the hero to draw a card if they win.'):
+    (ru?'Подстава усилит монстра. Можно пропустить.':'Sabotage boosts the monster. You can also pass.');
+  const waiting=last?.actor===me.id&&g.phase==='prepare'?
+    last.key==='lose'||last.key==='trap'?(ru?'Теперь ваш уровень ':'Your level is now ')+me.level+'. ':
+    last.key==='win'||last.key==='loot'||last.key==='retreat'?logText[last.key][ru?0:1]+' · '+eventValue(last,ru)+'. ':'':'';
+  const prompt=!turn?waiting+(ru?'Сейчас решает '+playerName(g.currentPlayer):playerName(g.currentPlayer)+' is deciding'):
+    g.phase==='prepare'?(playable?(ru?'До двери можно сменить оружие и броню.':'Equip a weapon and armor before opening.'):(ru?'За дверью монстр, клад или ловушка.':'A monster, treasure or trap awaits.')):
+    g.phase==='response'?responseHint:
+    outlook?.winning?(ru?'За победу '+reward+(reward===1?' карта.':' карты.'):'Win '+reward+(reward===1?' card.':' cards.')):
+    (outlook?.hero===outlook?.monster?(ru?'Ничья за монстром. ':'Monster wins ties. '):'')+
+      (ru?'Нужно ещё +':'Need +')+(outlook?.needed??0)+(ru?' к силе':' power')+
+      (playable?(ru?'. Можно сыграть усиления.':'. You can play boosts.'):(ru?'. Усилений нет.':'. No boosts in hand.'));
   return <>
     <section className="phone-stats">
       <div><small>{ru?'Вы':'You'}</small><strong>{playerName(me.id)}</strong></div>
@@ -258,13 +300,19 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
       <p aria-live="polite">{paused?(ru?'Игра на паузе':'Game paused'):prompt}</p>
       {turn&&g.phase==='prepare'&&<button className="primary big" disabled={!ready} data-testid="dungeon-open" onClick={()=>send({type:'DUNGEON_OPEN'})}>{ru?'Открыть дверь':'Open the door'} →</button>}
       {turn&&g.phase==='response'&&<button className="secondary big" disabled={!ready} data-testid="dungeon-pass" onClick={()=>send({type:'DUNGEON_PASS'})}>{ru?'Не вмешиваться':'Pass'}</button>}
-      {turn&&g.phase==='resolve'&&<div className="battle-actions">
-        <button className="primary big" disabled={!ready} data-testid="dungeon-fight" onClick={()=>send({type:'DUNGEON_FIGHT'})}>{ru?'Сражаться':'Fight'}</button>
-        <button className="secondary big" disabled={!ready} data-testid="dungeon-retreat" onClick={()=>send({type:'DUNGEON_RETREAT'})}>{ru?'Отступить':'Retreat'}</button>
+      {fighting&&<div className="battle-actions" data-winning={fighting.winning}>
+        <button className="primary big" disabled={!ready} data-testid="dungeon-fight" onClick={()=>send({type:'DUNGEON_FIGHT'})}>
+          {ru?'Сражаться':'Fight'}
+          <small>{fighting.winning?(winLevel>=g.target?(ru?'Победа в игре':'Win the game'):(ru?'Уровень ':'Level ')+winLevel):
+            (ru?'Поражение · ур. ':'Loss · lvl ')+Math.max(1,me.level-1)}</small>
+        </button>
+        <button className="secondary big" disabled={!ready} data-testid="dungeon-retreat" onClick={()=>send({type:'DUNGEON_RETREAT'})}>
+          {ru?'Отступить':'Retreat'}<small>{ru?'Ур. '+me.level+' и +1 карта':'Lvl '+me.level+' and +1 card'}</small>
+        </button>
       </div>}
     </section>
     {inspected&&<CardDialog card={inspected} ru={ru} allowed={actionable}
-      replaced={me.gear.find(c=>c.slot===inspected.slot)}
+      g={g} me={me}
       close={()=>setSelected(null)}
       play={()=>{if(actionable&&send({type:'DUNGEON_CARD',cardId:inspected.id}))setSelected(null)}}/>}
   </>
@@ -276,12 +324,13 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
   const playerName=(id?:string)=>state.players.find(p=>p.id===id)?.nickname??'—';
   const finished=g.phase==='finished';
   const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
+  const phaseNumber=g.phase==='prepare'?1:g.phase==='response'?2:3;
   const phaseLabel=finished?t.finished:state.paused?t.paused:!host&&!turn?t.otherTurn:
     g.phase==='prepare'?(ru?'У двери подземелья':'At the dungeon door'):
     g.phase==='response'?(ru?'Помочь или подставить?':'Help or sabotage?'):(ru?'Сражаться или отступить?':'Fight or retreat?');
   return <main className={'dungeon-match '+(host?'dungeon-host':'dungeon-phone')}>
     <header className="dungeon-heading">
-      <div className="vault-title"><span className="eyebrow">Loot &amp; Betrayal · {state.code}</span>
+      <div className="vault-title"><span className="eyebrow">Loot &amp; Betrayal · {state.code}{!finished&&<span className="vault-step">{(ru?'Шаг ':'Step ')+phaseNumber+'/3'}</span>}</span>
         <h1 data-testid="game-status">{phaseLabel}</h1>
       </div>
       <div className="vault-turn">
