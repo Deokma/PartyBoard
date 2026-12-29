@@ -33,10 +33,10 @@ describe('Seven Horizons',()=>{
   const priced=p.hand.find(c=>buildCost(p,c)>0)!;expect(priced).toBeDefined();
   expect(()=>applyGameAction(s,'a',{type:'HORIZON_CHOOSE',cardId:priced.id,mode:'build'})).toThrow('Not enough coins');expect(p.choice).toBeNull()
  });
- it('completes all eras for 2–5 with conserved unique cards, stable nonnegative funds and score totals',()=>{
-  for(let count=2;count<=5;count++)for(let seed=1;seed<=6;seed++)for(const short of [true,false]){
+ it('completes all eras for 2–8 with conserved unique cards, stable nonnegative funds and score totals',()=>{
+  for(let count=2;count<=8;count++)for(let seed=1;seed<=6;seed++)for(const short of [true,false]){
    let s=createGame(Array.from({length:count},(_,i)=>'p'+i),short,random(seed));
-   let steps=0;while(s.phase!=='finished'&&steps<100){s=autoTurn(s);steps++;expect(s.players.every(p=>p.coins>=0)).toBe(true)}
+   let steps=0;while(s.phase!=='finished'&&steps<120){s=autoTurn(s);steps++;expect(s.players.every(p=>p.coins>=0)).toBe(true)}
    expect(s.phase).toBe('finished');expect(steps).toBe(count*(short?3:4)*3);expect(s.winners.length).toBeGreaterThan(0);
    const used=[...s.discard,...s.players.flatMap(p=>p.built)];
    expect(used.length).toBe(count*(short?4:5)*3);expect(new Set(used.map(c=>c.id)).size).toBe(used.length);

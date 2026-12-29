@@ -8,7 +8,7 @@
 .lobby .players-panel h2,.lobby .lobby-mobile-roster h2{margin-bottom:9px}
 .lobby-progress{display:grid;gap:7px;margin:0 0 10px;font-size:12px;color:#6b796a}.lobby-progress>div:first-child{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .lobby-progress b{font-size:14px;color:#235c4b}
-.seat-meter{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.seat-meter>span{height:6px;border-radius:8px;background:#d9dcd1}.seat-meter>.online{background:#d6b16b}.seat-meter>.ready{background:#45916d}.seat-meter>.offline{background:#b87760}
+.seat-meter{width:100%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.seat-meter>span{height:6px;border-radius:8px;background:#d9dcd1}.seat-meter>.online{background:#d6b16b}.seat-meter>.ready{background:#45916d}.seat-meter>.offline{background:#b87760}
 .lobby .lobby-player{border-radius:8px;border-bottom:0;min-height:48px;padding:7px;background:#f1eee2;gap:8px}.lobby .lobby-player.empty{background:transparent;border:1px dashed #d3d1c3}
 .lobby .lobby-player.seat-ready{background:#e1ede0}.lobby .lobby-player.seat-offline{background:#f5e5df}.lobby .lobby-player .player-token,.lobby .lobby-player .empty-token{width:36px;height:36px}.lobby .lobby-player .player-token svg{width:26px;height:26px}
 .lobby-player [data-testid="seat-status"]{display:flex;gap:5px;align-items:center;font-size:11px}.lobby-player [data-testid="seat-status"] i{width:7px;height:7px;border-radius:50%;background:#b99248}.seat-ready [data-testid="seat-status"] i{background:#389367}.seat-offline [data-testid="seat-status"] i{background:#ba654b}
@@ -65,7 +65,7 @@
   .host-shell .lobby{display:flex;flex-direction:column;justify-content:center;max-width:1570px}
   .host-shell .lobby .lobby-grid{gap:clamp(14px,1.4vw,25px)}
   .lobby .lobby-grid>.parchment{padding:clamp(16px,min(2.4vh,1.7vw),32px)}
-  .lobby .lobby-grid .lobby-player{min-height:clamp(50px,8.35vh,78px)}
+  .lobby .lobby-grid .lobby-player{min-height:clamp(42px,5.3vh,58px)}
   .lobby .lobby-grid .lobby-player strong{font-size:clamp(1rem,1.28vw,1.3rem)}
   .lobby .lobby-grid .lobby-player .player-token{height:42px;width:42px}
   .lobby .lobby-grid .lobby-player .player-token svg{height:32px;width:32px}
@@ -88,7 +88,7 @@
   .lobby .settings-panel{gap:8px}
   .lobby .lobby-start{gap:8px}
   .lobby .lobby-start .big{min-height:44px}
-  .lobby .lobby-grid .lobby-player{min-height:50px}
+  .lobby .lobby-grid .lobby-player{min-height:42px}
 }
 @media(max-width:980px){
   .lobby .room-heading{padding:0 3px}
@@ -109,4 +109,18 @@
   .lobby.mobile-lobby{padding:10px 9px}
   .mobile-lobby .mobile-ready>.player-token{width:56px;height:56px}
   .mobile-lobby .mobile-ready>.player-token svg{width:42px;height:42px}
+}
+
+/* Eight seats must remain visible together with the Start button on a 720p TV. */
+@media(min-width:981px){
+  .lobby .players-panel .player-list{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-rows:minmax(62px,auto);align-content:start;gap:7px;flex:0
+  }
+  .lobby .lobby-grid .lobby-player{min-width:0;min-height:62px;padding:6px;gap:5px}
+  .lobby .lobby-grid .lobby-player .player-token,.lobby .lobby-grid .lobby-player .empty-token{width:32px;height:32px;flex-shrink:0}
+  .lobby .lobby-grid .lobby-player .player-token svg{width:25px;height:25px}
+  .lobby .lobby-grid .lobby-player strong{font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lobby .lobby-grid .lobby-player small:not(.seat-you){font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lobby .lobby-grid .lobby-player .icon-btn{width:26px;height:30px;min-height:30px;padding:0}
 }

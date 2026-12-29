@@ -1,6 +1,6 @@
 # Tile Kingdom rules
 
-Tile Kingdom is a 2–5 player medieval tile-placement game with original art and
+Tile Kingdom is a 2–8 player medieval tile-placement game with original art and
 a configurable, 72-tile standard deck. Each player has seven followers.
 
 ## Turn

@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../../../protocol/src/index';
 import {createIsland,RESOURCES,type Resource,type Island} from './topology';
 export {RESOURCES,worldPoint,center} from './topology';
 export type {Resource,Island} from './topology';
@@ -31,8 +32,9 @@ function normalMap(raw:unknown):Resources{
 }
 const isResource=(r:unknown):r is Resource=>typeof r==='string'&&RESOURCES.includes(r as Resource);
 export function createGame(ids:string[],short=false,rng=Math.random):State{
- if(ids.length<2||ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!id))fail('Invalid players');
- return {island:createIsland(rng),players:ids.map(id=>({id,resources:zero()})),bank:{wood:24,clay:24,grain:24,wool:24,ore:24},buildings:{},roads:{},setupQueue:[...ids,...ids.slice().reverse()],setupIndex:0,setupVertex:null,phase:'setup-outpost',active:0,round:1,goal:short?7:10,maxRounds:short?12:20,stormTile:null,dice:null,offer:null,nextOfferId:1,events:[],winners:[]}
+ if(ids.length<2||ids.length>MAX_PLAYERS||new Set(ids).size!==ids.length||ids.some(id=>!id))fail('Invalid players');
+ const stock=ids.length>5?40:24;
+ return {island:createIsland(rng,ids.length>5?3:2),players:ids.map(id=>({id,resources:zero()})),bank:{wood:stock,clay:stock,grain:stock,wool:stock,ore:stock},buildings:{},roads:{},setupQueue:[...ids,...ids.slice().reverse()],setupIndex:0,setupVertex:null,phase:'setup-outpost',active:0,round:1,goal:short?7:10,maxRounds:short?12:20,stormTile:null,dice:null,offer:null,nextOfferId:1,events:[],winners:[]}
 }
 function freeVertex(s:State,id:string){const v=s.island.vertices[id];return !!v&&!s.buildings[id]&&v.neighbors.every(n=>!s.buildings[n])}
 function connectedForRoad(s:State,v:string,who:string){const b=s.buildings[v];return b?b.owner===who:s.island.vertices[v].edges.some(e=>s.roads[e]===who)}

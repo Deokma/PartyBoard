@@ -12,7 +12,7 @@ A turn ends automatically after claiming or skipping a meeple, or after placing 
 
 ## Loot & Betrayal
 
-Original satirical dungeon card game for 2–5 players. The host chooses the game in the game picker; the room code and phone join flow are the same as Tile Kingdom. Each phone receives only its own cards; the host and rivals receive hand counts and public equipment.
+Original satirical dungeon card game for 2–8 players. The host chooses the game in the game picker; the room code and phone join flow are the same as Tile Kingdom. Each phone receives only its own cards; the host and rivals receive hand counts and public equipment.
 
 - Everyone begins at level 1 with three cards. Standard mode ends at level 8; short mode at level 4.
 - Prepare: equip a weapon or armor from your hand (one per slot). Open the door to reveal a monster, treasure or trap.
@@ -25,15 +25,15 @@ The dungeon art and card names are original. This is a separate game, not a lice
 
 ## Crown & Conspiracy
 
-A secret-role city-building game for 2–5 players: private draft, variable powers, coins and district blueprints, public cities and transparent final scoring. See [rules and verification](docs/crown-conspiracy.md).
+A secret-role city-building game for 2–8 players: private draft, variable powers, coins and district blueprints, public cities and transparent final scoring. See [rules and verification](docs/crown-conspiracy.md).
 
 ## Island Traders
 
-A resource and trade strategy for 2–5 players with an isometric island, private inventories, settlement building and atomic peer trading. See [rules](docs/island-traders.md).
+A resource and trade strategy for 2–8 players with an isometric island, private inventories, settlement building and atomic peer trading. See [rules](docs/island-traders.md).
 
 ## Seven Horizons
 
-A simultaneous civilization card draft for 2–5 players, three eras, private choices, rotating hands, science and trade. See [rules and verification](docs/seven-horizons.md).
+A simultaneous civilization card draft for 2–8 players, three eras, private choices, rotating hands, science and trade. See [rules and verification](docs/seven-horizons.md).
 
 ## In-game help and original illustrations
 

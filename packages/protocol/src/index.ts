@@ -1,5 +1,6 @@
 /** Versioned, shared PartyBoard wire protocol. All client input remains untrusted. */
 export const VERSION = 1 as const;
+export const MAX_PLAYERS = 8;
 export type Language = 'ru' | 'en';
 export type Role = 'host' | 'player';
 export interface Session {code:string; token:string; role:Role; id:string}
@@ -13,7 +14,7 @@ export interface RoomState<Game=unknown> {
 }
 export type IslandResource='wood'|'clay'|'grain'|'wool'|'ore';
 export type IslandResourceMap=Partial<Record<IslandResource,number>>;
-export type CourtRole='whisperer'|'regent'|'scribe'|'broker'|'mason'|'wright'|'watchman';
+export type CourtRole='whisperer'|'regent'|'scribe'|'broker'|'mason'|'wright'|'watchman'|'factor'|'patron';
 export type Action =
  | {type:'START_GAME'|'PAUSE'|'RESUME'|'RESET'|'SKIP_MEEPLE'|'END_TURN'|'LEAVE'|'REQUEST_STATE'}
  | {type:'KICK';playerId:string}
@@ -39,7 +40,7 @@ export type Action =
 export type ClientMessage = {v:1;type:'AUTH';token:string} | {v:1;type:'ACTION';id:string;revision:number;action:Action};
 export type ServerMessage<Game=unknown> = {v:1;type:'STATE';state:RoomState<Game>} | {v:1;type:'ERROR';message:string;id?:string};
 const simple = new Set(['START_GAME','PAUSE','RESUME','RESET','SKIP_MEEPLE','END_TURN','LEAVE','REQUEST_STATE','DUNGEON_OPEN','DUNGEON_PASS','DUNGEON_FIGHT','DUNGEON_RETREAT','COURT_END','ISLAND_ROLL','ISLAND_END']);
-const courtRoles=new Set<CourtRole>(['whisperer','regent','scribe','broker','mason','wright','watchman']);
+const courtRoles=new Set<CourtRole>(['whisperer','regent','scribe','broker','mason','wright','watchman','factor','patron']);
 function courtRole(v:unknown):v is CourtRole{return typeof v==='string'&&courtRoles.has(v as CourtRole)}
 function record(v:unknown): v is Record<string,unknown> {return typeof v==='object'&&v!==null&&!Array.isArray(v)}
 function str(v:unknown,max:number):v is string {return typeof v==='string'&&v.length>0&&v.length<=max}

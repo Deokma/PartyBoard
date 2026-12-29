@@ -1,5 +1,6 @@
+import { MAX_PLAYERS } from '../../../protocol/src/index';
 /** Crown & Conspiracy — an original secret-role city-building game. */
-export type RoleId='whisperer'|'regent'|'scribe'|'broker'|'mason'|'wright'|'watchman';
+export type RoleId='whisperer'|'regent'|'scribe'|'broker'|'mason'|'wright'|'watchman'|'factor'|'patron';
 export type DistrictKind='market'|'culture'|'guard'|'civic';
 export const ROLES:readonly {id:RoleId;rank:number;name:string;en:string;effect:string;effectEn:string;icon:string}[]=[
  {id:'whisperer',rank:1,name:'Шептун',en:'Whisperer',effect:'Назовите позднюю роль: когда её владелец откроется, заберите до двух его монет.',effectEn:'Name a later role. When its owner is revealed, take up to two of their coins.',icon:'◈'},
@@ -9,6 +10,8 @@ export const ROLES:readonly {id:RoleId;rank:number;name:string;en:string;effect:
  {id:'mason',rank:5,name:'Зодчий',en:'Mason',effect:'Можно построить два квартала за этот ход.',effectEn:'Build up to two districts this turn.',icon:'▥'},
  {id:'wright',rank:6,name:'Мастер',en:'Wright',effect:'Первый квартал стоит на одну монету дешевле.',effectEn:'Your first district costs one coin less.',icon:'⚒'},
  {id:'watchman',rank:7,name:'Смотритель',en:'Watchman',effect:'Получите по монете за каждый свой охранный квартал (минимум одну).',effectEn:'Gain one coin per guard district you own, at least one.',icon:'⛨'},
+ {id:'factor',rank:8,name:'Казначей',en:'Factor',effect:'Получите по монете за торговый квартал (от одной до трёх).',effectEn:'Gain one coin per market district, at least one and at most three.',icon:'◆'},
+ {id:'patron',rank:9,name:'Покровитель',en:'Patron',effect:'Получите монету и дополнительный чертёж.',effectEn:'Gain one coin and draw one extra blueprint.',icon:'✿'},
 ];
 export type District={id:string;template:string;name:string;en:string;kind:DistrictKind;cost:number;points:number;icon:string};
 const districts:readonly Omit<District,'id'>[]=[
@@ -37,6 +40,7 @@ function shuffle<T>(a:T[],random:()=>number){for(let i=a.length-1;i>0;i--){const
 function event(s:State,e:Omit<CourtEvent,'round'>){s.events.push({...e,round:s.round});s.events=s.events.slice(-20)}
 function draw(s:State,p:Citizen,count:number){let actual=0;for(let i=0;i<count&&p.hand.length<7;i++){if(!s.deck.length)s.deck=shuffle(s.discard.splice(0),Math.random);const c=s.deck.pop();if(!c)break;p.hand.push(c);actual++}return actual}
 export function actor(s:State):string{return s.queue[s.active]??s.players[0].id}
+const rolePool=(s:State)=>ROLES.filter(r=>s.players.length>5||r.rank<=7);
 function startRound(s:State,random=Math.random){
  s.phase='draft';s.active=0;s.builds=0;s.mark=null;
  s.leader=s.nextLeader;
@@ -45,13 +49,13 @@ function startRound(s:State,random=Math.random){
  s.queue=[...s.players.slice(i),...s.players.slice(0,i)].map(p=>p.id);
  for(const p of s.players){p.role=null;p.revealed=false}
  // One unshown role is removed, even when there are only two players.
- s.available=shuffle(ROLES.map(r=>r.id),random).slice(1).sort((a,b)=>roleRank(a)-roleRank(b));
+ s.available=shuffle(rolePool(s).map(r=>r.id),random).slice(1).sort((a,b)=>roleRank(a)-roleRank(b));
  event(s,{key:'round'});
 }
 export function createGame(ids:string[],short=false,random=Math.random):State{
- if(ids.length<2||ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!id))fail('Invalid players');
+ if(ids.length<2||ids.length>MAX_PLAYERS||new Set(ids).size!==ids.length||ids.some(id=>!id))fail('Invalid players');
  const players:Citizen[]=ids.map(id=>({id,coins:2,hand:[],built:[],role:null,revealed:false}));
- const s:State={players,phase:'draft',round:1,goal:short?4:6,maxRounds:short?8:12,leader:ids[0],nextLeader:ids[0],queue:[],active:0,available:[],deck:shuffle(districts.flatMap(c=>Array.from({length:4},(_,i)=>({...c,id:c.template+'-'+i}))),random),discard:[],mark:null,builds:0,firstCompleted:null,events:[],winners:[]};
+ const s:State={players,phase:'draft',round:1,goal:short?4:6,maxRounds:short?8:12,leader:ids[0],nextLeader:ids[0],queue:[],active:0,available:[],deck:shuffle(districts.flatMap(c=>Array.from({length:ids.length>5?8:4},(_,i)=>({...c,id:c.template+'-'+i}))),random),discard:[],mark:null,builds:0,firstCompleted:null,events:[],winners:[]};
  for(const p of players)draw(s,p,3);startRound(s,random);return s
 }
 export function score(s:State,p:Citizen){const city=p.built.reduce((n,c)=>n+c.points,0),diversity=new Set(p.built.map(c=>c.kind)).size===4?3:0,first=p.id===s.firstCompleted?2:0;return {city,diversity,first,total:city+diversity+first,coins:p.coins}}
@@ -66,6 +70,8 @@ function startAction(s:State){
  if(r==='scribe'){const amount=draw(s,p,1);event(s,{key:'blueprints',player:p.id,amount})}
  if(r==='broker'){p.coins+=2;event(s,{key:'coins',player:p.id,amount:2})}
  if(r==='watchman'){const amount=Math.max(1,p.built.filter(c=>c.kind==='guard').length);p.coins+=amount;event(s,{key:'coins',player:p.id,amount})}
+ if(r==='factor'){const amount=Math.min(3,Math.max(1,p.built.filter(c=>c.kind==='market').length));p.coins+=amount;event(s,{key:'coins',player:p.id,amount})}
+ if(r==='patron'){p.coins++;event(s,{key:'coins',player:p.id,amount:1});const amount=draw(s,p,1);event(s,{key:'blueprints',player:p.id,amount})}
  s.phase=r==='whisperer'?'mark':'income';
 }
 function next(s:State){
@@ -87,7 +93,7 @@ export function applyGameAction(original:State,who:string,a:CourtAction):State{
   return s
  }
  if(s.phase==='mark'&&a.type==='COURT_MARK'){
-  if(a.role!==null){if(!ROLES.some(r=>r.id===a.role&&r.rank>1))fail('Invalid target');s.mark={role:a.role,player:who};event(s,{key:'marked',player:who,role:a.role})}
+  if(a.role!==null){if(!rolePool(s).some(r=>r.id===a.role&&r.rank>1))fail('Invalid target');s.mark={role:a.role,player:who};event(s,{key:'marked',player:who,role:a.role})}
   s.phase='income';return s
  }
  if(s.phase==='income'&&a.type==='COURT_DISCARD'){
@@ -125,6 +131,6 @@ export function autoTurn(state:State):State{
 }
 export function publicGame(s:State,viewer?:string){
  const p=s.players.find(p=>p.id===viewer),active=actor(s);
- return {phase:s.phase,round:s.round,goal:s.goal,maxRounds:s.maxRounds,currentPlayer:active,leader:s.leader,firstCompleted:s.firstCompleted,players:s.players.map(x=>({id:x.id,coins:x.coins,built:x.built,handCount:x.hand.length,role:x.revealed?x.role:null,chosen:x.role!==null,score:score(s,x)})),myRole:p?.role??null,hand:p?.hand??[],availableRoles:s.phase==='draft'&&active===viewer?[...s.available]:[],markTargets:s.phase==='mark'&&active===viewer?ROLES.filter(r=>r.rank>1).map(r=>r.id):[],canDiscard:Boolean(p&&active===viewer&&s.phase==="income"&&p.hand.length===7),canDraw:Boolean(p&&active===viewer&&s.phase==='income'&&p.hand.length<7&&(s.deck.length||s.discard.length)),legalBuilds:p&&active===viewer?legalBuilds(s,p).map(c=>({id:c.id,cost:buildCost(p,c,s)})):[],remainingBuilds:p&&active===viewer&&s.phase==='build'?limit(p)-s.builds:0,events:s.events,winners:s.winners,deckCount:s.deck.length}
+ return {phase:s.phase,round:s.round,goal:s.goal,maxRounds:s.maxRounds,currentPlayer:active,leader:s.leader,firstCompleted:s.firstCompleted,players:s.players.map(x=>({id:x.id,coins:x.coins,built:x.built,handCount:x.hand.length,role:x.revealed?x.role:null,chosen:x.role!==null,score:score(s,x)})),myRole:p?.role??null,hand:p?.hand??[],availableRoles:s.phase==='draft'&&active===viewer?[...s.available]:[],markTargets:s.phase==='mark'&&active===viewer?rolePool(s).filter(r=>r.rank>1).map(r=>r.id):[],canDiscard:Boolean(p&&active===viewer&&s.phase==="income"&&p.hand.length===7),canDraw:Boolean(p&&active===viewer&&s.phase==='income'&&p.hand.length<7&&(s.deck.length||s.discard.length)),legalBuilds:p&&active===viewer?legalBuilds(s,p).map(c=>({id:c.id,cost:buildCost(p,c,s)})):[],remainingBuilds:p&&active===viewer&&s.phase==='build'?limit(p)-s.builds:0,events:s.events,winners:s.winners,deckCount:s.deck.length}
 }
 export type PublicCourt=ReturnType<typeof publicGame>;
