@@ -1,23 +1,88 @@
-body:has(.lesson[open]){overflow:hidden}
-dialog.lesson{margin:auto;padding:0;max-height:92dvh;width:min(648px,96vw);max-width:96vw;border:none;border-radius:22px;background:#fffaee;color:#173b39;box-shadow:0 20px 70px #081e31aa;overscroll-behavior:contain}
-.lesson::backdrop{background:#071d29ca;backdrop-filter:blur(5px)}
-.lesson>div{padding:clamp(12px,3vw,24px)}
-.lesson header,.lesson footer,.lesson-progress,.lesson-options{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.lesson header{font-weight:850;font-size:15px;color:var(--game-ink)}
-.lesson header button,.lesson footer button{font-weight:850;color:var(--game-ink);padding:8px 12px;min-height:44px;background:transparent;border:none}
-.lesson header button{font-size:25px;line-height:1;width:44px}
-.lesson-progress i{height:5px;border-radius:8px;background:#dfdfcf;flex:1}
-.lesson-progress i[data-active=true]{background:var(--game-color)}
-.lesson h2{color:var(--game-ink);font:700 clamp(18px,4vw,25px)/1.22 var(--display);margin:16px 0;letter-spacing:-.02em;outline:none}
-.lesson-frame{overflow:hidden;border-radius:14px}
-.lesson-options{margin:14px 0;align-items:stretch}
-.lesson-options button{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;min-width:0;padding:10px 6px;border-radius:12px;background:white;border:2px solid #d3ded5;color:#183d39;font-weight:850;font-size:clamp(14px,3vw,17px);min-height:52px;line-height:1.15;overflow-wrap:anywhere}
-.lesson-options b{background:#edf1e9;padding:3px 6px;border-radius:6px}
-.lesson-options button[aria-pressed=true]{border-color:#b5482a;background:#ffeade}
-.lesson-options button[aria-pressed=true][data-correct=true]{border-color:#267252;background:#d6f5e1}
-.lesson-options button:focus-visible,.lesson button:focus-visible{outline:3px solid #125994;outline-offset:2px}
-.lesson p{margin:0 0 12px;padding:12px;border-radius:10px;background:#f3e8cd;font-weight:680;line-height:1.35;font-size:clamp(14px,3vw,17px)}
-.lesson p[data-correct=true]{background:#e2f2da}
-.lesson footer .lesson-next{color:white;background:var(--game-color);padding:12px 25px;border-radius:12px}
-.lesson footer button:disabled{opacity:.52}
-@media(max-width:420px){.lesson-options{gap:6px}.lesson-options b{display:none}.lesson h2{margin:10px 0}.lesson p{padding:9px}.lesson header{font-size:13px}}
+body:has(.lesson[open]) {overflow:hidden}
+dialog.lesson {
+  --inset:clamp(12px,3vw,24px);
+  margin:auto; padding:0; max-height:calc(100dvh - 24px);
+  width:min(660px,96vw); max-width:96vw;
+  border:none; border-radius:21px; background:#fffaf0; color:#173b39;
+  box-shadow:0 20px 70px #081e31aa; overscroll-behavior:contain;
+}
+.lesson::backdrop {background:#091e2ac9; backdrop-filter:blur(6px)}
+.lesson .lesson-sr {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+.lesson header,.lesson footer,.lesson-progress,.lesson-options {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.lesson header {
+  padding:13px var(--inset);
+  color:#fff9e8;
+  background:linear-gradient(95deg,var(--game-ink) 18%,color-mix(in srgb,var(--game-ink) 87%,transparent) 44%,#061a2352),var(--game-thumb) 54% 37% / cover;
+}
+.lesson header>div {flex:1}
+.lesson header small {display:block; font-size:12px; font-weight:850; letter-spacing:.11em; text-transform:uppercase; color:#ffe09f}
+.lesson header strong {display:block; font:700 clamp(18px,3.8vw,25px)/1.16 var(--display); text-shadow:0 1px 5px #0005}
+.lesson-symbol {width:46px; height:46px; display:grid; place-items:center; border-radius:50%; background:#fff5da19; color:#ffe6ad}
+.lesson-symbol svg {width:26px;height:26px}
+.lesson :is(header,footer,.lesson-options) button {min-height:44px; cursor:pointer; font-family:"Nunito Sans Variable",sans-serif; font-weight:800; border:0}
+.lesson .lesson-options button {border:2px solid #d3ded5}
+.lesson button:disabled,.lesson button[aria-disabled=true] {cursor:default}
+.lesson header button {
+  width:44px; flex:none; background:#092228b8; color:white; padding:0;
+  display:grid; place-items:center; border-radius:50%; font-size:27px;
+}
+.lesson-progress {gap:3px; background:#fff8e8}
+.lesson-progress i {height:5px; background:#e2dac6; flex:1}
+.lesson-progress i[data-active=true] {background:#ecaa4a}
+.lesson section {padding:0 var(--inset) 14px}
+.lesson h2 {color:var(--game-ink); font:700 clamp(18px,4vw,25px)/1.22 var(--display); margin:16px 0; letter-spacing:-.02em; outline:none}
+.lesson-frame {overflow:hidden; border-radius:14px}
+.lesson-options {margin:14px 0; align-items:stretch}
+.lesson-options button {
+  flex:1; display:flex; justify-content:center; align-items:center; gap:7px; min-width:0;
+  padding:10px 6px; border-radius:13px; background:white; border:2px solid #d3ded5;
+  color:#183d39; font-weight:850; font-size:clamp(14px,3vw,17px); min-height:52px; line-height:1.15;
+  overflow-wrap:anywhere; text-wrap:balance;
+}
+.lesson-options b {background:#edf1e9; padding:3px 6px; border-radius:6px}
+.lesson-options button[aria-pressed=true] {border-color:#b5482a; background:#ffeade}
+.lesson-options button[aria-pressed=true][data-correct=true] {border-color:#267252; background:#d6f5e1}
+.lesson button:focus-visible {outline:3px solid #125994; outline-offset:2px}
+.lesson header button:focus-visible {outline-color:#fff1b1}
+.lesson p {
+  margin:0 0 12px; padding:12px; border-radius:12px; background:#f4ecd8; color:#50432d;
+  font-weight:650; line-height:1.36; font-size:clamp(14px,3vw,17px); text-wrap:pretty;
+}
+.lesson p[data-state=success] {background:#e2f2da;color:#1c523a}
+.lesson p[data-state=retry] {background:#ffeadc;color:#753623}
+.lesson footer {padding:0; background:none; border:none; margin:0}
+.lesson footer button {
+  border-radius:12px; padding:10px 14px; color:var(--game-ink);
+  background:none; font-size:clamp(14px,2.7vw,17px);
+}
+.lesson footer .lesson-next {color:white; background:var(--game-color); padding-inline:22px}
+.lesson footer .lesson-guide {text-decoration:underline; text-underline-offset:4px; text-decoration-color:#91aa995e}
+.lesson footer button:disabled {opacity:.48}
+@media (hover:hover) {
+  .lesson-options button[aria-disabled=false]:hover {border-color:var(--game-color)}
+  .lesson footer button:not(.lesson-next):enabled:hover {background:#f4ecd8}
+}
+@media (max-width:480px) {
+  .lesson-symbol {display:none}
+  .lesson-options,.lesson footer {gap:5px}
+  .lesson-options button {padding:7px 5px; font-size:14px; gap:4px}
+  .lesson-options b {padding:2px 3px; font-size:12px}
+  .lesson h2 {margin:12px 0}
+  .lesson p {padding:9px}
+  .lesson header {padding-block:9px}
+  .lesson header small {font-size:10px}
+  .lesson footer button,.lesson footer .lesson-next {padding:9px 7px}
+}
+@media (max-height:680px) {
+  .lesson section {padding-bottom:8px}
+  .lesson-options,.lesson h2 {margin-block:9px}
+  .lesson p {margin-bottom:6px; padding-block:8px}
+  .lesson header {padding-block:7px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lesson[open] {animation:lesson-in .19s ease-out}
+  .lesson :where(button) {transition:background .16s ease-out, border-color .16s ease-out}
+  @keyframes lesson-in {from {transform:translateY(6px); opacity:.5}}
+}

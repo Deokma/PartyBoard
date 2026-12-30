@@ -1,3 +1,4 @@
+import {Practice} from './learn/Practice';
 import {useEffect,useRef,useState} from 'react';
 import type {Copy} from './i18n';
 import {copy} from './i18n';
@@ -94,6 +95,8 @@ export function RulesDialog({t,gameId,active}:{t:Copy;gameId?:string;active:bool
   const [index,setIndex]=useState(indexFor(gameId));
   const game=gameById(GUIDES[index].id);
   useEffect(()=>{setIndex(indexFor(gameId))},[gameId]);
+  // A match can begin on the host while a phone is reading the lobby guide.
+  useEffect(()=>{if(active)ref.current?.close()},[active]);
   const choose=(i:number)=>{
     setIndex(i);
     if(body.current)body.current.scrollTop=0;
@@ -130,7 +133,7 @@ export function RulesDialog({t,gameId,active}:{t:Copy;gameId?:string;active:bool
       </nav>
       <div className="rules-body" ref={body} tabIndex={0} role="region" aria-label={game.name}>
         {active&&<p className="rules-timing">{ru?'Пока вы читаете, партия продолжается.':'The game continues while this guide is open.'}</p>}
-        <RulesContent t={t} gameId={game.id}/>
+        {!active&&<Practice key={game.id} id={game.id} ru={ru}/>}<RulesContent t={t} gameId={game.id}/>
       </div>
       <footer><button type="button" data-testid="rules-understood" onClick={close}>{ru?'Понятно':'Got it'}</button></footer>
     </dialog>
@@ -147,7 +150,7 @@ export function HomeGuides({t,go}:{t:Copy;go:(path:string)=>void}){
         <span><b>{game.name}</b><small>{pick(g.goal,ru)}</small></span>
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg>
       </summary>
-      <RulesContent t={t} gameId={g.id} compact/>
+      <Practice id={g.id} ru={ru}/><RulesContent t={t} gameId={g.id} compact/>
       <button onClick={()=>go(gamePath(game))}>{ru?'Играть':'Play'} →</button>
     </details>;
   })}</div>;

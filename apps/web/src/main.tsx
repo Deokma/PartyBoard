@@ -17,6 +17,7 @@ import '@fontsource/lora/700.css';
 import '@fontsource-variable/nunito-sans';
 import './style.css';
 import './library.css';
+import './mobile-controls.css';
 
 type AnyRoom=RoomState<PublicGame|PublicDungeon|PublicCourt|PublicIsland|PublicHorizon>;
 const Match=lazy(()=>import('./match').then(m=>({default:m.Match})));

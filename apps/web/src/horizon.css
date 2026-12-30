@@ -397,6 +397,24 @@ body:has(.horizon-modal[open]) {overflow:hidden}
 .horizon-breakdown b {font-size:14px;color:var(--lapis);font-weight:900}
 .horizon-breakdown .horizon-seal {color:#9e5e37}
 .horizon-result-actions {padding:14px 18px 18px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+/* On a shared screen, put each score breakdown beside the player. Keep the
+   complete table and the review controls visible even for eight-way ties. */
+@media (min-width: 1000px) {
+  .horizon-results:has(.horizon-result:nth-child(6)) {
+    width:min(1120px,calc(100vw - 56px));
+    & > header {padding:12px 56px}
+    & > header .horizon-seal {width:30px;height:30px}
+    & h2 {font-size:clamp(23px,2.1vw,32px)}
+    & .horizon-result {
+      display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);
+      align-items:center;gap:22px;padding-block:clamp(6px,1.15dvh,12px)
+    }
+    & .horizon-winner-name {gap:7px}
+    & .horizon-winner-name strong {line-height:1.15}
+    & .horizon-breakdown {margin:0;border-left:1px solid #d8c6ab;padding-left:18px}
+    & .horizon-result-actions {padding:12px}
+  }
+}
 .horizon-ledger {padding:22px}
 .horizon-ledger h2 {padding-right:36px;font-size:24px;overflow-wrap:anywhere}
 .horizon-ledger .horizon-breakdown {margin-block:20px;background:#f4e7cf;padding:10px;border-radius:10px}

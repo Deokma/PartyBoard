@@ -1,3 +1,4 @@
+import {Practice} from './learn/Practice';
 import { lazy, Suspense, useEffect, useState, useCallback } from 'react';
 import landscape from './art/valley.webp';
 import {copy,type Copy} from './i18n';
@@ -141,7 +142,7 @@ export function GamePicker({t,go,game,working,make}:MenuProps & {game:Game;worki
           <div className="feature-facts"><span><Icon name="players"/>{t.playerCount}</span><span><Icon name="clock"/>{gameLength(game,!lang)}</span></div>
           <p>{game.pitch[lang]}</p>
         </div>
-        <button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}><Icon name="monitor"/>{working?t.joining:t.create}</button>
+        <Practice id={game.id} ru={lang===0}/><button className="primary big" data-testid="host-create-submit" onClick={make} disabled={working}><Icon name="monitor"/>{working?t.joining:t.create}</button>
       </div>
     </section>
     <nav className="game-options" aria-label={t.choose}>

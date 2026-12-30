@@ -42,5 +42,40 @@ test('island snake setup, shared rendered map, private resources and peer trade'
   await page.waitForTimeout(250);
  }
  expect(traded).toBe(true);
+ // Continue with the same two phones through scoring. Use legal upgrades when available.
+ const review=page.getByTestId('island-review');
+ for(let turn=0;turn<24;turn++){
+  const active=(await page.getByTestId('current-player').innerText())==='A'?0:1;
+  const p=phones[active];
+  if(turn>0){
+   await p.getByTestId('island-roll').click();
+   const storm=p.getByTestId('island-position-0');
+   await expect(p.getByTestId('island-end').or(storm)).toBeVisible();
+   if(await storm.isVisible()){
+    await storm.click();
+    await p.getByTestId('island-confirm-position').click();
+   }
+  }
+  const end=p.getByTestId('island-end');
+  await expect(end).toBeVisible();
+  const build=p.locator('[data-testid^="island-mode-"]:enabled').last();
+  if(await build.isVisible()){
+   await build.click();
+   await p.getByTestId('island-position-0').click();
+   await p.getByTestId('island-confirm-position').click();
+   await expect(end.or(p.getByTestId('island-review'))).toBeVisible();
+   if(await p.getByTestId('island-review').isVisible())break;
+  }
+  await end.click();
+  const host=page.locator('.island-host');
+  await expect(host).toHaveAttribute('data-phase',/^(roll|finished)$/);
+  if(await host.getAttribute('data-phase')==='finished')break;
+ }
+ await expect(review).toBeVisible();
+ for(const p of phones)await expect(p.locator('#island-winner')).toHaveText(await page.locator('#island-winner').innerText());
+ await page.screenshot({path:'test-results/island-finish.jpg',type:'jpeg',quality:90,animations:'disabled'});
+ await review.click();
+ await expect(page.getByTestId('island-board')).toBeVisible();
+ await expect(phones[1].getByTestId('island-review')).toBeVisible();
  }finally{await Promise.all(contexts.map(c=>c.close()))}
 });

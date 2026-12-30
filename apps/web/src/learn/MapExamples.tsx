@@ -28,6 +28,9 @@ export function TileExample({step,solved,ru,pick}:Props) {
     </>}
     {step>0&&<svg className="map-scene" viewBox="0 0 360 180" aria-hidden="true">
       <circle cx="309" cy="90" r="31" fill="#94602d" stroke="#fff1ba" strokeWidth="4"/>
+      {step===1&&solved||step===2&&!solved?
+        <path d="M302 82a10 10 0 1 1 14 0L329 88l-4 9-7-3 5 16h-10l-4-9-4 9h-10l5-16-7 3-4-9Z"
+          fill="none" stroke="#f4d493" strokeDasharray="4 3" strokeWidth="2"/>:null}
       <g className={'map-pawn'+(step===1&&solved||step===2&&!solved?' on-city':'')}>
         <path d="M-7-8a10 10 0 1 1 14 0L20-2l-4 9-7-3 5 16H4L0 11l-4 9h-10l5-16-7 3-4-9Z" fill="#2262b4" stroke="#fff7df" strokeWidth="3" strokeLinejoin="round"/>
       </g>

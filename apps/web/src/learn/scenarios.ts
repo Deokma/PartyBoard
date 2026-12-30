@@ -11,8 +11,8 @@ export const scenarios = (ru:boolean):Record<GameId, [Step,Step,Step]> => ru ? {
   ],
   'island-traders':[
     move('Где основать поселение у поля с зерном?', ['Рядом с домом','Через вершину'],1,'Между двумя поселениями нужна свободная вершина.','Поселение приносит 1 очко. К нему пристраиваем стартовую дорогу.'),
-    move('Выпало 3 + 5. Сколько зерна даст поле 8 поселению?', ['1 зерно','2 зерна'],0,'Две единицы получает город. Пока здесь поселение.','Урожай +1. Ресурсы получают все у поля с выпавшим номером.'),
-    move('Тратим 2 руды и 2 зерна на город. Как изменится счёт?', ['+2 очка','+1 очко'],1,'Одно очко за поселение у вас уже есть.','Было 1, стало 2. Город даёт вдвое больше ресурсов при сборе урожая.'),
+    move('Выпало 3 + 5. Шторма нет, зерна в банке хватает. Сколько получит синее поселение?', ['1 зерно','2 зерна'],0,'Две единицы получает город. Пока здесь поселение.','Каждое поселение рядом с полем 8 получает по одному зерну.'),
+    move('Накопили 2 руды и 2 зерна. Сколько очков добавит улучшение поселения до города?', ['+2 очка','+1 очко'],1,'Одно очко за это поселение у вас уже есть.','Поселение стоило 1 очко, город стоит 2. Теперь он получает вдвое больше ресурсов.'),
   ],
   'loot-betrayal':[
     move('Вы на первом уровне. Что можно надеть до открытия двери?', ['Сковороду','Эликсир'],0,'Зелье пригодится в бою. До двери надевают оружие и броню.','Уровень 1 + оружие 2 = сила 3. Открываем дверь.'),
@@ -37,7 +37,7 @@ export const scenarios = (ru:boolean):Record<GameId, [Step,Step,Step]> => ru ? {
   ],
   'island-traders':[
     move('Where can you settle beside the grain field?', ['Next to a house','Two corners away'],1,'Leave a corner free between settlements.','Gain 1 point, then connect a starting road.'),
-    move('You roll 3 + 5. How much grain does your settlement earn?', ['1 grain','2 grain'],0,'Only towns gain two.','Gain 1 grain. Everyone next to the rolled field harvests.'),
+    move('You roll 3 + 5. No storm and enough grain in the bank. What does the blue settlement earn?', ['1 grain','2 grain'],0,'Only towns gain two.','Each settlement next to the field marked 8 gains 1 grain.'),
     move('Upgrade for 2 ore and 2 grain. How does your score change?', ['+2 points','+1 point'],1,'Your settlement already scores 1.','Your town is worth 2 instead of 1 and earns twice the harvest.'),
   ],
   'loot-betrayal':[

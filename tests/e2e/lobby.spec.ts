@@ -57,9 +57,16 @@ test('eight phones share lobby mode, reconnect and resolve a simultaneous draft'
    for(const p of phones)await p.locator('.horizon-card:enabled').first().click();
    await Promise.all(phones.map(p=>p.getByTestId('horizon-salvage').click()));
    if(round<8){await expect(page.getByTestId('horizon-round')).not.toHaveText(label);for(const p of phones)await expect(p.locator('.horizon-card:enabled').first()).toBeVisible();}
-   if(round===3){await phones[2].reload();await expect(phones[2].locator('.horizon-card:enabled').first()).toBeVisible();}
+   if(round===3){
+    await phones[2].reload();
+    await expect(phones[2].locator('.horizon-card:enabled').first()).toBeVisible();
+    await page.screenshot({path:'test-results/lobby-eight-game.jpg',type:'jpeg',quality:91,animations:'disabled'});
+   }
   }
   await expect(page.locator('.horizon-results')).toBeVisible();
+  await expect(page.locator('.horizon-result')).toHaveCount(8);
+  await expect(page.getByTestId('horizon-review')).toBeInViewport({ratio:1});
+  expect(await page.locator('.horizon-results').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(phones[7].locator('.horizon-results')).toBeVisible();
   await page.screenshot({path:'test-results/lobby-eight-results.jpg',type:'jpeg',quality:91});
  }finally{await Promise.all(contexts.map(c=>c.close()))}

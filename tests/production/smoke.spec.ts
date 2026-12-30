@@ -126,6 +126,22 @@ for (const game of games) {
         await phone.getByTestId('nickname').fill(i?'Bob':'Ada');
         await phone.getByTestId(i?'color-blue':'color-red').click();
         await phone.getByTestId('join-submit').click();
+        if(i===0){
+          const launch=phone.locator('.mobile-ready').getByTestId('practice-'+game);
+          await launch.click();
+          const lesson=phone.getByTestId('practice');
+          await expect(lesson).toBeVisible();
+          for(let step=0;step<3;step++){
+            await lesson.getByTestId('lesson-demo').click();
+            await expect(lesson.locator('[data-state=success]')).toBeVisible();
+            await loaded(phone);
+            expect(await lesson.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+            await lesson.getByTestId('lesson-next').click();
+          }
+          await expect(lesson).toHaveCount(0);
+          await expect(launch).toBeFocused();
+          await expect(host.getByTestId('lobby-ready-count')).toHaveText('0/1');
+        }
         await phone.getByTestId('turn-ready').click();
         await expect(host.getByTestId('lobby-ready-count')).toHaveText((i+1)+'/'+(i+1));
       }

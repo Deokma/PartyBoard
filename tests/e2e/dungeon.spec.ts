@@ -8,7 +8,10 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
  try{
  const phones=await Promise.all(contexts.map(c=>c.newPage()));
  for(let i=0;i<2;i++){const p=phones[i];await p.goto('http://localhost:5173/#/join?code='+code);await p.getByTestId('nickname').fill(i?'Second':'First');await p.getByTestId(i?'color-blue':'color-red').click();await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code);}
- await expect(page.getByTestId('room-player')).toHaveCount(2);await page.getByTestId('game-start').click();
+ await phones[0].setViewportSize({width:320,height:640});
+ await expect(page.getByTestId('room-player')).toHaveCount(2);
+ await page.getByTestId('settings-short').click();
+ await page.getByTestId('game-start').click();
  await expect(page.locator('.dungeon-arena')).toBeVisible();await expect(page.locator('.loot-card')).toHaveCount(0);
  for(const p of phones){await expect(p.locator('.loot-card')).toHaveCount(3);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true)}
  const a=await phones[0].locator('.loot-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid'))),b=await phones[1].locator('.loot-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')));expect(a.some(id=>b.includes(id))).toBe(false);
@@ -21,5 +24,40 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
  let battle=false;
  for(let n=0;n<20&&!battle;n++){const active=(await page.getByTestId('current-player').innerText())==='First'?0:1;await phones[active].getByTestId('dungeon-open').click();await expect.poll(async()=>await phones[1-active].getByTestId('dungeon-pass').count()+await phones[1-active].getByTestId('dungeon-open').count()).toBeGreaterThan(0);if(await phones[1-active].getByTestId('dungeon-pass').count()){battle=true;await page.waitForTimeout(450);await page.screenshot({path:'test-results/dungeon-host.jpg',type:'jpeg'});await phones[1-active].screenshot({path:'test-results/dungeon-phone.jpg',type:'jpeg'});const playable=phones[1-active].locator('.loot-card[data-playable=true]').first();if(await playable.count()){await playable.click();await expect(phones[1-active].getByTestId('dungeon-play-card')).toBeEnabled();await phones[1-active].getByTestId('dungeon-play-card').click();await expect(phones[1-active].getByTestId('dungeon-card-dialog')).toHaveCount(0)}else{await phones[1-active].getByTestId('dungeon-pass').click();}await phones[active].getByTestId('dungeon-fight').click();await expect(phones[1-active].getByTestId('dungeon-open')).toBeVisible();}}
  expect(battle).toBe(true);
+ // Finish the same room through the controls. Both players equip gear, help each
+ // other when possible and retreat from losing fights instead of losing levels.
+ const victory=page.locator('.dungeon-victory > h2');
+ async function playCard(p:typeof page,kind:string){
+  const card=p.locator('.loot-card.'+kind+'[data-playable=true]').first();
+  if(!await card.isVisible())return false;
+  const id=await card.getAttribute('data-testid');
+  await card.click();
+  await p.getByTestId('dungeon-play-card').click();
+  await expect(p.getByTestId(id!)).toHaveCount(0);
+  return true;
+ }
+ for(let turn=0;turn<60;turn++){
+  const active=(await page.getByTestId('current-player').innerText())==='First'?0:1;
+  const p=phones[active],q=phones[1-active];
+  await expect(p.getByTestId('dungeon-open')).toBeEnabled();
+  while(await playCard(p,'gear')){}
+  await p.getByTestId('dungeon-open').click();
+  const pass=q.getByTestId('dungeon-pass'),open=q.getByTestId('dungeon-open');
+  await expect(pass.or(open)).toBeVisible();
+  if(await pass.isVisible()){
+   if(!await playCard(q,'aid'))await pass.click();
+   const fight=p.getByTestId('dungeon-fight');
+   await expect(fight).toBeEnabled();
+   const winning=p.locator('.battle-actions[data-winning=true]');
+   while(!await winning.isVisible()&&await playCard(p,'boost')){}
+   await (await winning.isVisible()?fight:p.getByTestId('dungeon-retreat')).click();
+   await expect(open.or(q.locator('.dungeon-victory'))).toBeVisible();
+   if(await q.locator('.dungeon-victory').isVisible())break;
+  }
+  await expect(page.getByTestId('current-player')).toHaveText(active?'First':'Second');
+ }
+ await expect(victory).toHaveText(/^(First|Second)$/);
+ for(const p of phones)await expect(p.locator('.dungeon-victory > h2')).toHaveText(await victory.innerText());
+ await page.screenshot({path:'test-results/dungeon-finish.jpg',type:'jpeg',quality:90,animations:'disabled'});
  }finally{await Promise.all(contexts.map(c=>c.close()))}
 });

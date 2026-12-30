@@ -1,0 +1,24 @@
+/* Keep the exit and trade controls easy to tap on the player screen. */
+.dungeon-phone .loot-exit,
+.island-phone .island-heading-actions button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.island-phone .island-trade-form :is(input, select, .island-trade-back) {
+  min-height: 44px;
+}
+
+@media (max-width: 380px) {
+  /* Make room for the active player's name, round and timer after rolling. */
+  .island-phone .island-heading:has(.island-dice) {
+    grid-template-areas: 'title dice actions' 'turn turn actions';
+  }
+  .island-phone .island-heading:has(.island-heading-actions .secondary) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'title actions' 'turn dice';
+  }
+
+  /* Long feature names need space beside the icon even with a number. */
+  .mobile-match .feature-list button { flex-basis: 110px }
+  .mobile-match .controller-feature-icon { flex-shrink: 0 }
+}

@@ -115,7 +115,7 @@ function Intro() {
         <div className="shelf-heading">
           <h2 id="games-title">{en ? 'Choose your game' : 'Во что сыграем?'}</h2>
           <div className="facts">
-            <span><Icon name="group"/>{en ? '2–5 players' : '2–5 игроков'}</span>
+            <span><Icon name="group"/>{en ? '2–8 players' : '2–8 игроков'}</span>
             <span><Icon name="clock"/>{en ? '15–45 min' : '15–45 минут'}</span>
           </div>
         </div>

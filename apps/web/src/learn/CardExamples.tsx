@@ -56,6 +56,6 @@ export function HorizonExample(p:Props){
   if(step===1) return scene(p,'lagoon',kiln,['horizon-paintings/festival',r?'Сад праздников':'Festival gardens','3 ★'],
     gold+(s?'4 − 1 = 3   ·   +3 ★':'4'));
   return scene(p,'lagoon',['horizon-paintings/watch',r?'Морской дозор':'Sea watch',s?'×':(r?'Цена 1':'Cost 1')],
-    ['coins',r?'Сброс':'Recycle','+3'],gold+(s?'3 + 3 = 6   ·   2 ★':'3'));
+    ['coins',r?'Продажа':'Sell','+3'],gold+(s?'3 + 3 = 6   ·   2 ★':'3'));
 }
 
