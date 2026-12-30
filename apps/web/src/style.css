@@ -270,3 +270,12 @@ footer span{padding:0 8px;color:var(--accent)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+
+@media(min-width:761px) and (max-height:880px){
+  .host-game-grid .scoreboard:has(.score-player:nth-of-type(7)){
+    padding:10px;
+    & .score-player {margin:1px 0;padding-block:3px;line-height:1.1}
+    & .tile-draw {padding-top:7px;gap:5px}
+    & .tile-draw>div {max-width:15vh}
+  }
+}

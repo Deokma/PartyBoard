@@ -387,3 +387,12 @@
   .dungeon-phone .vault-title .eyebrow{letter-spacing:.035em}
   .battle-actions .big{padding-inline:3px}
 }
+
+@media(min-width:761px) and (max-height:900px){
+  .dungeon-host .dungeon-side .dungeon-roster:has(.dungeon-player:nth-of-type(7)){
+    padding:10px;
+    & .dungeon-player {padding:3px 7px;line-height:1.15}
+    & .level-track {height:3px;margin-top:3px}
+    & .player-token {width:34px;height:34px}
+  }
+}

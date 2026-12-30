@@ -581,3 +581,35 @@ body:has(.horizon-modal[open]) {overflow:hidden}
   .horizon-match *,.horizon-match *::after {animation:none!important;transition:none!important}
   .horizon-match button:hover:not(:disabled) {transform:none}
 }
+
+/* Keep each city's result in the same column as its skyline. */
+@media(min-width:861px){
+  .horizon-host:is([data-seats="6"],[data-seats="7"],[data-seats="8"]){
+    --seat-count:4;
+    --gutter:clamp(9px,1.4vh,20px);
+    padding-bottom:var(--gutter);
+    &[data-seats="6"] {--seat-count:3}
+    & .horizon-heading {padding-block:1vh}
+    & .horizon-table {gap:var(--gutter)}
+    & .horizon-cities {grid-template-columns:repeat(var(--seat-count),minmax(0,1fr))}
+    & .horizon-city {padding:clamp(7px,1vh,14px)}
+    & .horizon-city header {gap:6px;margin-bottom:5px}
+    & .horizon-vote {padding-inline:6px}
+    & .horizon-lanes {grid-template-columns:1.35fr 1fr 1fr .85fr .9fr}
+    & .horizon-skyline {max-height:8vh}
+    & .horizon-lane-count {padding:2px}
+    & .horizon-reveal header {margin-bottom:6px}
+    & .horizon-reveal h2 {font-size:clamp(18px,2.6vh,30px)}
+    & .horizon-events article {padding:6px;gap:8px}
+    & .horizon-events b {font-size:clamp(14px,1.15vw,20px)}
+    & .horizon-event-body strong {margin:2px 0;font:900 clamp(14px,1.1vw,20px)/1.15 "Nunito Sans Variable",sans-serif}
+    & .horizon-outcome {font-size:clamp(12px,.98vw,17px);gap:5px;flex-wrap:wrap}
+    & .horizon-event-art,& .horizon-back {width:min(30%,12vh)}
+    & .horizon-event-art .horizon-art {min-height:0}
+    & .horizon-facedown span {font-size:clamp(12px,1vw,18px);white-space:normal}
+    @container(max-width:260px){
+      & .horizon-city .player-token,& .horizon-lane-caption {display:none}
+      & .horizon-lanes {grid-template-columns:repeat(5,minmax(0,1fr))}
+    }
+  }
+}

@@ -1,0 +1,23 @@
+body:has(.lesson[open]){overflow:hidden}
+dialog.lesson{margin:auto;padding:0;max-height:92dvh;width:min(648px,96vw);max-width:96vw;border:none;border-radius:22px;background:#fffaee;color:#173b39;box-shadow:0 20px 70px #081e31aa;overscroll-behavior:contain}
+.lesson::backdrop{background:#071d29ca;backdrop-filter:blur(5px)}
+.lesson>div{padding:clamp(12px,3vw,24px)}
+.lesson header,.lesson footer,.lesson-progress,.lesson-options{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lesson header{font-weight:850;font-size:15px;color:var(--game-ink)}
+.lesson header button,.lesson footer button{font-weight:850;color:var(--game-ink);padding:8px 12px;min-height:44px;background:transparent;border:none}
+.lesson header button{font-size:25px;line-height:1;width:44px}
+.lesson-progress i{height:5px;border-radius:8px;background:#dfdfcf;flex:1}
+.lesson-progress i[data-active=true]{background:var(--game-color)}
+.lesson h2{color:var(--game-ink);font:700 clamp(18px,4vw,25px)/1.22 var(--display);margin:16px 0;letter-spacing:-.02em;outline:none}
+.lesson-frame{overflow:hidden;border-radius:14px}
+.lesson-options{margin:14px 0;align-items:stretch}
+.lesson-options button{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;min-width:0;padding:10px 6px;border-radius:12px;background:white;border:2px solid #d3ded5;color:#183d39;font-weight:850;font-size:clamp(14px,3vw,17px);min-height:52px;line-height:1.15;overflow-wrap:anywhere}
+.lesson-options b{background:#edf1e9;padding:3px 6px;border-radius:6px}
+.lesson-options button[aria-pressed=true]{border-color:#b5482a;background:#ffeade}
+.lesson-options button[aria-pressed=true][data-correct=true]{border-color:#267252;background:#d6f5e1}
+.lesson-options button:focus-visible,.lesson button:focus-visible{outline:3px solid #125994;outline-offset:2px}
+.lesson p{margin:0 0 12px;padding:12px;border-radius:10px;background:#f3e8cd;font-weight:680;line-height:1.35;font-size:clamp(14px,3vw,17px)}
+.lesson p[data-correct=true]{background:#e2f2da}
+.lesson footer .lesson-next{color:white;background:var(--game-color);padding:12px 25px;border-radius:12px}
+.lesson footer button:disabled{opacity:.52}
+@media(max-width:420px){.lesson-options{gap:6px}.lesson-options b{display:none}.lesson h2{margin:10px 0}.lesson p{padding:9px}.lesson header{font-size:13px}}
