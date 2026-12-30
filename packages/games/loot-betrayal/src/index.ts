@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../../../protocol/src/index';
 export type CardKind = "gear"|"boost"|"hex"|"aid";
 export type Card = {id:string; kind:CardKind; name:string; en:string; power:number; slot?: "weapon"|"armor"; icon:string};
 const templates:Omit<Card,"id">[]=[
@@ -33,8 +34,8 @@ function makeDoors(random:()=>number){return shuffle<Door>([...monsters.flatMap(
 function event(s:State,e:Event){s.events.push(e);s.events=s.events.slice(-8)}
 function draw(s:State,p:Player,n:number){for(let i=0;i<n;i++){if(!s.deck.length){s.deck=shuffle(s.discard.splice(0),Math.random)}const c=s.deck.pop();if(!c)break;if(p.hand.length>=7)s.discard.push(p.hand.shift()!);p.hand.push(c);}}
 export function createGame(ids:string[],short=false,random=Math.random):State{
- if(ids.length<2||ids.length>5||new Set(ids).size!==ids.length)fail("Invalid players");
- const s:State={players:ids.map(id=>({id,level:1,hand:[],gear:[]})),active:0,phase:"prepare",target:short?4:8,deck:shuffle(templates.flatMap((c,i)=>Array.from({length:5},(_,j)=>({...c,id:i+"-"+j}))),random),discard:[],doors:makeDoors(random),combat:null,events:[],winner:null,round:1};for(const p of s.players)draw(s,p,3);return s;
+ if(ids.length<2||ids.length>MAX_PLAYERS||new Set(ids).size!==ids.length)fail("Invalid players");
+ const s:State={players:ids.map(id=>({id,level:1,hand:[],gear:[]})),active:0,phase:"prepare",target:short?4:8,deck:shuffle(templates.flatMap((c,i)=>Array.from({length:ids.length>5?8:5},(_,j)=>({...c,id:i+"-"+j}))),random),discard:[],doors:makeDoors(random),combat:null,events:[],winner:null,round:1};for(const p of s.players)draw(s,p,3);return s;
 }
 export function actor(s:State):string{return s.phase==="response"?s.combat!.responders[0]:s.players[s.active].id}
 function strength(p:Player){return p.level+p.gear.reduce((n,c)=>n+c.power,0)}

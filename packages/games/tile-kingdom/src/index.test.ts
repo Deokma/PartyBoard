@@ -281,11 +281,11 @@ describe("authoritative game loop",()=>{
   it("validates number and uniqueness of players",()=>{
     expect(()=>createGame(["a"])).toThrow("INVALID_PLAYERS");
     expect(()=>createGame(["a","a"])).toThrow("INVALID_PLAYERS");
-    expect(()=>createGame(["a","b","c","d","e","f"])).toThrow("INVALID_PLAYERS");
+    expect(()=>createGame(["a","b","c","d","e","f","g","h","i"])).toThrow("INVALID_PLAYERS");
   });
   it("completes repeated randomized 72-tile matches, preserving supply, legality and score monotonicity",()=>{
     for(let game=0;game<12;game++){
-      let s=createGame(["a","b","c","d","e"].slice(0,2+game%4));
+      let s=createGame(["a","b","c","d","e","f","g","h"].slice(0,2+game%7));
       let actions=0;
       while(s.phase!=="finished"){
         const p=publicGame(s), prev=s, player=s.currentPlayer;

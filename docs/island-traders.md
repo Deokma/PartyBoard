@@ -1,8 +1,8 @@
 # Island Traders — independent resource/trading board game
 
-Implemented PartyBoard game: a compact original island settlement and trade strategy. Two to five players play from phones, a shared screen shows a generated island map, public settlements, roads, town upgrades and trade offers. Asset artwork should be original, not copied from a commercial board game.
+Implemented PartyBoard game: a compact original island settlement and trade strategy. Two to eight players play from phones, a shared screen shows a generated island map, public settlements, roads, town upgrades and trade offers. Asset artwork should be original, not copied from a commercial board game.
 
-Authoritative topology implemented: pointy-top 19-hex island using exact integer-lattice corner coordinates, 54 vertices and 72 edges. Shared edges and corner IDs cannot drift across rendering or network. Five resource types (wood, clay, grain, wool, ore), one lagoon, balanced dice labels with high-yield numbers separated. See packages/games/island-traders/src/topology.ts.
+Authoritative topology implemented: pointy-top 19-hex island using exact integer-lattice corner coordinates, 54 vertices and 72 edges for 2–5 players. For 6–8 players the board expands to 37 hexes (radius 3), with twice as many numbered terrain hexes, eight non-adjacent hot tiles and a 40-unit bank per resource instead of 24. Shared edges and corner IDs cannot drift across rendering or network. Five resource types (wood, clay, grain, wool, ore), one lagoon, balanced dice labels with high-yield numbers separated. See packages/games/island-traders/src/topology.ts.
 
 Implemented rules:
 - Snake-order setup: everyone builds two free outposts and attached routes, no adjacent occupied intersections; second outpost supplies adjacent resources. Server checks legal corner and edge IDs.

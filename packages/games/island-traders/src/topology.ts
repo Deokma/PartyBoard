@@ -11,17 +11,21 @@ const offsets=[[0,-2],[1,-1],[1,1],[0,2],[-1,1],[-1,-1]] as const;
 const key=(x:number,y:number)=>x+','+y;
 const edgeKey=(a:string,b:string)=>a<b?a+'|'+b:b+'|'+a;
 const shuffle=<T>(a:T[],rng:()=>number)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-export function createIsland(rng=Math.random):Island{
- const terrain=shuffle<Terrain>(['wood','wood','wood','wood','clay','clay','clay','grain','grain','grain','grain','wool','wool','wool','wool','ore','ore','ore'],rng);
+export function createIsland(rng=Math.random,radius:2|3=2):Island{
+ const base:Terrain[]=['wood','wood','wood','wood','clay','clay','clay','grain','grain','grain','grain','wool','wool','wool','wool','ore','ore','ore'];
+ const terrain=shuffle<Terrain>(radius===3?[...base,...base]:base,rng);
  const coordinates:{q:number;r:number}[]=[];
- for(let q=-2;q<=2;q++)for(let r=-2;r<=2;r++)if(Math.abs(q+r)<=2)coordinates.push({q,r});
+ for(let q=-radius;q<=radius;q++)for(let r=-radius;r<=radius;r++)if(Math.abs(q+r)<=radius)coordinates.push({q,r});
  const resourceCoords=coordinates.filter(p=>p.q!==0||p.r!==0);
  const adjacent=(a:{q:number;r:number},b:{q:number;r:number})=>Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r))===1;
  // Pick four mutually non-neighbouring high-number locations. Bounded search.
  const candidates=shuffle([...resourceCoords],rng);let selected:{q:number;r:number}[]=[];
  for(const c of candidates){if(!selected.some(v=>adjacent(c,v)))selected.push(c);if(selected.length===4)break}
  if(selected.length!==4)selected=[{q:-2,r:0},{q:0,r:-2},{q:2,r:0},{q:0,r:2}];
- const high=shuffle([6,6,8,8],rng),other=shuffle([2,3,3,4,4,5,5,9,9,10,10,11,11,12],rng);
+ // A 3-coloring provides eight non-adjacent high-yield hexes on the expanded map.
+ if(radius===3){const offset=Math.floor(rng()*3);selected=shuffle(resourceCoords.filter(c=>((c.q-c.r)%3+3)%3===offset),rng).slice(0,8);}
+ const highBase=[6,6,8,8],otherBase=[2,3,3,4,4,5,5,9,9,10,10,11,11,12];
+ const high=shuffle(radius===3?[...highBase,...highBase]:highBase,rng),other=shuffle(radius===3?[...otherBase,...otherBase]:otherBase,rng);
  const vertices:Record<string,Vertex>={},edges:Record<string,Edge>={},tiles:Tile[]=[];
  for(const {q,r} of coordinates){
   const id=key(q,r),isLagoon=q===0&&r===0,number=isLagoon?null:selected.some(c=>c.q===q&&c.r===r)?high.pop()!:other.pop()!,kind=isLagoon?'lagoon':terrain.pop()!;

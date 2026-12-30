@@ -2,7 +2,7 @@
 
 The authoritative rules module, room picker, host and phone screens are implemented and tested locally.
 
-- Two to five players, three eras, three (short) or four (normal) simultaneous choices per era.
+- Two to eight players, three eras, three (short) or four (normal) simultaneous choices per era.
 - Each player starts an era with one more card than the number of choices. Each round, privately choose to construct an affordable card or recycle it for three coins. All choices are locked until everyone is ready, then revealed together. Remaining hands rotate clockwise in eras one/three and counterclockwise in era two, discarding the last leftover card. No manual end turn.
 - Build cost: base coins plus missing material units. Workshops provide permanent material production; commerce earns immediate coins; cultural and scientific cards have printed points; guard increases strength. No opponent card ownership or hidden future deal is exposed.
 - At each era end, compare guard strength against unique adjacent players; win earns two times the era number. End score = printed points + squared science counts + three per full discipline set + treasury (one per three coins) + expedition points + three if all five card kinds are built. Coin balance breaks ties.

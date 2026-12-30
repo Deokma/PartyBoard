@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { usageDashboard, type UsageEnv } from "./usage";
 import { DEFAULT_GAME_ID, getGame, requireGame } from "../../../packages/core/src/index";
-import { parseClientMessage, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
+import { MAX_PLAYERS, parseClientMessage, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
 type RoomStatus = "LOBBY" | "IN_GAME" | "FINISHED" | "CLOSED";
 type Settings = RoomSettings;
 type Session = { id: string; hash: string; role: Role; nickname: string; color: string; ready: boolean; connected: boolean; seen: string[]; revoked?: boolean; disconnectedAt?: number | null };
@@ -246,7 +246,7 @@ export class Room extends DurableObject<Env> {
         if(!room || room.status==="CLOSED") return json({error:"Room not found"},404);
         if(path==="/join" && request.method==="POST") {
           if(room.status!=="LOBBY") return fail(409,"The game has already started");
-          if(room.players.length>=5) return fail(409,"Room is full");
+          if(room.players.length>=MAX_PLAYERS) return fail(409,"Room is full");
           const input=await readJson(request);
           const nickname=typeof input.nickname==="string" ? input.nickname.normalize("NFC").trim() : "";
           // ZWJ joins emoji such as 👩‍💻 and 🏳️‍🌈; keep it in the displayed name.
@@ -376,7 +376,7 @@ export class Room extends DurableObject<Env> {
       }
       case "START_GAME": {
         host();lobby();
-        if(room.players.length<2||room.players.length>5) return fail(409,"Two to five players required");
+        if(room.players.length<2||room.players.length>MAX_PLAYERS) return fail(409,"Two to eight players required");
         if(room.players.some(p=>!p.connected))return fail(409,"Wait for all players to connect");
         room.game=requireGame(room.gameId).create(room.players.map(p=>p.id),room.settings);
         room.status="IN_GAME";room.paused=false;this.setDeadline(room,true);return;

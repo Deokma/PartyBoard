@@ -26,7 +26,8 @@ export function createIslandWorld(canvas:HTMLCanvasElement,overlay:HTMLElement,i
   sun.position.set(-5.6,9,3.8);
   sun.castShadow=true;
   sun.shadow.mapSize.setScalar(small?768:1536);
-  Object.assign(sun.shadow.camera,{left:-5.5,right:5.5,top:5.5,bottom:-5.5,near:1,far:23});
+  const shadowExtent=island.tiles.length>19?8:5.5;
+  Object.assign(sun.shadow.camera,{left:-shadowExtent,right:shadowExtent,top:shadowExtent,bottom:-shadowExtent,near:1,far:23});
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias=-.00035;
   sun.shadow.normalBias=.012;

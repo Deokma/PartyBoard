@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../../../protocol/src/index';
 export type Edge = "city" | "road" | "field";
 export type FeatureKind = Edge | "monastery";
 export interface FeatureDef {
@@ -389,14 +390,14 @@ function randomIndex(max:number) {
 }
 function shuffle<T>(list:T[]):T[] { for(let i=list.length-1;i>0;i--){const j=randomIndex(i+1);[list[i],list[j]]=[list[j]!,list[i]!];}return list; }
 export function createGame(players:string[], options:GameOptions={}):GameState {
-  if(players.length<2 || players.length>5 || new Set(players).size!==players.length || players.some(p=>typeof p!=="string" || !p)) throw new Error("INVALID_PLAYERS");
+  if(players.length<2 || players.length>MAX_PLAYERS || new Set(players).size!==players.length || players.some(p=>typeof p!=="string" || !p)) throw new Error("INVALID_PLAYERS");
   // Short party deck deterministically includes every base tile class, then fills from the same weighted mix.
   const pool=Object.entries(TILE_COUNTS).flatMap(([id,count])=>id==="start"?[]:Array(count).fill(id) as string[]);
   let deck=shuffle(pool);
   if(options.short){
     const unique=Object.keys(TILE_COUNTS).filter(id=>id!=="start");
     const extra=deck.filter((id,i)=>deck.indexOf(id)!==i);
-    deck=shuffle([...unique,...extra.slice(0,35-unique.length)]);
+    deck=shuffle([...unique,...extra.slice(0,(players.length>5?Math.ceil(35/players.length)*players.length:35)-unique.length)]);
   }
   const state:GameState={
     board:[{x:0,y:0,tileId:"start",rotation:0}],players:players.map(id=>({id,score:0,meeples:7})),deck,

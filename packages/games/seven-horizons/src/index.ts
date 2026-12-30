@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../../../protocol/src/index';
 /** Seven Horizons: simultaneous original civilization draft. */
 export type Material='wood'|'stone'|'metal';
 export type Discipline='stars'|'healing'|'craft';
@@ -58,7 +59,7 @@ export function score(p:Citizen){
  return {printed,knowledge,treasury,expedition:p.expedition,diversity,total:printed+knowledge+treasury+p.expedition+diversity}
 }
 export function createGame(ids:string[],short=false,random=Math.random):State{
- if(ids.length<2||ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!id))throw Error('Invalid players');
+ if(ids.length<2||ids.length>MAX_PLAYERS||new Set(ids).size!==ids.length||ids.some(id=>!id))throw Error('Invalid players');
  const rounds=short?3:4, handSize=rounds+1;
  const deals=Array.from({length:3},(_,i)=>{const deck=makeDeck(i+1,ids.length*handSize,random);return ids.map((_,j)=>deck.slice(j*handSize,(j+1)*handSize))});
  const players=ids.map((id,i):Citizen=>({id,coins:4,hand:deals[0][i],built:[],choice:null,expedition:0}));
