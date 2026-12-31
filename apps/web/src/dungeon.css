@@ -439,3 +439,17 @@ button.encounter-option:focus-visible{outline:2px solid #ffdc95;outline-offset:3
 .arena-played small{font-size:.72rem;max-width:38ch;line-height:1.15}
 .equipped>span small{font-size:.68rem;line-height:1.2;color:#fff4da;max-width:20ch}
 .loot-effect-tag{max-width:calc(100% - 8px);white-space:normal;line-height:1.15}
+
+/* Public door reveal; non-modal so the next hero can keep playing. */
+.door-result{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid #e8c17c88;border-radius:16px;background:#102234f5;box-shadow:0 12px 30px #0005;color:#fff4d8;overflow-wrap:anywhere;flex:none}
+.door-result>img{width:28%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;flex:none}
+.door-result h2{margin:4px 0;font-size:clamp(1rem,2.4cqw,1.8rem);line-height:1.15}
+.door-result strong,.door-result small{display:block;color:#ffdf9a;line-height:1.3}
+.door-result.trap{border-color:#fa957f99}.door-result.trap strong{color:#ffac98}
+.dungeon-host .door-result{position:absolute;top:15%;width:min(78%,540px);max-height:48%;pointer-events:none;z-index:2}
+.dungeon-host .door-result>img{width:35%;max-height:24cqh}
+.dungeon-phone .door-result{padding:7px;gap:9px;margin-bottom:8px;min-height:0}
+.dungeon-phone .door-result>img{width:64px;max-width:23%}
+.dungeon-phone .door-result h2{font-size:1rem}
+.dungeon-phone .door-result small{font-size:.77rem}
+@media(prefers-reduced-motion:no-preference){.door-result{animation:vault-rise .28s ease-out}}

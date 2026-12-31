@@ -1,5 +1,5 @@
 import {test,expect,devices,type Page} from '@playwright/test';
-async function show(page:Page,viewer:'a'|'b'|'c',scene:'rich'|'long'|'guarded'|'encounter'){
+async function show(page:Page,viewer:'a'|'b'|'c'|'host',scene:'rich'|'long'|'guarded'|'encounter'|'loot'|'trap'|'outcome'){
  await page.goto('/#/host');
  await page.evaluate(async({viewer,scene})=>{const module='/src/dungeon-ability.fixture.tsx';(await import(module)).showDungeonLayoutFixture(viewer,scene)},{viewer,scene});
 }
@@ -42,4 +42,14 @@ test('only the choosing hero sees event choices; a waiting phone can inspect its
  await expect(page.locator('.phone-action')).toContainText('Сейчас решает Первый');await expect(page.locator('.dungeon-hand .loot-card')).toHaveCount(7);
  await page.locator('.dungeon-hand .loot-card').last().click();await expect(page.getByTestId('dungeon-card-dialog')).toBeVisible();await page.getByTestId('dungeon-close-card').click();
  await show(page,'a','encounter');await expect(page.getByTestId('dungeon-encounter')).toBeVisible();await expect(page.getByTestId('dungeon-choice-safe')).toBeEnabled();await expect(page.getByTestId('dungeon-choice-risk')).toBeEnabled();
+});
+
+test('resolved door loot, trap and event are illustrated to host and owner only',async({page})=>{
+ for(const scene of ['loot','trap','outcome'] as const){
+  await page.setViewportSize({width:1280,height:720});await show(page,'host',scene);
+  const card=page.getByTestId('dungeon-door-result');await expect(card).toBeVisible();await expect(card.locator('img')).toBeVisible();await expect(card.locator('h2')).not.toBeEmpty();
+  await page.setViewportSize({width:320,height:568});await show(page,'a',scene);
+  await expect(card).toBeVisible();await expect(card.locator('img')).toBeVisible();await expect(page.locator('.dungeon-hand .loot-card').first()).toBeVisible();
+  await show(page,'b',scene);await expect(card).toHaveCount(0);await expect(page.getByTestId('dungeon-open')).toBeEnabled();
+ }
 });

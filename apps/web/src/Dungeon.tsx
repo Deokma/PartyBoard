@@ -74,6 +74,32 @@ function eventValue(event:DungeonEvent,ru:boolean){
 
 function eventLabel(event:DungeonEvent,ru:boolean){return event.encounter?encounterLog(event.key,ru):logText[event.key]?.[ru?0:1]}
 
+/** Door rewards resolve instantly on the server, so keep the public outcome visible briefly. */
+function DoorResult({g,ru,playerName,viewer}:{viewer?:string}&SceneProps){
+  const latest=g.events.at(-1);
+  const result=latest&&(latest.key==='loot'||latest.key==='trap'||latest.encounter)&&(!viewer||latest.actor===viewer)?latest:undefined;
+  const signature=result?JSON.stringify([g.round,result]):'';
+  const [shown,setShown]=useState<DungeonEvent|undefined>(result);
+  useEffect(()=>{
+    if(!result)return;
+    setShown(result);
+    const timeout=setTimeout(()=>setShown(undefined),8000);
+    return ()=>clearTimeout(timeout);
+    // The signature remains stable across unrelated room revisions.
+  },[signature]);
+  // When the next action occurs, do not restart the result timer or show stale outcomes in a battle.
+  useEffect(()=>{if(!signature&&shown){const timeout=setTimeout(()=>setShown(undefined),5000);return ()=>clearTimeout(timeout)}},[signature,shown]);
+  if(!shown||g.phase!=='prepare')return null;
+  const art=eventArt(shown);if(!art)return null;
+  return <section className={'door-result '+shown.key} data-testid="dungeon-door-result" role="status">
+    <DungeonIllustration kind={art} identity={eventIdentity(shown)}/>
+    <div><span className="eyebrow">{playerName(shown.actor)} · {eventLabel(shown,ru)}</span>
+      <h2>{ru?shown.name:shown.en}</h2><strong>{eventValue(shown,ru)||eventLabel(shown,ru)}</strong>
+      {shown.ability&&<small>{describeAbility(shown.ability,ru)}</small>}
+    </div>
+  </section>;
+}
+
 function Countdown({deadline,paused}:{deadline:number|null;paused:boolean}){
   const seconds=useCountdown(deadline,paused);
   if(!deadline)return null;
@@ -202,11 +228,12 @@ function Chronicle({g,ru,playerName,heroFor}:SceneProps){
 function Vault({hero,g,ru,playerName,heroFor}:{hero:Hero}&SceneProps){
   const last=g.events.at(-1),art=last&&eventArt(last);
   return <>
-    {last&&<div className="vault-news" key={last.actor+':'+last.key+':'+last.en}>
+    {last&&!(last.key==='loot'||last.key==='trap'||last.encounter)&&<div className="vault-news" key={last.actor+':'+last.key+':'+last.en}>
       {art&&<DungeonIllustration kind={art} identity={eventIdentity(last)}/>}
       <span>{playerName(last.actor)} · {eventLabel(last,ru)} {eventValue(last,ru)}{last.ability&&' · '+describeAbility(last.ability,ru)}{last.outcome&&' · '+outcomeText(last,ru)}</span>
     </div>}
-    {g.gearOffer&&<DungeonGearTrade g={g} ru={ru} playerName={playerName} available={false}/>}<div className="vault-banner">
+    <DoorResult g={g} ru={ru} playerName={playerName} heroFor={heroFor}/>
+      {g.gearOffer&&<DungeonGearTrade g={g} ru={ru} playerName={playerName} available={false}/>}<div className="vault-banner">
       <Portrait player={heroFor(hero.id)}/>
       <div>
         <span className="eyebrow">{ru?'У двери':'At the door'}</span>
@@ -351,6 +378,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor,tradeAvailable}
     </section>
     {combat.guarded&&<p className="phone-monster-ability">{ru?'Уровень защищён при проигрыше':'Level protected on defeat'}</p>}{combat.monster.ability&&<p className="phone-monster-ability" data-testid="dungeon-monster-ability">{describeAbility(combat.monster.ability,ru)}{combat.monsterBonus?' · +'+combat.monsterBonus:''}{combat.gearBonus?' · '+(ru?'Снаряжение +':'Gear +')+combat.gearBonus:''}</p>}</div>}
     {g.encounter&&turn?<Encounter g={g} ru={ru} playerName={playerName} heroFor={heroFor} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
+      <DoorResult g={g} ru={ru} playerName={playerName} heroFor={heroFor} viewer={me.id}/>
       {g.phase==='prepare'&&<DungeonGearTrade g={g} me={me} ru={ru} playerName={playerName} available={tradeAvailable} send={send}/>}
       <header><h2>{ru?'Мои карты':'My hand'} <small>{g.hand.length}/7</small></h2>
         <span>{ready&&playable?(ru?'Можно сыграть · ':'Playable · ')+playable:(ru?'Коснитесь для просмотра':'Tap to inspect')}</span>
