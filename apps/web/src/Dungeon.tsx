@@ -4,12 +4,14 @@ import {PlayerToken} from './screens';
 import {GameIcon} from './GameIcon';
 import type {RoomState,Session,RoomAction} from './network';
 import {useCountdown} from './serverClock';
-import type {Card,Monster,PublicDungeon} from '../../../packages/games/loot-betrayal/src/index';
+import {gearSlots,type Card,type Monster,type PublicDungeon,type GearSlot} from '../../../packages/games/loot-betrayal/src/index';
 import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey} from './DungeonIllustrations';
 import knight from './art/dungeon-paintings/knight.webp';
 import {battleOutlook, gearOutlook} from './dungeonOutlook';
+import {encounterOptions, encounterArt, encounterLog} from './dungeonEncounters';
 import './dungeon.css';
 
+const slots:Record<GearSlot,[string,string]>={weapon:['Оружие','Weapon'],armor:['Броня','Armor'],head:['Голова','Head'],boots:['Обувь','Footwear'],charm:['Талисман','Charm'],role:['Роль','Role']};
 const names={gear:['Снаряжение','Equipment'],boost:['Усиление','Boost'],hex:['Подстава','Sabotage'],aid:['Помощь','Help']} as const;
 const logText:Record<string,[string,string]>={
   gear:['Экипировка','Equipped'],boost:['Усиление','Boost'],hex:['Подстава','Sabotage'],aid:['Помощь герою','Help'],
@@ -22,17 +24,22 @@ type SceneProps={ru:boolean;g:PublicDungeon;playerName:(id?:string)=>string};
 type Hero=PublicDungeon['players'][number];
 
 function eventArt(event:DungeonEvent):ArtKey|undefined{
+  if(event.encounter)return encounterArt[event.encounter];
   if(event.key==='trap')return 'trap';
   if(event.key==='loot')return 'treasure';
   if(event.key==='win')return 'victory';
-  return artKeyForEvent(event.en);
+  return event.art??artKeyForEvent(event.en);
 }
 function eventValue(event:DungeonEvent,ru:boolean){
+  if(event.encounter)return event.value?(event.key==='encounter_sanctuary_risk'?(ru?'Всего карт взято: ':'Total cards drawn: '):(ru?'Карт взято: ':'Cards drawn: '))+event.value:'';
   if(event.key==='win')return (ru?'Ур. ':'Lvl ')+event.value;
-  if(event.key==='loot')return ru?'+2 карты':'+2 cards';
+  if(event.key==='loot')return '+'+(event.value??2)+(ru?' карт':' cards');
+  if(event.key==='trap'){const n=event.value??1;if(!n)return ru?'Без потерь':'No loss';const effect=event.effect??'level';return '−'+n+(effect==='hand'?(ru?' карт':' cards'):effect==='gear'?(ru?' снаряжение':' gear'):(ru?' ур.':' lvl'));}
   if(event.key==='retreat')return ru?'+1 карта':'+1 card';
   return event.value?'+'+event.value:'';
 }
+
+function eventLabel(event:DungeonEvent,ru:boolean){return event.encounter?encounterLog(event.key,ru):logText[event.key]?.[ru?0:1]}
 
 function Countdown({deadline,paused}:{deadline:number|null;paused:boolean}){
   const seconds=useCountdown(deadline,paused);
@@ -46,10 +53,13 @@ export function DungeonArt({monster,kind}:{monster?:Monster;kind?:ArtKey}){
 
 function explanation(card:Card,ru:boolean){
  const p=card.power;
- if(card.kind==='gear')return ru?'Экипируйте до открытия двери. Сила вырастет на '+p+', пока вы не замените предмет.':'Equip before opening the door. Adds '+p+' power until replaced.';
- if(card.kind==='boost')return ru?'Сыграйте перед своим боем. Сила героя вырастет на '+p+' до конца боя.':'Play before your own fight. Gain '+p+' power for this battle.';
- if(card.kind==='hex')return ru?'Подставьте другого героя. Сила его противника вырастет на '+p+'.':'Sabotage another hero by giving the monster '+p+' power.';
- return ru?'Добавьте другому герою '+p+' к силе. Если он победит, вы получите карту.':'Give another hero '+p+' power. Draw a card if that hero wins.';
+ if(card.kind==='gear'){
+  const base=ru?'Экипируйте до открытия двери. Постоянная сила +'+p+'.':'Equip before opening the door. Permanent power +'+p+'.';
+  const traits={scout:['Не теряете уровень от ловушек.','Level traps do not lower your level.'],guardian:['Ловушки не ломают снаряжение.','Equipment traps cannot destroy your gear.'],merchant:['За найденный клад берёте ещё 1 карту.','Draw 1 extra card when finding treasure.'],packer:['Ловушки не отнимают карты из руки.','Hand traps cannot discard your cards.']};
+  return card.trait?base+' '+traits[card.trait][ru?0:1]:base;
+ }
+ const base=card.kind==='boost'?(ru?'В своём бою: сила +'+p+'.':'Your battle: power +'+p+'.'):card.kind==='hex'?(ru?'Усильте чужого монстра на '+p+'.':'Give another hero’s monster +'+p+' power.'):(ru?'Помогите другому герою: +'+p+'. Возьмите карту, если он победит.':'Give another hero +'+p+' power. Draw a card if they win.');
+ return base+(card.effect==='draw'?(ru?' Сразу возьмите 1 карту.':' Immediately draw 1 card.'):card.effect==='discard'?(ru?' Герой сбрасывает старейшую карту, если она есть.':' The hero discards their oldest card, if any.'):'');
 }
 
 function canUse(card:Card,g:PublicDungeon){
@@ -60,15 +70,15 @@ function canUse(card:Card,g:PublicDungeon){
 
 export function CardFace({card,ru,allowed,compact=false}:{card:Card;ru:boolean;allowed:boolean;compact?:boolean}){
   const title=ru?card.name:card.en;
-  const slot=card.slot==='weapon'?(ru?'Оружие':'Weapon'):(ru?'Броня':'Armor');
+  const slot=slots[card.slot??'armor'][ru?0:1];
   return <>
     <div className="loot-card-header">
       <span className="loot-card-type">{card.kind==='gear'?slot:names[card.kind][ru?0:1]}</span>
       <span className="loot-power">+{card.power}</span>
     </div>
-    <div className="loot-art-window"><DungeonIllustration kind={artKeyForCard(card)}/></div>
+    <div className="loot-art-window"><DungeonIllustration kind={artKeyForCard(card)}/>{(card.effect||card.trait)&&<span className="loot-effect-tag">{card.effect==='draw'?(ru?'＋1 карта':'＋1 card'):card.effect==='discard'?(ru?'Сброс':'Discard'):(ru?'Особая роль':'Special role')}</span>}</div>
     <div className="loot-card-title"><strong>{compact?title.replace('Подозрительный','Подозри\u00adтельный'):title}</strong></div>
-    {compact?<small className="loot-hint">{allowed?(ru?'Можно сыграть':'Playable'):card.kind==='gear'?(ru?'До двери':'Before door'):card.kind==='boost'?(ru?'Мой бой':'My fight'):(ru?'Чужой бой':'Rival’s fight')}</small>:
+    {compact?<small className="loot-hint">{card.effect==='draw'?(ru?'＋1 карта · ':'＋1 card · '):card.effect==='discard'?(ru?'Сброс · ':'Discard · '):card.trait?(ru?'Защита/бонус · ':'Perk · '):''}{allowed?(ru?'Можно сыграть':'Playable'):card.kind==='gear'?(ru?'До двери':'Before door'):card.kind==='boost'?(ru?'Мой бой':'My fight'):(ru?'Чужой бой':'Rival’s fight')}</small>:
       <><p className="loot-description">{explanation(card,ru)}</p>
         <div className="loot-card-bottom">{card.kind==='gear'?names.gear[ru?0:1]:ru?'Одноразовая':'Single use'}</div></>}
   </>
@@ -124,6 +134,7 @@ function CardDialog({card,ru,allowed,close,play,g,me}:{card:Card;ru:boolean;allo
 function HeroList({g,ru,playerName,state}:{state:DungeonProps['state']} & SceneProps){
   return <section className="dungeon-panel dungeon-roster">
     <h2>{ru?'Герои':'Heroes'} <small>{ru?'Цель — ур. ':'Goal · lvl '}{g.target}</small></h2>
+    {g.catalog&&<p className="dungeon-deck-count" data-testid="dungeon-catalog">{g.catalog.total} {ru?'карт в наборе':'cards in set'} · {g.doorsCount} {ru?'дверей':'doors'} · {g.deckCount} {ru?'в колоде':'in deck'}</p>}
     {[...g.players].sort((a,b)=>b.level-a.level).map(p=>{
       const pp=state.players.find(x=>x.id===p.id);
       return <div key={p.id} className={'dungeon-player '+(p.id===g.currentPlayer?'active':'')}>
@@ -145,7 +156,7 @@ function Chronicle({g,ru,playerName}:SceneProps){
       return <div className="dungeon-log-entry" key={i}>
         {art?<DungeonIllustration kind={art}/>:<span aria-hidden="true">{e.key==='pass'||e.key==='retreat'?'↷':<GameIcon id="loot-betrayal"/>}</span>}
         <p><strong>{playerName(e.actor)}</strong> {eventValue(e,ru)}
-          <small>{logText[e.key]?.[ru?0:1]}{e.en?' · '+(ru?e.name:e.en):''}</small>
+          <small>{eventLabel(e,ru)}{e.en?' · '+(ru?e.name:e.en):''}</small>
         </p>
       </div>
     })}</div>
@@ -158,7 +169,7 @@ function Vault({hero,g,ru,playerName}:{hero:Hero}&SceneProps){
   return <>
     {last&&<div className="vault-news" key={last.actor+':'+last.key+':'+last.en}>
       {art&&<DungeonIllustration kind={art}/>}
-      <span>{playerName(last.actor)} · {logText[last.key]?.[ru?0:1]} {eventValue(last,ru)}</span>
+      <span>{playerName(last.actor)} · {eventLabel(last,ru)} {eventValue(last,ru)}</span>
     </div>}
     <div className="vault-banner">
       <img src={knight} alt=""/>
@@ -168,9 +179,9 @@ function Vault({hero,g,ru,playerName}:{hero:Hero}&SceneProps){
         <strong>{ru?'Сила':'Power'} {hero.power} · {ru?'Уровень':'Level'} {hero.level}</strong>
       </div>
       <div className="vault-gear">
-        {(['weapon','armor'] as const).map(slot=>{
+        {gearSlots.map(slot=>{
           const item=hero.gear.find(c=>c.slot===slot);
-          const title=slot==='weapon'?(ru?'Оружие':'Weapon'):(ru?'Броня':'Armor');
+          const title=slots[slot][ru?0:1];
           return <span key={slot} title={item?(ru?item.name:item.en):title}>
             {item?<><DungeonIllustration kind={artKeyForCard(item)}/><b>+{item.power}</b></>:title}
           </span>
@@ -184,7 +195,7 @@ function Battle({g,playerName,ru}:SceneProps){
   const {monster,heroPower,monsterPower,remaining}=g.combat!;
   const hero=g.players.find(p=>p.id===g.activePlayer)!;
   const last=g.events.at(-1);
-  const art=artKeyForEvent(last?.en);
+  const art=last?.art??artKeyForEvent(last?.en);
   const {winning:strong,needed}=battleOutlook(g.combat!);
   const label=ru?'Сила':'Power';
   return <>
@@ -222,14 +233,36 @@ function Battle({g,playerName,ru}:SceneProps){
   </>
 }
 
+function Encounter({g,ru,playerName,send,ready=false,turn=false}:{send?:DungeonProps['send'];ready?:boolean;turn?:boolean}&SceneProps){
+  const e=g.encounter!;
+  const options=encounterOptions(e,ru,turn?g.hand.at(0):undefined);
+  return <section className="dungeon-encounter" data-testid="dungeon-encounter">
+    <div className="encounter-title">
+      <DungeonIllustration kind={encounterArt[e.id]}/>
+      <div><span className="eyebrow">{ru?'Событие за дверью':'Door event'}</span><h2>{ru?e.name:e.en}</h2><p>{options.intro}</p></div>
+    </div>
+    <div className="encounter-options">
+      {(['safe','risk'] as const).map(choice=>{
+        const option=options[choice],disabled=choice==='risk'&&!e.canRisk;
+        const contents=<><b>{option.title}</b><span>{option.effect}</span>{disabled&&<small>{options.unavailable}</small>}</>;
+        return send&&turn?<button key={choice} type="button" className={'encounter-option '+choice} data-testid={'dungeon-choice-'+choice} disabled={!ready||disabled} onClick={()=>send({type:'DUNGEON_CHOICE',choice})}>{contents}</button>:
+          <div key={choice} className={'encounter-option '+choice+(disabled?' unavailable':'')}>{contents}</div>
+      })}
+    </div>
+    {turn&&<p className="encounter-wait">{ru?'Лимит руки — 7 карт. Лишние вытеснят самые старые.':'Hand limit: 7 cards. Extra cards replace the oldest.'}</p>}
+    {!turn&&<p className="encounter-wait">{ru?'Выбирает ':'Choosing: '}{playerName(g.activePlayer)}</p>}
+    {send&&turn&&!ready&&<p className="encounter-wait">{ru?'Ожидание соединения или пауза':'Waiting for connection or pause'}</p>}
+  </section>
+}
+
 function Stage({state,...props}:{state:DungeonProps['state']} & SceneProps){
   const {g,ru,playerName}=props;
   const hero=g.players.find(p=>p.id===g.activePlayer)!;
   return <div className="dungeon-main-grid">
-    <section className={'dungeon-arena '+(g.combat?'in-combat':'at-door')}>
+    <section className={'dungeon-arena '+(g.combat?'in-combat':g.encounter?'in-encounter':'at-door')}>
       <div className="vault-flames" aria-hidden="true">{Array.from({length:14},(_,i)=>
         <i key={i} style={{'--spark':i,'--side':i%2===0?'10%':'90%'} as CSSProperties}/>)}</div>
-      {g.combat?<Battle {...props}/>:<Vault {...props} hero={hero}/>}
+      {g.combat?<Battle {...props}/>:g.encounter?<Encounter {...props}/>:<Vault {...props} hero={hero}/>}
       {state.paused&&<div className="vault-paused">{ru?'Пауза':'Paused'}</div>}
     </section>
     <aside className="dungeon-side">
@@ -245,7 +278,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
   const actionable=ready&&!!inspected&&canUse(inspected,g);
   const {combat}=g;
   const playable=g.hand.filter(card=>canUse(card,g)).length;
-  useEffect(()=>{if(selected&&!inspected)setSelected(null)},[selected,inspected]);
+  useEffect(()=>{if(selected&&(!inspected||g.phase==='encounter'))setSelected(null)},[selected,inspected,g.phase]);
   const outlook=combat&&battleOutlook(combat);
   const winLevel=me.level+1;
   const reward=combat?.monster.reward??0;
@@ -257,11 +290,13 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
     g.hand.some(c=>c.kind==='aid')?(ru?'Помогите герою и получите карту, если он победит.':'Help the hero to draw a card if they win.'):
     (ru?'Подстава усилит монстра. Можно пропустить.':'Sabotage boosts the monster. You can also pass.');
   const waiting=last?.actor===me.id&&g.phase==='prepare'?
-    last.key==='lose'||last.key==='trap'?(ru?'Теперь ваш уровень ':'Your level is now ')+me.level+'. ':
+    last.encounter?eventLabel(last,ru)+' · '+(ru?last.name:last.en)+(last.value?' · '+eventValue(last,ru):'')+'. ':
+    last.key==='trap'?eventLabel(last,ru)+' · '+eventValue(last,ru)+'. ':last.key==='lose'?(ru?'Теперь ваш уровень ':'Your level is now ')+me.level+'. ':
     last.key==='win'||last.key==='loot'||last.key==='retreat'?logText[last.key][ru?0:1]+' · '+eventValue(last,ru)+'. ':'':'';
   const prompt=!turn?waiting+(ru?'Сейчас решает '+playerName(g.currentPlayer):playerName(g.currentPlayer)+' is deciding'):
-    g.phase==='prepare'?(playable?(ru?'До двери можно сменить оружие и броню.':'Equip a weapon and armor before opening.'):(ru?'За дверью монстр, клад или ловушка.':'A monster, treasure or trap awaits.')):
+    g.phase==='prepare'?(playable?(ru?'До двери можно сменить предметы или роль.':'Equip gear or change roles before opening.'):(ru?'За дверью монстр, клад, ловушка или событие.':'A monster, treasure, trap or event awaits.')):
     g.phase==='response'?responseHint:
+    g.phase==='encounter'?(ru?'Выберите один из вариантов. После этого ход перейдёт дальше.':'Choose an option to finish your turn.'):
     outlook?.winning?(ru?'За победу '+reward+(reward===1?' карта.':' карты.'):'Win '+reward+(reward===1?' card.':' cards.')):
     (outlook?.hero===outlook?.monster?(ru?'Ничья за монстром. ':'Monster wins ties. '):'')+
       (ru?'Нужно ещё +':'Need +')+(outlook?.needed??0)+(ru?' к силе':' power')+
@@ -278,7 +313,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
       <div><h2>{ru?combat.monster.name:combat.monster.en}</h2><b>{combat.monsterPower}</b></div>
       <DungeonArt monster={combat.monster}/>
     </section>}
-    <section className="dungeon-hand">
+    {g.encounter?<Encounter g={g} ru={ru} playerName={playerName} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
       <header><h2>{ru?'Мои карты':'My hand'} <small>{g.hand.length}/7</small></h2>
         <span>{ready&&playable?(ru?'Можно сыграть · ':'Playable · ')+playable:(ru?'Коснитесь для просмотра':'Tap to inspect')}</span>
       </header>
@@ -295,7 +330,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
       {!!me.gear.length&&<div className="equipped"><h3>{ru?'Экипировано':'Equipped'}</h3>
         {me.gear.map(c=><span key={c.id}><DungeonIllustration kind={artKeyForCard(c)}/>{ru?c.name:c.en} <b>+{c.power}</b></span>)}
       </div>}
-    </section>
+    </section>}
     <section className="phone-action">
       <p aria-live="polite">{paused?(ru?'Игра на паузе':'Game paused'):prompt}</p>
       {turn&&g.phase==='prepare'&&<button className="primary big" disabled={!ready} data-testid="dungeon-open" onClick={()=>send({type:'DUNGEON_OPEN'})}>{ru?'Открыть дверь':'Open the door'} →</button>}
@@ -324,13 +359,14 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
   const playerName=(id?:string)=>state.players.find(p=>p.id===id)?.nickname??'—';
   const finished=g.phase==='finished';
   const reset=()=>{if(confirm(t.resetConfirm))send({type:'RESET'})};
-  const phaseNumber=g.phase==='prepare'?1:g.phase==='response'?2:3;
+  const phaseNumber=g.phase==='prepare'?1:g.phase==='response'||g.phase==='encounter'?2:3;
   const phaseLabel=finished?t.finished:state.paused?t.paused:!host&&!turn?t.otherTurn:
     g.phase==='prepare'?(ru?'У двери подземелья':'At the dungeon door'):
-    g.phase==='response'?(ru?'Помочь или подставить?':'Help or sabotage?'):(ru?'Сражаться или отступить?':'Fight or retreat?');
+    g.phase==='response'?(ru?'Помочь или подставить?':'Help or sabotage?'):
+    g.phase==='encounter'?(ru?'Выберите исход события':'Choose an event outcome'):(ru?'Сражаться или отступить?':'Fight or retreat?');
   return <main className={'dungeon-match '+(host?'dungeon-host':'dungeon-phone')}>
     <header className="dungeon-heading">
-      <div className="vault-title"><span className="eyebrow">Loot &amp; Betrayal · {state.code}{!finished&&<span className="vault-step">{(ru?'Шаг ':'Step ')+phaseNumber+'/3'}</span>}</span>
+      <div className="vault-title"><span className="eyebrow">Loot &amp; Betrayal · {state.code}{!finished&&<span className="vault-step">{(ru?'Шаг ':'Step ')+phaseNumber+(g.phase==='encounter'?'/2':'/3')}</span>}</span>
         <h1 data-testid="game-status">{phaseLabel}</h1>
       </div>
       <div className="vault-turn">

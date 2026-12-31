@@ -42,10 +42,10 @@ it('harvests one grain on eight and upgrades the outpost for one extra point', (
 
 it('beats the goblin with pan and elixir after a pass', () => {
   let s = loot.createGame(['a','b'],true,fixed);
-  const take = (name:string) => s.deck.splice(s.deck.findIndex(c=>c.en.includes(name)),1)[0];
-  const pan = take('Frying'), drink = take('elixir');
+  const take = (name:string) => { const pile = [s.deck,...s.players.map(p=>p.hand)].find(cards=>cards.some(c=>c.en===name))!; return pile.splice(pile.findIndex(c=>c.en===name),1)[0]; };
+  const pan = take('Frying pan of vengeance'), drink = take('Suspicious elixir');
   s.players[0].hand = [pan,drink];
-  s.doors = s.doors.filter(d=>d.kind==='monster' && d.monster.icon==='goblin');
+  s.doors = s.doors.filter(d=>d.kind==='monster' && d.monster.en==='Complaining goblin');
   const use = (card:loot.Card)=>loot.applyGameAction(s,'a',{type:'DUNGEON_CARD',cardId:card.id});
   expect(()=>use(drink)).toThrow();
   s = use(pan);

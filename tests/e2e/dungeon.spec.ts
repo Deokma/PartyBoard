@@ -12,7 +12,7 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
  await expect(page.getByTestId('room-player')).toHaveCount(2);
  await page.getByTestId('settings-short').click();
  await page.getByTestId('game-start').click();
- await expect(page.locator('.dungeon-arena')).toBeVisible();await expect(page.locator('.loot-card')).toHaveCount(0);
+ await expect(page.locator('.dungeon-arena')).toBeVisible();await expect(page.getByTestId('dungeon-catalog')).toContainText('168');await expect(page.locator('.loot-card')).toHaveCount(0);
  for(const p of phones){await expect(p.locator('.loot-card')).toHaveCount(3);expect(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true)}
  const a=await phones[0].locator('.loot-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid'))),b=await phones[1].locator('.loot-card').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')));expect(a.some(id=>b.includes(id))).toBe(false);
  const own=phones[0].locator('.loot-card').first();
@@ -22,7 +22,20 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
  await phones[0].screenshot({path:'test-results/dungeon-card-detail.jpg',type:'jpeg',quality:90});
  await phones[0].getByTestId('dungeon-close-card').click();await expect(phones[0].locator('.loot-card')).toHaveCount(3);
  let battle=false;
- for(let n=0;n<20&&!battle;n++){const active=(await page.getByTestId('current-player').innerText())==='First'?0:1;await phones[active].getByTestId('dungeon-open').click();await expect.poll(async()=>await phones[1-active].getByTestId('dungeon-pass').count()+await phones[1-active].getByTestId('dungeon-open').count()).toBeGreaterThan(0);if(await phones[1-active].getByTestId('dungeon-pass').count()){battle=true;await page.waitForTimeout(450);await page.screenshot({path:'test-results/dungeon-host.jpg',type:'jpeg'});await phones[1-active].screenshot({path:'test-results/dungeon-phone.jpg',type:'jpeg'});const playable=phones[1-active].locator('.loot-card[data-playable=true]').first();if(await playable.count()){await playable.click();await expect(phones[1-active].getByTestId('dungeon-play-card')).toBeEnabled();await phones[1-active].getByTestId('dungeon-play-card').click();await expect(phones[1-active].getByTestId('dungeon-card-dialog')).toHaveCount(0)}else{await phones[1-active].getByTestId('dungeon-pass').click();}await phones[active].getByTestId('dungeon-fight').click();await expect(phones[1-active].getByTestId('dungeon-open')).toBeVisible();}}
+ async function handleDoorEvent(p:typeof page,q:typeof page){
+  const safe=p.getByTestId('dungeon-choice-safe'),pass=q.getByTestId('dungeon-pass'),open=q.getByTestId('dungeon-open');
+  await expect.poll(async()=>Number(await safe.isVisible())+Number(await pass.isVisible())+Number(await open.isVisible())).toBeGreaterThan(0);
+  if(await safe.isVisible()){
+   await expect(safe).toBeEnabled();
+   const rival=q.getByTestId('dungeon-choice-safe');if(await rival.count())await expect(rival).toBeDisabled();
+   await expect(p.getByTestId('dungeon-choice-risk')).toBeVisible();
+   expect(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
+   await p.screenshot({path:'test-results/dungeon-encounter-phone.jpg',type:'jpeg',quality:90});
+   await safe.click();await expect(open).toBeVisible();return true;
+  }
+  return false;
+ }
+ for(let n=0;n<30&&!battle;n++){const active=(await page.getByTestId('current-player').innerText())==='First'?0:1;await phones[active].getByTestId('dungeon-open').click();if(await handleDoorEvent(phones[active],phones[1-active]))continue;if(await phones[1-active].getByTestId('dungeon-pass').count()){battle=true;await page.waitForTimeout(450);await page.screenshot({path:'test-results/dungeon-host.jpg',type:'jpeg'});await phones[1-active].screenshot({path:'test-results/dungeon-phone.jpg',type:'jpeg'});const playable=phones[1-active].locator('.loot-card[data-playable=true]').first();if(await playable.count()){await playable.click();await expect(phones[1-active].getByTestId('dungeon-play-card')).toBeEnabled();await phones[1-active].getByTestId('dungeon-play-card').click();await expect(phones[1-active].getByTestId('dungeon-card-dialog')).toHaveCount(0)}else{await phones[1-active].getByTestId('dungeon-pass').click();}await phones[active].getByTestId('dungeon-fight').click();await expect(phones[1-active].getByTestId('dungeon-open')).toBeVisible();}}
  expect(battle).toBe(true);
  // Finish the same room through the controls. Both players equip gear, help each
  // other when possible and retreat from losing fights instead of losing levels.
@@ -43,6 +56,7 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
   while(await playCard(p,'gear')){}
   await p.getByTestId('dungeon-open').click();
   const pass=q.getByTestId('dungeon-pass'),open=q.getByTestId('dungeon-open');
+  if(await handleDoorEvent(p,q))continue;
   await expect(pass.or(open)).toBeVisible();
   if(await pass.isVisible()){
    if(!await playCard(q,'aid'))await pass.click();

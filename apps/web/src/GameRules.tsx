@@ -16,8 +16,8 @@ export const GUIDES:readonly Guide[]=[
  {id:'loot-betrayal',
  goal:['Побеждайте монстров. Кто первым достигнет уровня 4 в быстрой партии или 8 в полной, тот выиграет.','Defeat monsters. The first hero to reach level 4 in a quick game or 8 in a full game wins.'],
  steps:[
-   ['До двери. Наденьте оружие и броню с телефона. Их сила прибавляется к уровню. Второй предмет того же типа заменит первый.','Before the door, equip a weapon and armor on your phone. Their power adds to your level. A new item replaces the old one in that slot.'],
-   ['Откройте дверь. Клад даёт две карты, ловушка снимает один уровень. Если вышел монстр, остальные по очереди усиливают героя, усиливают монстра или пропускают.','Open the door. Treasure gives two cards, a trap costs one level. If a monster appears, each rival can strengthen the hero or monster, or pass.'],
+   ['До двери. Выберите снаряжение и роль с телефона: оружие, броня, голова, обувь, талисман и роль. Сила складывается, предмет той же ячейки заменит старый.','Before the door, equip gear and a role on your phone: weapon, armor, head, footwear, charm and role. Power adds up; only one item fits each slot.'],
+   ['Откройте дверь. Ищите клады (1–3 карты), выбирайте исход событий; ловушки могут отнять уровень, предмет или карты. Если вышел монстр, остальные по очереди усиливают героя, усиливают монстра или пропускают.','Open the door. Find treasures (1–3 cards), make event choices; traps can cost a level, a piece of gear or cards. If a monster appears, each rival can strengthen the hero or monster, or pass.'],
    ['После ответов вы можете сыграть несколько усилений. Вступайте в бой, если вы строго сильнее. При равенстве побеждает монстр. Можно отступить, сохранить уровень и взять карту.','After the replies, play as many boosts as you like. Fight when you are strictly stronger. The monster wins ties. Retreat to keep your level and draw a card.'],
  ],
  example:['Вы на уровне 2, копьё даёт ещё 3. Против силы 5 вы пока проигрываете. Сыграйте эликсир +3 и нажмите «Сражаться». При счёте 8 против 5 вы получаете уровень 3 и добычу.','At level 2, a spear adds 3. Against a monster with 5 power you lose the tie. Play a +3 elixir and tap Fight. At 8 to 5 you reach level 3 and take the loot.'],
@@ -45,8 +45,8 @@ export const GUIDES:readonly Guide[]=[
 const extraRules: Partial<Record<GameId, readonly {title: Pair; text: Pair}[]>> = {
   'loot-betrayal': [
     {title:['Что я получу или потеряю?', 'What can I win or lose?'], text:[
-      'Победа даёт герою один уровень и столько карт, сколько трофеев указано у монстра. Поражение и ловушка снимают один уровень, но ниже первого опуститься нельзя. При отступлении трофеев нет, герой берёт одну карту.',
-      'Victory gives the hero one level and the loot cards shown on the monster. A defeat or trap costs one level, down to a minimum of 1. Retreat gives one card instead of loot.']},
+      'Победа даёт герою один уровень и столько карт, сколько трофеев указано у монстра. Поражение снимает уровень, ниже первого опуститься нельзя. Разные ловушки отнимают уровень, снаряжение или карты; роли могут защитить. При отступлении трофеев нет, герой берёт одну карту.',
+      'Victory gives the hero one level and the loot cards shown on the monster. A defeat costs a level, down to a minimum of 1. Traps can cost a level, gear or cards; roles may protect you. Retreat gives one card instead of loot.']},
     {title:['Почему карта недоступна?', 'Why is a card unavailable?'], text:[
       'До двери герой надевает снаряжение. В чужом бою можно один раз помочь герою или усилить монстра подставой. После этого герой играет усиления. Карты боя действуют только в этом бою. Оружие и броня остаются.',
       'The hero equips gear before opening the door. In a rival’s battle, you can help the hero or boost the monster once. The hero plays boosts after the replies. Combat cards only last for that battle. Gear stays equipped.']},

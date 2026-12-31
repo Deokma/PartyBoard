@@ -16,3 +16,9 @@ it('allows optional Tile Kingdom expansion settings and only known special figur
   expect(parseClientMessage(msg({type:'PLACE_MEEPLE',featureId:'f',piece:'pig'}))).toMatchObject({action:{piece:'pig'}});
   for(const action of [{type:'SETTINGS',inns:'true'},{type:'PLACE_MEEPLE',featureId:'f',piece:'king'},{type:'PLACE_TILE',x:115,y:0,rotation:0}])expect(()=>parseClientMessage(msg(action))).toThrow();
 });
+
+it('validates explicit dungeon encounter decisions',()=>{
+ const msg=(action:unknown)=>({v:1,type:'ACTION',id:'encounter',revision:0,action});
+ for(const choice of ['safe','risk'])expect(parseClientMessage(msg({type:'DUNGEON_CHOICE',choice}))).toMatchObject({action:{type:'DUNGEON_CHOICE',choice}});
+ for(const choice of [undefined,null,42,'win'])expect(()=>parseClientMessage(msg({type:'DUNGEON_CHOICE',choice}))).toThrow();
+});

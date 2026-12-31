@@ -8,7 +8,7 @@ const cardArts:Record<string,ArtKey>={
  'Suspicious elixir':'elixir','Heroic cheese':'cheese','Heroism tax':'tax','Surprise inspection':'inspection',
  'Dubious assistance':'help','Battle sandwich':'sandwich'
 };
-export function artKeyForCard(card:Pick<Card,'en'|'kind'>):ArtKey{return cardArts[card.en]??({gear:'helmet',boost:'elixir',hex:'tax',aid:'help'} as const)[card.kind]}
+export function artKeyForCard(card:Pick<Card,'en'|'kind'|'art'>):ArtKey{return cardArts[card.en]??card.art??({gear:'helmet',boost:'elixir',hex:'tax',aid:'help'} as const)[card.kind]}
 export function artKeyForMonster(monster?:Monster):ArtKey{
  const key=monster?.icon;return key==='rat'||key==='skull'||key==='goblin'||key==='ogre'||key==='dragon'||key==='demon'?key:'door'
 }

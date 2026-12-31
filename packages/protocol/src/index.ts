@@ -24,6 +24,7 @@ export type Action =
  | {type:'PLACE_MEEPLE';featureId:string;piece?:'normal'|'large'|'builder'|'pig'}
  | {type:'DUNGEON_OPEN'|'DUNGEON_PASS'|'DUNGEON_FIGHT'|'DUNGEON_RETREAT'}
  | {type:'DUNGEON_CARD';cardId:string}
+ | {type:'DUNGEON_CHOICE';choice:'safe'|'risk'}
  | {type:'COURT_DRAFT';role:CourtRole}
  | {type:'COURT_MARK';role:CourtRole|null}
  | {type:'COURT_INCOME';choice:'coins'|'blueprints'}
@@ -67,6 +68,7 @@ export function parseClientMessage(input:unknown):ClientMessage {
   else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
   else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='DUNGEON_CARD'&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
+  else if(a.type==='DUNGEON_CHOICE'&&(a.choice==='safe'||a.choice==='risk'))action={type:a.type,choice:a.choice};
   else if(a.type==='PLACE_TILE'&&integer(a.x,-114,114)&&integer(a.y,-114,114)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};
   else if(a.type==='PLACE_MEEPLE'&&str(a.featureId,64)&&(a.piece===undefined||a.piece==='normal'||a.piece==='large'||a.piece==='builder'||a.piece==='pig'))action={type:a.type,featureId:a.featureId,...(a.piece===undefined?{}:{piece:a.piece})};
   else if(a.type==='KICK'&&str(a.playerId,96))action={type:a.type,playerId:a.playerId};

@@ -396,3 +396,33 @@
     & .player-token {width:34px;height:34px}
   }
 }
+
+/* Door encounters are decisions, not combat. Keep both consequences visible. */
+.dungeon-encounter{position:relative;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:20px;max-width:680px;width:100%;margin:auto;text-align:left;color:#fff4d8;background:#102839d9;border:1px solid #d5aa6677;border-radius:20px;box-shadow:0 12px 36px #07162299}
+.encounter-title{display:flex;align-items:center;gap:16px}
+.encounter-title>.dungeon-illustration{width:100px;max-width:24%;height:auto;flex:none}
+.encounter-title h2{margin:4px 0;font-size:clamp(1.35rem,3vw,2rem);line-height:1.04}
+.encounter-title p,.encounter-wait{color:#d8e6e9;line-height:1.35;margin:0}
+.encounter-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.encounter-option{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;min-height:98px;padding:14px;color:#fff3d4;text-align:left;background:#133e3c;border:1px solid #9ed5a277;border-radius:12px;line-height:1.18}
+.encounter-option.risk{background:#5b3928;border-color:#e0ac697f}
+.encounter-option b{font-size:clamp(1rem,2.1vw,1.3rem)}
+.encounter-option span{font-size:.92rem;line-height:1.25}
+.encounter-option small{font-size:.8rem;color:#ffc7ab}
+.encounter-option.unavailable,.encounter-option:disabled{opacity:.66}
+button.encounter-option:not(:disabled):hover{border-color:#ffdc95;box-shadow:0 0 0 2px #e6bb6d56}
+button.encounter-option:focus-visible{outline:2px solid #ffdc95;outline-offset:3px}
+.dungeon-host .in-encounter{display:flex;align-items:center;justify-content:center;padding:20px}
+.dungeon-phone .dungeon-encounter{padding:10px;overflow-y:auto;min-height:0;justify-content:flex-start;flex:1}
+.dungeon-phone .encounter-options{grid-template-columns:1fr}
+.dungeon-phone .encounter-option{min-height:64px;padding:12px}
+.dungeon-phone .encounter-title h2{font-size:1.35rem}
+.dungeon-phone .encounter-title p{font-size:.88rem}
+
+/* Expanded loadout, still compact enough for the shared screen. */
+.vault-gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;flex-shrink:0}
+.vault-gear span{width:clamp(42px,8cqh,65px);font-size:.62rem;text-align:center}
+.dungeon-deck-count{font-size:.7rem;line-height:1.2;color:var(--frost);margin:5px 0}
+@media(max-width:860px){.vault-gear{display:none}}
+
+.loot-effect-tag{position:absolute;bottom:3px;right:3px;z-index:1;padding:2px 6px;border:1px solid #e6c982;border-radius:20px;background:#252632df;color:#fff4d4;font-size:clamp(.55rem,2.1vw,.72rem);font-weight:750;line-height:1.15}
