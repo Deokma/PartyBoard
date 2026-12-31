@@ -50,7 +50,7 @@ function outcomeText(event:DungeonEvent,ru:boolean){
  const o=event.outcome;if(!o)return '';
  const parts:string[]=[];
  if(o.reward!==undefined)parts.push((ru?'Добыча: ':'Loot: ')+o.reward);
- if(o.helperDraw)parts.push((ru?'Помощникам: ':'Helpers: ')+o.helperDraw);
+ if(o.helperDraw)parts.push((ru?'Помощники получили: ':'Helpers received: ')+o.helperDraw);
  if(o.draw!==undefined)parts.push((ru?'Взято карт: ':'Cards drawn: ')+o.draw);
  if(o.discard!==undefined)parts.push((ru?'Сброшено карт: ':'Cards discarded: ')+o.discard);
  if(o.lostGear)parts.push(ru?'Потерян предмет':'Gear lost');
@@ -314,7 +314,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor,tradeAvailable}
   const actionable=ready&&!!inspected&&canUse(inspected,g);
   const {combat}=g;
   const playable=g.hand.filter(card=>canUse(card,g)).length;
-  useEffect(()=>{if(selected&&(!inspected||g.phase==='encounter'))setSelected(null)},[selected,inspected,g.phase]);
+  useEffect(()=>{if(selected&&(!inspected||(g.phase==='encounter'&&turn)))setSelected(null)},[selected,inspected,g.phase,turn]);
   const outlook=combat&&battleOutlook(combat);
   const winLevel=me.level+1;
   const reward=combat?.reward??combat?.monster.reward??0;
@@ -343,15 +343,15 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor,tradeAvailable}
       <div><small>{ru?'Уровень':'Level'}</small><strong>{me.level}/{g.target}</strong></div>
       <div><small>{ru?'Сила':'Power'}</small><strong>{me.power}</strong></div>
     </section>
-    {combat&&<section className="phone-battle">
+    {combat&&<div className="phone-combat-context"><section className="phone-battle">
       <Portrait player={heroFor(g.activePlayer)}/><div><h2>{playerName(g.activePlayer)}</h2><b>{combat.heroPower}</b></div>
       <span>VS</span>
       <div><h2>{ru?combat.monster.name:combat.monster.en}</h2><b>{combat.monsterPower}</b></div>
       <DungeonArt monster={combat.monster}/>
-    </section>}
-    {combat?.guarded&&<p className="phone-monster-ability">{ru?'Уровень защищён при проигрыше':'Level protected on defeat'}</p>}{combat?.monster.ability&&<p className="phone-monster-ability" data-testid="dungeon-monster-ability">{describeAbility(combat.monster.ability,ru)}{combat.monsterBonus?' · +'+combat.monsterBonus:''}{combat.gearBonus?' · '+(ru?'Снаряжение +':'Gear +')+combat.gearBonus:''}</p>}
-    {g.phase==='prepare'&&<DungeonGearTrade g={g} me={me} ru={ru} playerName={playerName} available={tradeAvailable} send={send}/>}
-    {g.encounter?<Encounter g={g} ru={ru} playerName={playerName} heroFor={heroFor} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
+    </section>
+    {combat.guarded&&<p className="phone-monster-ability">{ru?'Уровень защищён при проигрыше':'Level protected on defeat'}</p>}{combat.monster.ability&&<p className="phone-monster-ability" data-testid="dungeon-monster-ability">{describeAbility(combat.monster.ability,ru)}{combat.monsterBonus?' · +'+combat.monsterBonus:''}{combat.gearBonus?' · '+(ru?'Снаряжение +':'Gear +')+combat.gearBonus:''}</p>}</div>}
+    {g.encounter&&turn?<Encounter g={g} ru={ru} playerName={playerName} heroFor={heroFor} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
+      {g.phase==='prepare'&&<DungeonGearTrade g={g} me={me} ru={ru} playerName={playerName} available={tradeAvailable} send={send}/>}
       <header><h2>{ru?'Мои карты':'My hand'} <small>{g.hand.length}/7</small></h2>
         <span>{ready&&playable?(ru?'Можно сыграть · ':'Playable · ')+playable:(ru?'Коснитесь для просмотра':'Tap to inspect')}</span>
       </header>

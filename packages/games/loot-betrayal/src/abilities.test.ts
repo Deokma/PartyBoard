@@ -98,3 +98,27 @@ it('completes mixed interactive games for every seat count while preserving hidd
   expect(state.phase).toBe('finished');expect(interventions).toBeGreaterThan(0);
  }
 },15000);
+it('rich loot and help rewards go only to the involved heroes; the next passer receives the ordinary turn draw, including at the hand cap',()=>{
+ for(const seats of [3,4])for(const full of [false,true])for(const double of [false,true]){
+  const ids=['a','b','c','d'].slice(0,seats);let state=createGame(ids,false,()=>.4);
+  state.players[0].level=2;state.players[0].gear=[card({id:'hero-test-gear',slot:'weapon',power:8})];
+  const helper=card({kind:'aid',id:'helper-test-card',effect:double?'doubleAid':undefined,power:2});
+  state.players[2].hand[0]=helper;
+  if(full)for(const p of state.players)while(p.hand.length<7)p.hand.push(state.deck.pop()!);
+  const old=state.players.map(p=>p.hand.map(c=>c.id)),deckBefore=state.deck.length;
+  state=fight(state,enemy({power:1,reward:2,ability:'rich'}));state=doAction(state,'b','DUNGEON_PASS');state=play(state,'c',helper);
+  if(seats===4)state=doAction(state,'d','DUNGEON_PASS');
+  state=doAction(state,'a','DUNGEON_FIGHT');
+  const helperCount=double?2:1,after=state.players.map(p=>p.hand.map(c=>c.id));
+  expect(state.events.at(-1)?.outcome).toEqual({reward:3,helperDraw:helperCount});
+  expect(state.deck.length).toBe(deckBefore-3-helperCount-1);
+  expect(after[0].filter(id=>!old[0].includes(id))).toHaveLength(3);
+  expect(after[1].filter(id=>!old[1].includes(id))).toHaveLength(1);
+  expect(after[2].filter(id=>!old[2].includes(id))).toHaveLength(helperCount);
+  expect(after[2]).not.toContain(helper.id);
+  if(seats===4)expect(after[3]).toEqual(old[3]);
+  expect(after[0].length).toBe(Math.min(7,old[0].length+3));
+  expect(after[1].length).toBe(Math.min(7,old[1].length+1));
+  expect(after[2].length).toBe(Math.min(7,old[2].length-1+helperCount));
+ }
+});
