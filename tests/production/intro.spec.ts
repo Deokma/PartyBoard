@@ -24,6 +24,14 @@ test('presentation loads the trailer on demand and links to the shared screen', 
   await expect(cinema.getByTestId('trailer-seek')).toBeVisible();
   await expect(cinema.getByTestId('trailer-mute')).toBeVisible();
   expect(await movie.evaluate(video => video.controls)).toBe(false);
+  const player=cinema.locator('.cinema');
+  const controls=cinema.locator('.cinema-controls');
+  await expect(player).toHaveCSS('border-top-width','0px');
+  await expect(controls).toHaveCSS('position','absolute');
+  await expect(controls).toHaveCSS('background-color','rgba(8, 15, 24, 0.38)');
+  const stage=await movie.boundingBox(), bar=await controls.boundingBox();
+  expect(stage && bar && bar.y>=stage.y && bar.y+bar.height<=stage.y+stage.height+1).toBeTruthy();
+
   if (await movie.evaluate(video => video.readyState >= 1)) {
     await cinema.getByTestId('trailer-play').click();
     await expect.poll(() => movie.evaluate(video => video.paused)).toBe(true);

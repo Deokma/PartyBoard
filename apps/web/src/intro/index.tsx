@@ -244,11 +244,7 @@ function Intro() {
       onCancel={e => { e.preventDefault(); closeTrailer(); }}
       onClick={e => { if (e.target === e.currentTarget) closeTrailer(); }}>
       <div className="cinema" ref={cinema}>
-        <div className="cinema-heading">
-          <span className="cinema-mark" aria-hidden="true"/>
-          <span className="cinema-name">PartyBoard <small>{en ? 'Official trailer' : 'Официальный трейлер'}</small></span>
-          <button type="button" className="dismiss cinema-button" aria-label={en ? 'Close trailer' : 'Закрыть трейлер'} onClick={closeTrailer}><Icon name="close"/></button>
-        </div>
+        <button type="button" className="dismiss cinema-button" aria-label={en ? 'Close trailer' : 'Закрыть трейлер'} onClick={closeTrailer}><Icon name="close"/></button>
         <div className="cinema-stage">
           <video ref={video} playsInline preload="none" aria-label="PartyBoard" hidden={failed}
             onClick={togglePlayback} onLoadedMetadata={syncProgress} onDurationChange={syncProgress} onTimeUpdate={syncProgress}

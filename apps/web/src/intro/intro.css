@@ -174,7 +174,7 @@ footer a:last-child svg { width: 18px; transform: rotate(-90deg) }
 html:has(dialog[open]) { overflow: hidden }
 dialog.trailer-dialog {
   inset: 0; margin: auto; padding: 0; border: 0; overflow: visible;
-  width: min(94vw, 1440px, calc((100dvh - 122px) * 16 / 9)); max-width: none; background: transparent;
+  width: min(96vw, 1600px, calc((100dvh - 32px) * 16 / 9)); max-width: none; background: transparent;
   color: var(--ivory);
 }
 dialog.trailer-dialog::backdrop {
@@ -183,8 +183,8 @@ dialog.trailer-dialog::backdrop {
 }
 dialog.trailer-dialog[data-closing]::backdrop { animation: cinema-fade-out .22s ease both }
 .cinema {
-  position: relative; overflow: hidden; border-radius: 20px; background: #090f17;
-  border: 1px solid #fff3d82b; box-shadow: 0 30px 110px #000b, 0 0 60px #ffc76f12;
+  position: relative; overflow: hidden; background: transparent;
+  border: 0; border-radius: 0;
 }
 dialog[open] .cinema { animation: cinema-enter .34s cubic-bezier(.16,1,.3,1) both }
 dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
@@ -192,13 +192,6 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
 @keyframes cinema-exit { to { opacity:0; transform:translateY(7px) scale(.985) } }
 @keyframes cinema-fade-in { from {opacity:0} to {opacity:1} }
 @keyframes cinema-fade-out { to {opacity:0} }
-.cinema-heading {
-  position: relative; display:flex; align-items:center; gap:12px; min-height:54px;
-  padding: 6px 12px 6px 20px; background: linear-gradient(110deg,#1c2633,#101722);
-}
-.cinema-mark { display:block; width:17px; height:26px; flex:none; background: var(--gold); mask:url('../art/queen.svg') center/contain no-repeat }
-.cinema-name { flex:1; display:flex; align-items:baseline; gap:12px; font-family:var(--display); font-size:clamp(16px,1.35vw,20px); font-weight:700; letter-spacing:-.03em }
-.cinema-name small { color:#b5c3cf; font:600 10px/1.3 "Nunito Sans Variable",system-ui,sans-serif; text-transform:uppercase; letter-spacing:.13em }
 .cinema-stage { position:relative; aspect-ratio:16/9; background:#000; overflow:hidden }
 .cinema-stage video { width:100%; height:100%; object-fit:contain; vertical-align:top; cursor:pointer }
 .cinema-button {
@@ -209,11 +202,15 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
 .cinema-button:active {transform:scale(.92)}
 .cinema-button:focus-visible {outline-offset:-3px}
 .cinema-button svg {width:23px;height:23px}
-.cinema-button.dismiss {background: #ffffff0f}
+.cinema-button.dismiss {
+  position:absolute; z-index:3; top:clamp(7px,1.3vw,20px); right:clamp(7px,1.3vw,20px);
+  background:rgba(8,15,24,.4); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  box-shadow:0 2px 12px #0004;
+}
 .cinema-center {
   position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); display:grid; place-items:center;
   border:1px solid #ffe6ae80; border-radius:50%; width:clamp(55px,7vw,86px); aspect-ratio:1;
-  background:linear-gradient(145deg,#ffe4a9,#f2b34e); color:#211a12; box-shadow:0 12px 40px #0009;
+  background:rgba(18,23,30,.42); color:#ffe4a9; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 8px 26px #0005;
   transition:filter .2s, box-shadow .2s; animation:cinema-fade-in .24s ease both;
 }
 .cinema-center svg {width:38%;height:38%}
@@ -224,8 +221,11 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
 }
 @keyframes cinema-spin {to {transform:rotate(360deg)}}
 .cinema-controls {
-  min-height:60px; padding:5px 13px; display:flex; align-items:center; gap:9px;
-  background:linear-gradient(110deg,#202a36,#101722);
+  position:absolute; z-index:2; left:50%; bottom:clamp(8px,1.3vw,20px); transform:translateX(-50%);
+  width:min(calc(100% - 32px),760px); min-height:50px; padding:3px 9px;
+  display:flex; align-items:center; gap:7px; border-radius:999px;
+  background:rgba(8,15,24,.38); backdrop-filter:blur(13px); -webkit-backdrop-filter:blur(13px);
+  box-shadow:0 4px 24px #0003;
 }
 .cinema-transport {color:var(--gold)}
 .cinema-seek {
@@ -236,9 +236,8 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
 .cinema-seek::-moz-range-track {height:4px; border-radius:6px; background:linear-gradient(to right,#ffe0a0 0,var(--gold) var(--progress),#ffffff29 var(--progress),#ffffff29 100%)}
 .cinema-seek::-webkit-slider-thumb {appearance:none;width:13px;height:13px;border-radius:50%;background:#ffe5ad;margin-top:-4.5px;box-shadow:0 0 0 3px #ffd78d3d}
 .cinema-seek::-moz-range-thumb {width:13px;height:13px;border:0;border-radius:50%;background:#ffe5ad;box-shadow:0 0 0 3px #ffd78d3d}
-.cinema:fullscreen { border:0;border-radius:0;background:#000;display:flex;flex-direction:column;justify-content:center;animation:none;width:100%;height:100% }
-.cinema:fullscreen .cinema-stage {flex:1; min-height:0; aspect-ratio:auto}
-.cinema:fullscreen .cinema-heading, .cinema:fullscreen .cinema-controls {flex:none}
+.cinema:fullscreen { border:0;border-radius:0;background:#000;display:block;animation:none;width:100%;height:100% }
+.cinema:fullscreen .cinema-stage {height:100%;aspect-ratio:auto}
 .fallback { display: grid; place-items: center; align-content: center; height: 100%; text-align: center; gap: 14px; padding:14px }
 @media (hover:hover) {
   nav > :hover, .locale:hover, footer a:hover { color: var(--gold) }
@@ -314,11 +313,9 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
   .guide p { margin: 0; max-width: none }
   .end-actions { flex-wrap: wrap; gap: 12px }
   .end-actions a { width: min(100%, 310px); min-height: 50px }
-  dialog.trailer-dialog { width: min(96vw, calc((100dvh - 114px) * 16 / 9)) }
-  .cinema { border-radius:14px }
-  .cinema-heading { min-height:50px;padding:4px 8px 4px 14px;gap:8px }
-  .cinema-controls { min-height:54px;padding:4px 6px;gap:2px }
-  .cinema-name small { display:none }
+  dialog.trailer-dialog { width: min(96vw, calc((100dvh - 24px) * 16 / 9)) }
+  .cinema-controls { width:calc(100% - 16px);min-height:44px;padding:0 3px;gap:2px }
+  .cinema-button { width:40px;height:40px }
 }
 @media (max-width: 385px) {
   .brand, footer .brand { font-size: 20px }
@@ -333,8 +330,8 @@ dialog[data-closing] .cinema { animation: cinema-exit .22s ease both }
   .guide h3 { font-size: 20px }
 }
 @media (orientation: landscape) and (max-height: 550px) {
-  dialog.trailer-dialog { width: min(94vw, calc((100dvh - 86px) * 16 / 9)) }
-  .cinema-heading, .cinema-controls { min-height:40px;padding-block:0 }
+  dialog.trailer-dialog { width: min(96vw, calc((100dvh - 16px) * 16 / 9)) }
+  .cinema-controls { min-height:40px;padding-block:0 }
   .cinema-button { width:40px;height:40px }
 }
 @media (prefers-reduced-motion: reduce) {
