@@ -76,6 +76,15 @@ test('catalog, legacy invite and Party coming soon have independent routes', asy
   await expect(page.getByTestId('join-code')).toHaveValue('AB01');
   await page.goto('./party/');
   await expect(page.locator('body')).toContainText('Скоро');
+  await expect(page.locator('.party-art img')).toBeVisible();
+  await expect.poll(()=>page.locator('.party-art img').evaluate(img=>img.complete && img.naturalWidth>0)).toBe(true);
+  await expect(page.locator('.party-art-caption strong')).toHaveText('Абсурдный суд');
+  await page.getByRole('button',{name:'English'}).click();
+  await expect(page.locator('.party-art-caption strong')).toHaveText('Absurd Court');
+  await page.getByRole('button',{name:'Русский'}).click();
+  await page.setViewportSize({width:320,height:640});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
   await page.goto('./intro/');
   await expect(page.locator('h1')).toContainText('Один экран.');
   await page.getByRole('link', {name:/PartyBoard Party/}).first().click();

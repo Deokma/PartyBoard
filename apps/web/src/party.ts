@@ -3,8 +3,8 @@ import '@fontsource-variable/nunito-sans';
 import './party.css';
 
 const strings = {
-  ru: { title:'PartyBoard Party — Скоро', gamesNav:'Игры', soon:'Скоро', eyebrow:'НОВЫЙ ФОРМАТ', description:'Больше смеха, неожиданных ответов и безумных моментов. Игры для вечеринок, в которые можно войти с телефона. Мы ещё готовим их к запуску.', games:'К настольным играм', back:'На главную', footer:'Игры для друзей' },
-  en: { title:'PartyBoard Party — Coming soon', gamesNav:'Games', soon:'Coming soon', eyebrow:'A NEW WAY TO PLAY', description:'More laughs, unexpected answers, and unforgettable moments. Party games you can join from your phone. We’re still getting them ready for launch.', games:'Explore board games', back:'Back to home', footer:'Games for friends' },
+  ru: { title:'PartyBoard Party — Скоро', gamesNav:'Игры', soon:'Скоро', firstLook:'ПЕРВЫЙ ВЗГЛЯД', previewTitle:'Абсурдный суд', eyebrow:'НОВЫЙ ФОРМАТ', description:'Больше смеха, неожиданных ответов и безумных моментов. Игры для вечеринок, в которые можно войти с телефона. Мы ещё готовим их к запуску.', games:'К настольным играм', back:'На главную', footer:'Игры для друзей' },
+  en: { title:'PartyBoard Party — Coming soon', gamesNav:'Games', soon:'Coming soon', firstLook:'FIRST LOOK', previewTitle:'Absurd Court', eyebrow:'A NEW WAY TO PLAY', description:'More laughs, unexpected answers, and unforgettable moments. Party games you can join from your phone. We’re still getting them ready for launch.', games:'Explore board games', back:'Back to home', footer:'Games for friends' },
 };
 type Language = keyof typeof strings;
 let language:Language='ru';

@@ -7,7 +7,8 @@ describe('Seven Horizons',()=>{
   const t=applyGameAction(s,'c',{type:'HORIZON_CHOOSE',cardId:card.id,mode:'salvage'});
   expect(t.round).toBe(1);expect(actor(t)).toBe('a');expect(publicGame(t,'c').private?.choice?.cardId).toBe(card.id);
   expect(publicGame(t,'a').private?.hand.map(x=>x.id)).not.toContain(card.id);
-  expect(JSON.stringify(publicGame(t))).not.toContain(card.id);
+  // Match a complete JSON string value, not an accidental substring of a random draft UUID.
+  expect(JSON.stringify(publicGame(t))).not.toContain(JSON.stringify(card.id));
   expect(()=>applyGameAction(t,'c',{type:'HORIZON_CHOOSE',cardId:card.id,mode:'salvage'})).toThrow();
   expect(()=>applyGameAction(t,'a',{type:'HORIZON_CHOOSE',cardId:b.id,mode:'salvage'})).toThrow();
   const u=applyGameAction(applyGameAction(t,'a',{type:'HORIZON_CHOOSE',cardId:a.id,mode:'salvage'}),'b',{type:'HORIZON_CHOOSE',cardId:b.id,mode:'salvage'});
