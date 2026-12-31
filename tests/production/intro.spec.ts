@@ -27,6 +27,7 @@ test('presentation loads the trailer on demand and links to the shared screen', 
   const player=cinema.locator('.cinema');
   const controls=cinema.locator('.cinema-controls');
   await expect(player).toHaveCSS('border-top-width','0px');
+  expect(await player.evaluate(node=>parseFloat(getComputedStyle(node).borderTopLeftRadius))).toBeGreaterThan(0);
   await expect(controls).toHaveCSS('position','absolute');
   await expect(controls).toHaveCSS('background-color','rgba(8, 15, 24, 0.38)');
   const stage=await movie.boundingBox(), bar=await controls.boundingBox();

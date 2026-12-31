@@ -99,6 +99,7 @@ function Intro() {
     setReady(false);
     modal.removeAttribute('data-closing');
     modal.showModal();
+    player.preload = 'auto';
     player.src = trailer;
     // Keep playback in the click gesture so that mobile browsers allow sound.
     void player.play().catch(() => { setPaused(true); setLoading(false); });
@@ -107,6 +108,7 @@ function Intro() {
     const player = video.current!;
     player.pause();
     player.removeAttribute('src');
+    player.preload = 'none';
     player.load();
     closeTimer.current = null;
     dialog.current?.removeAttribute('data-closing');
@@ -246,11 +248,11 @@ function Intro() {
       <div className="cinema" ref={cinema}>
         <button type="button" className="dismiss cinema-button" aria-label={en ? 'Close trailer' : 'Закрыть трейлер'} onClick={closeTrailer}><Icon name="close"/></button>
         <div className="cinema-stage">
-          <video ref={video} playsInline preload="none" aria-label="PartyBoard" hidden={failed}
+          <video ref={video} playsInline preload="none" poster={home + 'game-night.webp'} aria-label="PartyBoard" hidden={failed}
             onClick={togglePlayback} onLoadedMetadata={syncProgress} onDurationChange={syncProgress} onTimeUpdate={syncProgress}
             onPlay={() => {setPaused(false); setEnded(false);}} onPlaying={() => setLoading(false)}
             onPause={() => setPaused(true)} onEnded={() => {setEnded(true); setPaused(true); setLoading(false);}}
-            onWaiting={() => setLoading(true)} onCanPlay={() => setLoading(false)}
+            onWaiting={() => setLoading(true)} onStalled={e => { if (!e.currentTarget.paused && e.currentTarget.readyState < 3) setLoading(true); }} onCanPlay={() => setLoading(false)}
             onError={e => { if (e.currentTarget.hasAttribute('src')) {setFailed(true); setLoading(false);} }}>
             {en && <track kind="subtitles" src={english} srcLang="en" label="English" default/>}
           </video>
