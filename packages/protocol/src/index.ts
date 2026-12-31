@@ -5,7 +5,7 @@ export type Language = 'ru' | 'en';
 export type Role = 'host' | 'player';
 export interface Session {code:string; token:string; role:Role; id:string}
 export interface Player {id:string; nickname:string; color:string; connected:boolean; ready:boolean}
-export interface RoomSettings {short:boolean; timerSeconds:number; assistance:boolean; simplified?:boolean}
+export interface RoomSettings {short:boolean; timerSeconds:number; assistance:boolean; simplified?:boolean; inns?:boolean; traders?:boolean}
 export interface RoomState<Game=unknown> {
   code:string; gameId?:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
   players:Player[]; settings:RoomSettings; game:Game|null; paused:boolean; deadline:number|null;
@@ -21,7 +21,7 @@ export type Action =
  | {type:'READY';ready?:boolean}
  | ({type:'SETTINGS';settings?:Partial<RoomSettings>} & Partial<RoomSettings>)
  | {type:'PLACE_TILE';x:number;y:number;rotation:number}
- | {type:'PLACE_MEEPLE';featureId:string}
+ | {type:'PLACE_MEEPLE';featureId:string;piece?:'normal'|'large'|'builder'|'pig'}
  | {type:'DUNGEON_OPEN'|'DUNGEON_PASS'|'DUNGEON_FIGHT'|'DUNGEON_RETREAT'}
  | {type:'DUNGEON_CARD';cardId:string}
  | {type:'COURT_DRAFT';role:CourtRole}
@@ -48,7 +48,7 @@ function integer(v:unknown,min:number,max:number):v is number {return typeof v==
 const islandResources=new Set<IslandResource>(['wood','clay','grain','wool','ore']);
 function islandResource(v:unknown):v is IslandResource{return typeof v==='string'&&islandResources.has(v as IslandResource)}
 function islandMap(v:unknown):v is IslandResourceMap{return record(v)&&Object.entries(v).every(([k,n])=>islandResource(k)&&integer(n,0,9))&&Object.values(v).length>0&&(Object.values(v) as number[]).reduce((a,b)=>a+b,0)>=1&&(Object.values(v) as number[]).reduce((a,b)=>a+b,0)<=9}
-function settings(v:unknown):boolean {return record(v)&&Object.entries(v).every(([k,x])=>k==='timerSeconds'?integer(x,0,600):['short','assistance','simplified'].includes(k)&&typeof x==='boolean')}
+function settings(v:unknown):boolean {return record(v)&&Object.entries(v).every(([k,x])=>k==='timerSeconds'?integer(x,0,600):['short','assistance','simplified','inns','traders'].includes(k)&&typeof x==='boolean')}
 export function parseClientMessage(input:unknown):ClientMessage {
   if(!record(input)||input.v!==1)throw Error('Invalid protocol version');
   if(input.type==='AUTH'&&str(input.token,200))return {v:1,type:'AUTH',token:input.token};
@@ -67,8 +67,8 @@ export function parseClientMessage(input:unknown):ClientMessage {
   else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
   else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='DUNGEON_CARD'&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
-  else if(a.type==='PLACE_TILE'&&integer(a.x,-72,72)&&integer(a.y,-72,72)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};
-  else if(a.type==='PLACE_MEEPLE'&&str(a.featureId,64))action={type:a.type,featureId:a.featureId};
+  else if(a.type==='PLACE_TILE'&&integer(a.x,-114,114)&&integer(a.y,-114,114)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};
+  else if(a.type==='PLACE_MEEPLE'&&str(a.featureId,64)&&(a.piece===undefined||a.piece==='normal'||a.piece==='large'||a.piece==='builder'||a.piece==='pig'))action={type:a.type,featureId:a.featureId,...(a.piece===undefined?{}:{piece:a.piece})};
   else if(a.type==='KICK'&&str(a.playerId,96))action={type:a.type,playerId:a.playerId};
   else if(a.type==='READY'&&(a.ready===undefined||typeof a.ready==='boolean'))action={type:a.type,ready:a.ready};
   else if(a.type==='SETTINGS') {

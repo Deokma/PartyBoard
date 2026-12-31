@@ -1,11 +1,21 @@
 import { MAX_PLAYERS } from '../../../protocol/src/index';
 export type Edge = "city" | "road" | "field";
 export type FeatureKind = Edge | "monastery";
+export type PieceKind = "normal" | "large" | "builder" | "pig";
+export type Good = "wine" | "grain" | "cloth";
+export const GOODS: Good[] = ["wine","grain","cloth"];
+export type Goods = Record<Good,number>;
+const emptyGoods = ():Goods => ({wine:0,grain:0,cloth:0});
+export interface Expansions { inns?:boolean; traders?:boolean }
+export const EXPANSION_TILES = {inns:18,traders:24} as const;
 export interface FeatureDef {
   id: string;
   kind: FeatureKind;
   ports: number[];
   shields?: number;
+  inn?:boolean;
+  cathedral?:boolean;
+  goods?:Good[];
   adjacentCities?: string[];
   /** Unrotated position in normalized tile coordinates. */
   anchor: [number, number];
@@ -16,17 +26,27 @@ export interface TileDef {
   features: FeatureDef[];
 }
 export interface PlacedTile { x: number; y: number; tileId: string; rotation: number }
-export interface Meeple { player: string; x: number; y: number; featureId: string }
-export interface GamePlayer { id: string; score: number; meeples: number }
+export interface Meeple { player: string; x: number; y: number; featureId: string; piece?:PieceKind }
+export interface GamePlayer { id: string; score: number; meeples: number; large?:boolean; builder?:boolean; pig?:boolean; goods?:Goods; tradeBonus?:number }
+/** Positive tied majorities each earn 10, empty categories earn nothing.
+ * Shared with the public score display to keep prediction and settlement identical. */
+export function goodsStandings(players:readonly Pick<GamePlayer,"id"|"goods">[]){
+  return GOODS.map(good=>{
+    const quantities=players.map(p=>({player:p.id,quantity:p.goods?.[good]??0}));
+    const maximum=Math.max(0,...quantities.map(p=>p.quantity));
+    return {good,maximum,leaders:quantities.filter(p=>maximum>0&&p.quantity===maximum).map(p=>p.player),
+      awards:quantities.map(p=>({...p,points:maximum>0&&p.quantity===maximum?10:0}))};
+  });
+}
 export interface Position { x: number; y: number }
 export interface Placement extends Position { rotation: number }
 export type GamePhase = "tile" | "meeple" | "end" | "finished";
 export type GameAction =
   | { type: "PLACE_TILE"; x: number; y: number; rotation: number }
-  | { type: "PLACE_MEEPLE"; featureId: string }
+  | { type: "PLACE_MEEPLE"; featureId: string; piece?:PieceKind }
   | { type: "SKIP_MEEPLE" }
   | { type: "END_TURN" };
-export interface GameOptions { short?: boolean; simplified?: boolean }
+export interface GameOptions extends Expansions { short?: boolean; simplified?: boolean }
 export interface ScoreAward {
   /** Monotonically increasing 1-based scoring-event number. */
   sequence:number;
@@ -47,7 +67,7 @@ export interface ScoreAward {
   pointsPerUnit:number;
   featurePoints:number;
   /** All claimants, including minority players who receive zero points. */
-  awards:{player:string;meeples:number;majority:boolean;points:number}[];
+  awards:{player:string;meeples:number;majority:boolean;points:number; pigBonus?:number}[];
 }
 export interface PlayerScoreSummary {
   player:string;
@@ -58,6 +78,7 @@ export interface PlayerScoreSummary {
   during:number;
   final:number;
   byKind:Record<FeatureKind,number>;
+  tradeBonus?:number;
 }
 export interface GameState {
   board: PlacedTile[];
@@ -73,6 +94,10 @@ export interface GameState {
   scoreLedger?:ScoreAward[];
   discarded: number;
   simplified: boolean;
+  expansions?:Expansions;
+  extraTurn?:boolean;
+  builderTriggered?:boolean;
+  claimedGoods?:string[];
 }
 export interface PublicGame {
   scoreLedger?:ScoreAward[];
@@ -85,6 +110,9 @@ export interface PublicGame {
   remaining: number;
   legalPlacements: Placement[];
   meepleOptions: string[];
+  pieceOptions?:Partial<Record<PieceKind,string[]>>;
+  expansions?:Expansions;
+  extraTurn?:boolean;
   lastPlaced: Position | null;
   meeples: Meeple[];
   discarded: number;
@@ -175,7 +203,32 @@ const defs = [
     field("f0",[left(E),right(W)],[.5,.32],["c0"]),field("f1",[right(E),left(W)],[.5,.68],["c1"]),
   ]),
 ];
-export const TILE_DEFS: Record<string, TileDef> = Object.fromEntries(defs.map(d => [d.id,d]));
+const expansionDefs:TileDef[]=[];
+const expansionCounts:Record<"inns"|"traders",Record<string,number>>={inns:{},traders:{}};
+function bonusTile(pack:"inns"|"traders",base:string,suffix:string,count:number,kind?:FeatureKind,extra:Partial<FeatureDef>={}){
+  const source=defs.find(d=>d.id===base)!;
+  const target=source.features.find(f=>f.kind===kind);
+  const id=pack+"-"+suffix;
+  expansionDefs.push({...source,id,features:source.features.map(f=>f===target?{...f,...extra}:{...f})});
+  expansionCounts[pack][id]=count;
+}
+for(const base of ["straight","bend","city-cross-road","city-road","city-corner-road","abbey-road"])
+  bonusTile("inns",base,base+"-inn",1,"road",{inn:true});
+bonusTile("inns","city-three","cathedral-three",1,"city",{cathedral:true});
+bonusTile("inns","city-all","cathedral-all",1,"city",{cathedral:true,shields:0});
+for(const base of ["abbey","junction","city-cap","city-corner","city-twins"])
+  bonusTile("inns",base,base,2);
+for(const [good,a,b,ac,bc] of [
+  ["wine","city-cap","city-corner",5,4],
+  ["grain","city-three","city-road",3,3],
+  ["cloth","city-span","city-twins-road",3,2],
+] as const){
+  bonusTile("traders",a,good+"-"+a,ac,"city",{goods:[good]});
+  bonusTile("traders",b,good+"-"+b,bc,"city",{goods:[good]});
+}
+for(const base of ["bend","straight","junction","abbey-road"])bonusTile("traders",base,base,1);
+export const TILE_DEFS: Record<string, TileDef> = Object.fromEntries([...defs,...expansionDefs].map(d => [d.id,d]));
+export const EXPANSION_COUNTS=expansionCounts;
 export const TILE_COUNTS: Record<string,number> = {
   start:1, abbey:4, "abbey-road":2, straight:8, bend:9, junction:4, crossroads:1,
   "city-cap":5,"city-cap-shield":2,"city-road":3,"city-road-east":3,"city-road-west":3,"city-cross-road":3,
@@ -183,6 +236,22 @@ export const TILE_COUNTS: Record<string,number> = {
   "city-twins-corner":3,"city-twins":2,"city-three":2,"city-three-shield":2,"city-three-road":2,"city-all":1,
   "city-corner-road":2,"city-twins-road":1,
 };
+/** Both UI and engine use the same deck plan. Short games have a fixed total;
+ * enabled expansions replace some duplicates, not an entire additional deck.
+ * Every original base tile class remains represented. */
+export function tileDeckCounts(playerCount:number, options:GameOptions={}){
+  const baseFull=Object.values(TILE_COUNTS).reduce((n,count)=>n+count,0)-TILE_COUNTS.start!;
+  const innsFull=options.inns?EXPANSION_TILES.inns:0;
+  const tradersFull=options.traders?EXPANSION_TILES.traders:0;
+  const full=baseFull+innsFull+tradersFull;
+  if(!options.short)return {base:baseFull,inns:innsFull,traders:tradersFull,total:full};
+  const total=playerCount>5?Math.ceil(35/playerCount)*playerCount:35;
+  if(!innsFull&&!tradersFull)return {base:total,inns:0,traders:0,total};
+  const base=Math.max(Object.keys(TILE_COUNTS).length-1,Math.round(total*baseFull/full));
+  const remaining=total-base;
+  const inns=Math.round(remaining*innsFull/(innsFull+tradersFull));
+  return {base,inns,traders:remaining-inns,total};
+}
 export function getTileDef(id: string): TileDef {
   const d = TILE_DEFS[id]; if (!d) throw new Error("UNKNOWN_TILE"); return d;
 }
@@ -199,7 +268,7 @@ const key = (x: number,y: number) => x + "," + y;
 const featureKey = (x:number,y:number,id:string) => key(x,y) + "/" + id;
 const boardMap = (board: PlacedTile[]) => new Map(board.map(t => [key(t.x,t.y),t]));
 const validRotation = (r: number) => Number.isInteger(r) && r >= 0 && r <= 3;
-function integerPosition(x: number,y: number) { return Number.isInteger(x) && Number.isInteger(y) && Math.abs(x) <= 72 && Math.abs(y) <= 72; }
+function integerPosition(x: number,y: number) { return Number.isInteger(x) && Number.isInteger(y) && Math.abs(x) <= 114 && Math.abs(y) <= 114; }
 function legalAt(map:Map<string,PlacedTile>, tileId:string, x:number,y:number,rotation:number): boolean {
   if(!integerPosition(x,y) || !validRotation(rotation) || map.has(key(x,y))) return false;
   let touches = false;
@@ -260,8 +329,13 @@ function analyze(board:PlacedTile[]):Analysis {
     c.key=c.nodes.map(n=>n.key).sort().join("|");
     const tileCount=new Set(c.nodes.map(n=>key(n.tile.x,n.tile.y))).size;
     const shields=c.nodes.reduce((sum,n)=>sum+(n.feature.shields??0),0);
-    if(c.kind==="city") c.points=(tileCount+shields)*(c.complete?2:1);
-    else if(c.kind==="road") c.points=tileCount;
+    if(c.kind==="city"){
+      const cathedral=c.nodes.some(n=>n.feature.cathedral);
+      c.points=(tileCount+shields)*(cathedral?(c.complete?3:0):(c.complete?2:1));
+    } else if(c.kind==="road"){
+      const inn=c.nodes.some(n=>n.feature.inn);
+      c.points=tileCount*(inn?(c.complete?2:0):1);
+    }
     else if(c.kind==="monastery"){
       const {x,y}=start.tile; let count=0;
       for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) if(map.has(key(x+dx,y+dy))) count++;
@@ -285,18 +359,33 @@ function meeplesFor(c:FeatureComponent, meeples:Meeple[]) {
   const nodes=new Set(c.nodes.map(n=>n.key));
   return meeples.filter(m=>nodes.has(featureKey(m.x,m.y,m.featureId)));
 }
-export function meepleOptions(state:GameState):string[] {
-  if(state.phase!=="meeple" || !state.lastPlaced) return [];
+const pieceOf=(m:Meeple):PieceKind=>m.piece??"normal";
+const isClaim=(m:Meeple)=>pieceOf(m)==="normal"||pieceOf(m)==="large";
+const strength=(m:Meeple)=>pieceOf(m)==="large"?2:isClaim(m)?1:0;
+export function pieceOptions(state:GameState):Partial<Record<PieceKind,string[]>>{
+  if(state.phase!=="meeple" || !state.lastPlaced)return {};
   const player=state.players.find(p=>p.id===state.currentPlayer);
-  if(!player || player.meeples===0) return [];
   const t=boardMap(state.board).get(key(state.lastPlaced.x,state.lastPlaced.y));
-  if(!t) return [];
-  const graph=analyze(state.board);
-  return getTileDef(t.tileId).features.filter(f=>{
-    if(state.simplified && f.kind==="field") return false;
-    const c=graph.byNode.get(featureKey(t.x,t.y,f.id));
-    return !!c && meeplesFor(c,state.meeples).length===0;
-  }).map(f=>f.id);
+  if(!player||!t)return {};
+  const graph=analyze(state.board),out:Partial<Record<PieceKind,string[]>>={};
+  const add=(piece:PieceKind,id:string)=>(out[piece]??=[]).push(id);
+  for(const f of getTileDef(t.tileId).features){
+    if(state.simplified&&f.kind==="field")continue;
+    const c=graph.byNode.get(featureKey(t.x,t.y,f.id));if(!c)continue;
+    const claims=meeplesFor(c,state.meeples).filter(isClaim);
+    if(!claims.length){
+      if(player.meeples>0)add("normal",f.id);
+      if(state.expansions?.inns&&player.large)add("large",f.id);
+    }
+    if(state.expansions?.traders&&claims.some(m=>m.player===player.id)){
+      if(player.builder&&(f.kind==="city"||f.kind==="road"))add("builder",f.id);
+      if(player.pig&&f.kind==="field")add("pig",f.id);
+    }
+  }
+  return out;
+}
+export function meepleOptions(state:GameState):string[] {
+  return pieceOptions(state).normal??[];
 }
 function copyScoreLedger(ledger:ScoreAward[]|undefined):ScoreAward[] {
   return (ledger??[]).map(entry=>({...entry,nodes:entry.nodes.map(node=>({...node})),
@@ -310,7 +399,7 @@ function scoreAward(state:GameState,c:FeatureComponent,final:boolean,awards:Scor
   const shields=c.kind==="city"?c.nodes.reduce((sum,n)=>sum+(n.feature.shields??0),0):0;
   const adjacentCompletedCities=c.kind==="field"?c.adjacentCityKeys.length:0;
   const units=c.kind==="monastery"?c.points:c.kind==="field"?adjacentCompletedCities:tileCount;
-  const pointsPerUnit=c.kind==="city"?(c.complete?2:1):c.kind==="field"?3:1;
+  const pointsPerUnit=c.kind==="city"?(c.nodes.some(n=>n.feature.cathedral)?(c.complete?3:0):(c.complete?2:1)):c.kind==="road"?(c.nodes.some(n=>n.feature.inn)?(c.complete?2:0):1):c.kind==="field"?3:1;
   let contextTiles:Position[]|undefined;
   if(c.kind==="monastery"){
     const {x,y}=c.nodes[0]!.tile;
@@ -337,40 +426,62 @@ function playerScoreSummary(state:GameState):PlayerScoreSummary[] {
       byKind[entry.kind]+=points;
       if(entry.timing==="during") during+=points;else final+=points;
     }
+    const tradeBonus=player.tradeBonus??0;
+    final+=tradeBonus;
     const recorded=during+final;
-    return {player:player.id,total:player.score,recorded,untracked:player.score-recorded,during,final,byKind};
+    return {player:player.id,total:player.score,recorded,untracked:player.score-recorded,during,final,byKind,...(tradeBonus?{tradeBonus}:{})};
   });
 }
 function awardAndReturn(state:GameState,c:FeatureComponent,final:boolean,components:FeatureComponent[]) {
   const men=meeplesFor(c,state.meeples);
-  if(!men.length) return;
+  const claims=men.filter(isClaim);
+  if(!claims.length)return;
   const counts=new Map<string,number>();
-  for(const m of men) counts.set(m.player,(counts.get(m.player)??0)+1);
-  const majority=Math.max(...counts.values());
-  const awards:ScoreAward["awards"]=[];
+  for(const m of claims)counts.set(m.player,(counts.get(m.player)??0)+strength(m));
+  const majority=Math.max(...counts.values()),awards:ScoreAward["awards"]=[];
   for(const player of state.players){
-    const num=counts.get(player.id)??0;
-    const wins=num===majority,points=wins?c.points:0;
-    if(num) awards.push({player:player.id,meeples:num,majority:wins,points});
+    const num=counts.get(player.id)??0,wins=num===majority;
+    const pigBonus=wins&&c.kind==="field"&&men.some(m=>m.player===player.id&&pieceOf(m)==="pig")?c.adjacentCityKeys.length:0;
+    const points=wins?c.points+pigBonus:0;
+    if(num)awards.push({player:player.id,meeples:num,majority:wins,points,...(pigBonus?{pigBonus}:{})});
     player.score+=points;
-    player.meeples+=num;
+    for(const man of men.filter(m=>m.player===player.id)){
+      const piece=pieceOf(man);
+      if(piece==="normal")player.meeples++;
+      else player[piece]=true;
+    }
   }
-  const entry=scoreAward(state,c,final,awards,components);
-  (state.scoreLedger??=[]).push(entry);
+  (state.scoreLedger??=[]).push(scoreAward(state,c,final,awards,components));
   const removed=new Set(men);
   state.meeples=state.meeples.filter(m=>!removed.has(m));
   state.scored.push(c.key);
 }
 function scoreCompleted(state:GameState) {
-  const done=new Set(state.scored);
-  const components=analyze(state.board).components;
-  for(const c of components) if(c.complete && c.kind!=="field" && !done.has(c.key)) awardAndReturn(state,c,false,components);
+  const done=new Set(state.scored),components=analyze(state.board).components;
+  for(const c of components)if(c.complete&&c.kind!=="field"&&!done.has(c.key)){
+    // Goods go to the player who completed the city, even if it is unclaimed or rival-owned.
+    if(state.expansions?.traders&&c.kind==="city"&&!(state.claimedGoods??[]).includes(c.key)){
+      const goods=c.nodes.flatMap(n=>n.feature.goods??[]);
+      const player=state.players.find(p=>p.id===state.currentPlayer)!;
+      if(goods.length){
+        for(const good of goods)(player.goods??=emptyGoods())[good]++;
+        (state.claimedGoods??=[]).push(c.key);
+      }
+    }
+    awardAndReturn(state,c,false,components);
+  }
 }
 function finish(state:GameState) {
-  const done=new Set(state.scored);
-  const components=analyze(state.board).components;
-  for(const c of components) if(!done.has(c.key)) awardAndReturn(state,c,true,components);
-  state.phase="finished"; state.currentTile=null; state.lastPlaced=null; state.deck=[];
+  const done=new Set(state.scored),components=analyze(state.board).components;
+  for(const c of components)if(!done.has(c.key))awardAndReturn(state,c,true,components);
+  if(state.expansions?.traders){
+    for(const standing of goodsStandings(state.players))for(const award of standing.awards){
+      if(!award.points)continue;
+      const p=state.players.find(p=>p.id===award.player)!;
+      p.score+=award.points;p.tradeBonus=(p.tradeBonus??0)+award.points;
+    }
+  }
+  state.phase="finished";state.currentTile=null;state.lastPlaced=null;state.deck=[];state.extraTurn=false;state.builderTriggered=false;
 }
 function draw(state:GameState) {
   // Preserve the last placement for the shared board highlight while the next
@@ -391,31 +502,46 @@ function randomIndex(max:number) {
 function shuffle<T>(list:T[]):T[] { for(let i=list.length-1;i>0;i--){const j=randomIndex(i+1);[list[i],list[j]]=[list[j]!,list[i]!];}return list; }
 export function createGame(players:string[], options:GameOptions={}):GameState {
   if(players.length<2 || players.length>MAX_PLAYERS || new Set(players).size!==players.length || players.some(p=>typeof p!=="string" || !p)) throw new Error("INVALID_PLAYERS");
-  // Short party deck deterministically includes every base tile class, then fills from the same weighted mix.
-  const pool=Object.entries(TILE_COUNTS).flatMap(([id,count])=>id==="start"?[]:Array(count).fill(id) as string[]);
-  let deck=shuffle(pool);
-  if(options.short){
-    const unique=Object.keys(TILE_COUNTS).filter(id=>id!=="start");
-    const extra=deck.filter((id,i)=>deck.indexOf(id)!==i);
-    deck=shuffle([...unique,...extra.slice(0,(players.length>5?Math.ceil(35/players.length)*players.length:35)-unique.length)]);
-  }
+  const expand=(counts:Record<string,number>)=>Object.entries(counts).flatMap(([id,count])=>id==="start"?[]:Array(count).fill(id) as string[]);
+  const count=tileDeckCounts(players.length,options);
+  const select=(pool:string[],size:number,criteria:((id:string)=>boolean)[])=>{
+    const available=shuffle([...pool]),picked:string[]=[];
+    for(const criterion of criteria){
+      if(picked.length>=size)break;
+      const i=available.findIndex(criterion);
+      if(i>=0)picked.push(available.splice(i,1)[0]!);
+    }
+    return [...picked,...available.slice(0,size-picked.length)];
+  };
+  const base=expand(TILE_COUNTS),inns=expand(expansionCounts.inns),traders=expand(expansionCounts.traders);
+  const everyBase=Object.keys(TILE_COUNTS).filter(id=>id!=="start").map(key=>(id:string)=>id===key);
+  const has=(pred:(f:FeatureDef)=>boolean)=>(id:string)=>getTileDef(id).features.some(pred);
+  const deck=options.short?shuffle([
+    ...select(base,count.base,everyBase),
+    ...select(inns,count.inns,[has(f=>!!f.inn),has(f=>!!f.cathedral),has(f=>!!f.inn)]),
+    ...select(traders,count.traders,GOODS.map(g=>has(f=>!!f.goods?.includes(g))))
+  ]):shuffle([...base,...(options.inns?inns:[]),...(options.traders?traders:[])]);
   const state:GameState={
-    board:[{x:0,y:0,tileId:"start",rotation:0}],players:players.map(id=>({id,score:0,meeples:7})),deck,
+    board:[{x:0,y:0,tileId:"start",rotation:0}],players:players.map(id=>({id,score:0,meeples:7,...(options.inns?{large:true}:{}),...(options.traders?{builder:true,pig:true,goods:emptyGoods()}: {})})),deck,
     currentPlayer:players[0]!,phase:"tile",currentTile:null,lastPlaced:null,meeples:[],scored:[],scoreLedger:[],discarded:0,simplified:!!options.simplified,
+    ...(options.inns||options.traders?{expansions:{inns:!!options.inns,traders:!!options.traders},claimedGoods:[],extraTurn:false,builderTriggered:false}:{}),
   };
   draw(state);return state;
 }
 function makeCopy(s:GameState):GameState {
-  return {...s, board:s.board.map(t=>({...t})), players:s.players.map(p=>({...p})),deck:[...s.deck],meeples:s.meeples.map(m=>({...m})),scored:[...s.scored],scoreLedger:copyScoreLedger(s.scoreLedger),lastPlaced:s.lastPlaced?{...s.lastPlaced}:null };
+  return {...s, board:s.board.map(t=>({...t})), players:s.players.map(p=>({...p,...(p.goods?{goods:{...p.goods}}:{})})),claimedGoods:s.claimedGoods?[...s.claimedGoods]:undefined,deck:[...s.deck],meeples:s.meeples.map(m=>({...m})),scored:[...s.scored],scoreLedger:copyScoreLedger(s.scoreLedger),lastPlaced:s.lastPlaced?{...s.lastPlaced}:null };
 }
 function advanceTurn(state:GameState) {
+  state.extraTurn=false;state.builderTriggered=false;
   const i=state.players.findIndex(p=>p.id===state.currentPlayer);
   state.currentPlayer=state.players[(i+1)%state.players.length]!.id;
   draw(state);
 }
 function resolveTurn(state:GameState) {
+  const bonus=state.builderTriggered&&!state.extraTurn;
   scoreCompleted(state);
-  advanceTurn(state);
+  if(bonus){state.extraTurn=true;state.builderTriggered=false;draw(state);}
+  else advanceTurn(state);
 }
 export function applyGameAction(state:GameState,player:string,action:GameAction):GameState {
   if(state.currentPlayer!==player) throw new Error("NOT_YOUR_TURN");
@@ -428,15 +554,25 @@ export function applyGameAction(state:GameState,player:string,action:GameAction)
       if(!isLegalPlacement(state.board,state.currentTile,{x,y,rotation})) throw new Error("ILLEGAL_PLACEMENT");
       next.board.push({x,y,tileId:state.currentTile,rotation});
       next.lastPlaced={x,y}; next.currentTile=null; next.phase="meeple";
+      if(next.expansions?.traders&&!next.extraTurn){
+        const graph=analyze(next.board);
+        next.builderTriggered=next.meeples.some(m=>{
+          if(m.player!==player||pieceOf(m)!=="builder")return false;
+          const component=graph.byNode.get(featureKey(m.x,m.y,m.featureId));
+          return !!component&&component.nodes.some(n=>n.tile.x===x&&n.tile.y===y);
+        });
+      }
       // Nothing to claim: settle completed features and pass the turn atomically.
-      if(!meepleOptions(next).length) resolveTurn(next);
+      if(!Object.values(pieceOptions(next)).some(list=>list.length)) resolveTurn(next);
       return next;
     }
     case "PLACE_MEEPLE": {
       if(state.phase!=="meeple" || !state.lastPlaced) throw new Error("WRONG_PHASE");
-      if(!meepleOptions(state).includes(action.featureId)) throw new Error("ILLEGAL_MEEPLE");
-      next.meeples.push({player,x:state.lastPlaced.x,y:state.lastPlaced.y,featureId:action.featureId});
-      next.players.find(p=>p.id===player)!.meeples--;
+      const piece=action.piece??"normal";
+      if(!pieceOptions(state)[piece]?.includes(action.featureId))throw new Error("ILLEGAL_MEEPLE");
+      next.meeples.push({player,x:state.lastPlaced.x,y:state.lastPlaced.y,featureId:action.featureId,...(piece==="normal"?{}:{piece})});
+      const owner=next.players.find(p=>p.id===player)!;
+      if(piece==="normal")owner.meeples--;else owner[piece]=false;
       resolveTurn(next); return next;
     }
     case "SKIP_MEEPLE": {
@@ -455,7 +591,8 @@ export function publicGame(state:GameState):PublicGame {
   return {
     scoreLedger:copyScoreLedger(state.scoreLedger),
     ...(state.phase==="finished"?{scoreSummary:playerScoreSummary(state)}:{}),
-    board:state.board.map(t=>({...t})),players:state.players.map(p=>({...p})),currentPlayer:state.currentPlayer,
+    board:state.board.map(t=>({...t})),players:state.players.map(p=>({...p,...(p.goods?{goods:{...p.goods}}:{})})),currentPlayer:state.currentPlayer,
+    ...(state.expansions?{expansions:{...state.expansions},pieceOptions:pieceOptions(state),extraTurn:!!state.extraTurn}:{}),
     phase:state.phase,currentTile:state.currentTile,remaining:state.deck.length+(state.currentTile?1:0),
     legalPlacements:state.phase==="tile"&&state.currentTile?legalPlacements(state.board,state.currentTile):[],
     meepleOptions:meepleOptions(state),lastPlaced:state.lastPlaced?{...state.lastPlaced}:null,

@@ -23,3 +23,10 @@
  .host-match.reviewing .review-event{flex-shrink:0}
 }
 @media(max-width:740px){.review-detail{scroll-margin-top:calc(clamp(230px,40dvh,350px) + 10px)}.mobile-match.reviewing .match-heading{flex-wrap:wrap}.mobile-match.reviewing .match-meta{width:100%;justify-content:space-between}}
+.tk-result-goods{background:#f1ead8;border:1px solid #ab987050;border-radius:8px;padding:7px;min-width:0;text-align:left}
+.tk-result-goods summary{cursor:pointer;font-weight:800;font-size:.83rem;color:#285443}
+.tk-goods-breakdown{display:grid;gap:5px;margin-top:6px;max-height:180px;overflow:auto;scrollbar-width:thin}
+.tk-goods-breakdown-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:5px;align-items:center;padding:5px;background:#fff8e9;border-radius:6px;color:#23473d}
+.tk-goods-breakdown-row b,.tk-goods-breakdown-row small{display:block;font-size:.75rem;overflow-wrap:anywhere}
+.tk-goods-breakdown-row small{font-weight:400;line-height:1.2}
+.tk-goods-breakdown-row strong{color:#256245;font-size:.9rem}

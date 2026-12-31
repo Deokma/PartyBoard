@@ -355,6 +355,10 @@ export class Room extends DurableObject<Env> {
         if(value.short!==undefined){if(typeof value.short!=="boolean")return fail(400,"Invalid short setting");s.short=value.short;}
         if(value.assistance!==undefined){if(typeof value.assistance!=="boolean")return fail(400,"Invalid assistance setting");s.assistance=value.assistance;}
         if(value.simplified!==undefined){if(typeof value.simplified!=="boolean")return fail(400,"Invalid simplified setting");s.simplified=value.simplified;}
+        for(const key of ["inns","traders"] as const)if(value[key]!==undefined){
+          if(room.gameId!=="tile-kingdom"||typeof value[key]!=="boolean")return fail(400,"Invalid expansion setting");
+          s[key]=value[key];
+        }
         if(value.timerSeconds!==undefined){
           if(typeof value.timerSeconds!=="number"||!Number.isInteger(value.timerSeconds)||value.timerSeconds<0||value.timerSeconds>600||(value.timerSeconds>0&&value.timerSeconds<10)) return fail(400,"Invalid timer");
           s.timerSeconds=value.timerSeconds;
@@ -415,14 +419,14 @@ export class Room extends DurableObject<Env> {
     if(session.role!=="player")return fail(403,"Player permission required");
     if(room.status!=="IN_GAME"||room.paused||!room.game)return fail(409,"Game is not running");
     const adapter=requireGame(room.gameId);
-    const previous=adapter.turn(room.game).player;
+    const previousTurn=adapter.turn(room.game);const previous=previousTurn.player;
     try{room.game=adapter.apply(room.game,session.id,action);}catch(e){return fail(409,e instanceof Error?e.message.slice(0,200):"Illegal move");}
     const turn=adapter.turn(room.game);
     if(turn.finished){room.status="FINISHED";room.paused=false;}
     const changedRound=Boolean(adapter.acceptsConcurrent&&!adapter.acceptsConcurrent(room.game,action));
     const reset=adapter.automaticRound&&room.settings.timerSeconds>0
-      ?changedRound
-      :previous!==turn.player||changedRound;
+      ?changedRound||previousTurn.turnKey!==turn.turnKey
+      :previous!==turn.player||previousTurn.turnKey!==turn.turnKey||changedRound;
     this.setDeadline(room,reset);
   }
   async webSocketClose(socket:WebSocket):Promise<void> {

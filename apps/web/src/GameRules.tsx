@@ -40,7 +40,7 @@ export const GUIDES:readonly Guide[]=[
    ['Остальные карты достанутся соседу. В первой и третьей эпохах карты уходят влево, во второй — вправо. В конце эпохи последняя карта уходит в сброс, охрана приносит очки, а вы получаете новую руку, если игра продолжается.','The other cards pass to a neighbor. Hands move left in eras I and III and right in II. At era end the last card is discarded, guards score and the next era starts with fresh hands.'],
  ],
  example:['Театр стоит 1 монету и требует дерево и камень. Без мастерских вы заплатите 3. Если уже построили рощу и печь, платите только 1. Дерево и камень останутся для следующих строек.','A theater costs 1 coin and needs wood and stone. With neither, pay 3. With a grove and a kiln, pay only 1. Both materials are available for later builds too.'],
- tip:['Перед передачей посмотрите на города соседей. Иногда лучше продать карту, которая дала бы сопернику много очков, и накопить на свою следующую постройку.','Check neighboring cities before passing. Selling a card can keep a big scoring opportunity away from a rival and help fund your next building.']}
+ tip:['Перед передачей посмотрите на города соседей. Иногда лучше продать карту, которая дала бы сопернику много очков, и накопить на свою следующую постройку.','Check neighboring cities before passing. Selling a card can keep a big scoring opportunity away from a rival and help fund your next building.']},
 ];
 const extraRules: Partial<Record<GameId, readonly {title: Pair; text: Pair}[]>> = {
   'loot-betrayal': [
@@ -85,6 +85,16 @@ export function RulesContent({t,gameId,compact=false}:{t:Copy;gameId?:string;com
     {extraRules[g.id]?.map(({title,text})=><details key={title[1]} className="rules-question">
       <summary>{pick(title,ru)}</summary><p>{pick(text,ru)}</p>
     </details>)}
+    {g.id==='tile-kingdom'&&<section className="tk-dlc-guide"><h3>{ru?'Дополнения (по желанию)':'Optional expansions'}</h3>
+      <article><h4>♜ {ru?'Трактиры и соборы':'Inns & Cathedrals'}</h4>
+        <div className="tk-guide-equations"><span>↝ 3 × 2 = <b>6</b></span><span>▥ 4 × 3 = <b>12</b></span><span>♟ = ●●</span></div>
+        <p>{ru?'Завершённые дороги с трактиром стоят два очка за плитку, города с собором — три за плитку и герб. Если не успеете завершить объект, он принесёт ноль. Большая фигурка считается за две при определении большинства.':'An inn road scores twice per tile and a cathedral city scores three per tile and shield. Unfinished bonus features score zero. A large meeple counts as two for the majority.'}</p>
+      </article>
+      <article><h4>⚒ {ru?'Купцы и строители':'Traders & Builders'}</h4>
+        <div className="tk-guide-equations"><span>🍷 🌾 🧵 <b>+10</b></span><span>⚒ 1 → 2</span><span>🐷 3 → 4</span></div>
+        <p>{ru?'Закрывайте города с товарами, даже чужие. В финале каждый лидер по вину, зерну или ткани получает 10 очков за этот товар. Строитель на вашем городе или дороге даёт второй ход при дальнейшем расширении, а свинка на вашем поле приносит дополнительное очко за каждый соседний завершённый город при большинстве.':'Close cities with goods, even rivals’ cities. Each leader in wine, grain or cloth earns 10 points at the end. Your builder gives one bonus turn when you later extend its city or road. Your pig adds one point per completed neighboring city if you win the field majority.'}</p>
+      </article>
+    </section>}
     <p className="rules-tip">{pick(g.tip,ru)}</p>
   </div>;
 }

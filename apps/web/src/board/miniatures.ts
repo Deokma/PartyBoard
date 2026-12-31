@@ -1,5 +1,5 @@
 import { TILE_DEFS, type TileDef } from '../../../../packages/games/tile-kingdom/src/index';
-import { featureAnchor, rotatePoint } from './art';
+import { drawExpansionIcons, featureAnchor, rotatePoint } from './art';
 import { roadCurves, roadPoint, roadPath, roadRut, roadSeam, sampleRoad, hasTerminalVillage, terminalPoint, paintBevel } from './roads';
 import grassUrl from '../art/terrain-grass.webp';
 import stoneUrl from '../art/terrain-stone.webp';
@@ -120,6 +120,7 @@ export function surfaceFor(tileId:string,maps:MaterialImages,s=512):HTMLCanvasEl
       const [x,y]=featureAnchor(f);ctx.save();ctx.beginPath();ctx.roundRect(x-13,y-12,26,24,2);ctx.clip();stonePaving(ctx,maps.stone);ctx.restore();
     }
   }
+  drawExpansionIcons(ctx,def);
   // Board outlines are interrupted where adjoining roads must join.
   paintBevel(ctx,def,.15,'#e7e0b370','#393d29a0',.3,.3);
   return c;
@@ -200,6 +201,20 @@ export function miniatureFor(tileId:string):Piece[]{
       if(towerPositions.some(([u,v])=>Math.hypot(a-u,b-v)<6))continue;
       house(out,a,b,.065+random()*.031,.066+random()*.029,.055+random()*.035,random);
     }
+    if(c.f.cathedral){
+      const [x,z]=featureAnchor(c.f);
+      house(out,x,z,.15,.13,.18,random,true);
+      for(const dx of [-5,5]){
+        out.push(item('masonry',x+dx,z,top,.061,.23,.061,'#e5d7bc'));
+        out.push(item('spire',x+dx,z,top+.23,.074,.10,.074,'#375c78'));
+      }
+    }
+    if(c.f.goods?.length){
+      const [x,z]=featureAnchor(c.f);
+      const color={wine:'#8a3853',grain:'#e2b64b',cloth:'#408b88'}[c.f.goods[0]!];
+      out.push(item('wood',x,z,top,.09,.08,.09,color));
+      out.push(item('brass',x,z,top+.08,.075,.015,.075,color));
+    }
     if(c.f.shields){
       const [x,z]=featureAnchor(c.f);
       tower(out,x,z,.17,.041,true);
@@ -207,6 +222,13 @@ export function miniatureFor(tileId:string):Piece[]{
       out.push(item('banner',x+2.1,z,top+.274,.044,.024,.004,'#40728b'));
       out.push(item('brass',x+1.9,z,top+.28,.006,.014,.006,'#e6c876'));
     }
+  }
+  for(const f of roads)if(f.inn){
+    const [x,z]=featureAnchor(f);
+    // Keep the new building off the road path, within this tile.
+    const candidates:[[number,number],[number,number],[number,number],[number,number]]=[[x+13,z],[x-13,z],[x,z+13],[x,z-13]];
+    const spot=candidates.find(([a,b])=>isFree(a,b));
+    if(spot){house(out,spot[0],spot[1],.11,.095,.09,random);out.push(item('banner',spot[0],spot[1],top+.13,.045,.045,.009,'#b67a38'));}
   }
   for(const [x,z] of monasteries){
     house(out,x,z,.18,.16,.13,random,true);

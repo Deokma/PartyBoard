@@ -288,6 +288,20 @@ function roadEnds(ctx:CanvasRenderingContext2D,roads:Feature[],random:()=>number
     ellipse(ctx,50,55.4,1.7,1.45,'#706d56');ellipse(ctx,50,55.25,1.1,.94,'#799a8e');
   }
 }
+export function drawExpansionIcons(ctx:CanvasRenderingContext2D,def:TileDef|undefined){
+ if(!def)return;
+ for(const f of def.features){
+   const icons:string[]=[...(f.inn?['II']:[]),...(f.cathedral?['III']:[]),...(f.goods??[]).map(g=>({wine:'🍷',grain:'🌾',cloth:'🧵'}[g]))];
+   if(!icons.length)continue;
+   const [ax,ay]=featureAnchor(f);
+   const x=clamp(ax+8,12,88),y=clamp(ay-9,12,88);
+   ctx.save();ctx.translate(x,y);
+   ctx.fillStyle=f.inn?'#6c4a24':f.cathedral?'#203f5b':'#743842';
+   ctx.strokeStyle='#ffdfa1';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-8,-6.8,16,13.6,3);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#fff5d5';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 8px sans-serif';ctx.fillText(icons.join(''),0,0);
+   ctx.restore();
+ }
+}
 export function tileCanvas(tileId:string):HTMLCanvasElement {
   const existing=memo.get(tileId);if(existing)return existing;
   const canvas=document.createElement('canvas');canvas.width=TILE_TEXTURE_SIZE;canvas.height=TILE_TEXTURE_SIZE;
@@ -311,6 +325,7 @@ export function tileCanvas(tileId:string):HTMLCanvasElement {
     def.features.filter(f=>f.kind==='city').forEach(f=>drawCity(ctx,f,random));
     def.features.filter(f=>f.kind==='monastery').forEach(f=>monastery(ctx,f,random));
   }
+  drawExpansionIcons(ctx,def);
   // Open road ports remain continuous across tile seams.
   paintBevel(ctx,def,.25,'#fff0be83','#292c1992',.36,.49);
   memo.set(tileId,canvas);return canvas;

@@ -109,3 +109,31 @@
   .mobile-match .turn-panel {animation:turn-in .2s ease-out}
   @keyframes turn-in {from {transform:translateY(6px);opacity:.4}}
 }
+
+.tk-piece-options{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}
+.tk-piece-options button{min-height:44px;background:#f9f2dc;border:1px solid #9b8254;border-radius:9px;display:flex;align-items:center;gap:6px;padding:8px;color:#233f34;font-size:.8rem;text-align:left}
+.tk-piece-options button.selected{border:2px solid #256444;background:#dbe8cd}
+.tk-piece-options button span{font-size:1.25rem}
+.tk-goods{display:flex;gap:8px;flex-wrap:wrap;font-size:.9rem;align-items:center}
+.tk-mobile-goods{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;margin:6px 0}
+.tk-bonus-help{display:grid;gap:4px;padding:6px 8px;background:#f1dfb2;border-radius:7px;color:#45351e;font-size:.78rem}
+.tk-extra-turn{display:inline-block;background:#e4c37b;color:#352611;padding:4px 8px;border-radius:8px;margin-right:8px;font-size:.78rem}
+
+.tk-mobile-goods{display:grid;grid-template-columns:1fr;gap:4px;padding:8px 12px}
+.tk-mobile-goods .tk-goods{justify-content:center;flex-wrap:nowrap;gap:16px}
+.tk-mobile-goods small{font-size:.73rem;text-align:center;line-height:1.2}
+.tk-special-supply{display:flex;gap:10px;justify-content:center}
+.tk-special-supply span{font-size:.84rem;padding:2px 6px;border-radius:6px;background:#e8e5d4}
+.tk-special-supply .used{opacity:.42}
+
+.tk-piece-options button{min-width:0;align-items:flex-start;white-space:normal;overflow-wrap:anywhere}
+.tk-piece-options button div{min-width:0;flex:1;display:grid;gap:2px}
+.tk-piece-options button b{font-size:.82rem;line-height:1.15}
+.tk-piece-options button small{font-size:.68rem;line-height:1.2;font-weight:400}
+.tk-piece-options button:disabled{opacity:1;background:#eee9dc;color:#6f756a;border-style:dashed;cursor:not-allowed}
+.tk-piece-options button:disabled span{opacity:.55}
+.tk-goods-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}
+.tk-goods-card{background:#efe9d9;border:1px solid #cfc5a7;border-radius:7px;padding:5px 3px;min-width:0;display:grid;justify-items:center;gap:2px;text-align:center;font-size:.75rem}
+.tk-goods-card.leading{background:#dce9d4;border-color:#55906a}
+.tk-goods-card strong{font-size:1.06rem}
+.tk-goods-card small{max-width:100%;overflow-wrap:anywhere;font-size:.65rem;line-height:1.15}

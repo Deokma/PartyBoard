@@ -261,12 +261,14 @@ class BoardScene {
     }
     const currentMeeples=new Set<string>();
     for(const m of game.meeples){
-      const mk=[m.x,m.y,m.player,m.featureId].join(':');currentMeeples.add(mk);
+      const mk=[m.x,m.y,m.player,m.featureId,m.piece??'normal'].join(':');currentMeeples.add(mk);
       const tile=game.board.find(t=>t.x===m.x&&t.y===m.y);
       const f=tile&&TILE_DEFS[tile.tileId]?.features.find(f=>f.id===m.featureId);
       if(!tile||!f)continue;
       const [x,y]=rotatePoint(featureAnchor(f),tile.rotation);
-      const piece=marker(colorFor(m.player,props.colors));
+      const color=colorFor(m.player,props.colors);
+      const piece=m.piece==="pig"?new Graphics().ellipse(0,0,9,6).fill(color).stroke({color:'#3b3023',width:1.5}).circle(8,0,4).fill(color).stroke({color:'#3b3023',width:1}):m.piece==="builder"?new Graphics().roundRect(-8,-10,16,20,3).fill(color).stroke({color:'#3b3023',width:1.4}).moveTo(-5,-4).lineTo(5,4).stroke({color:'#fff1d2',width:2}).moveTo(0,-7).lineTo(6,-1).stroke({color:'#fff1d2',width:2}):marker(color);
+      if(m.piece==="large")piece.scale.set(1.35);
       piece.position.set(tile.x*size+x,tile.y*size+y);
       this.overlay.addChild(piece);
       if(!this.reducedMotion&&this.initialized&&!this.previousMeeples.has(mk)){

@@ -11,7 +11,7 @@ export interface GameAdapter {
   create(players: string[], settings: RoomSettings): unknown;
   apply(state: unknown, player: string, action: Readonly<Record<string, unknown>>): unknown;
   view(state: unknown, viewer?: string): unknown;
-  turn(state: unknown): { player: string; finished: boolean };
+  turn(state: unknown): { player: string; finished: boolean; turnKey?:string };
   automaticTurn(state: unknown): unknown;
   /** Optional shared timer: resolve the current simultaneous round in one transition. */
   automaticRound?(state: unknown): unknown;
@@ -19,7 +19,7 @@ export interface GameAdapter {
 }
 const tileKingdom: GameAdapter = {
   id: "tile-kingdom",
-  create: (players, settings) => tile.createGame(players, { short:settings.short, simplified:settings.simplified }),
+  create: (players, settings) => tile.createGame(players, { short:settings.short, simplified:settings.simplified, inns:settings.inns, traders:settings.traders }),
   apply: (state, player, action) => {
     // Core protocol validation already checked the shape and numeric bounds. The
     // authoritative engine still independently checks legality and turn order.
@@ -29,7 +29,7 @@ const tileKingdom: GameAdapter = {
   view: state => tile.publicGame(state as tile.GameState),
   turn: state => {
     const s=state as tile.GameState;
-    return {player:s.currentPlayer, finished:s.phase==="finished"};
+    return {player:s.currentPlayer, finished:s.phase==="finished",turnKey:s.extraTurn?"bonus":undefined};
   },
   automaticTurn: state => tile.autoTurn(state as tile.GameState)
 };

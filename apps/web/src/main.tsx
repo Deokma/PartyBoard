@@ -154,23 +154,36 @@ function App(){
  const doJoin=async(code:string,nickname:string,color:string)=>{if(working)return;setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const go=(dest:string)=>{setFatal('');nav(dest)};
  const backToMenu=()=>{setNewSession(null);go('/')};
+ const leaveForHome=useRef(false);
+ const goHome=()=>{location.assign(import.meta.env.BASE_URL)};
  useEffect(()=>{
-   if(room.ended==='Left'){setNewSession(null);setFatal('');nav('/')}
+   if(room.ended==='Left'){
+     const home=leaveForHome.current;leaveForHome.current=false;
+     setNewSession(null);setFatal('');
+     if(home)goHome();else nav('/');
+   }
  },[room.ended]);
- const exit=()=>{
-   if(!session)return;
+ useEffect(()=>{if(room.error&&!room.pending)leaveForHome.current=false},[room.error,room.pending]);
+ const leave=(home=false)=>{
+   if(!session){if(home)goHome();return}
    // During a match the server preserves the seat and its turn order. Closing
    // just this socket keeps the same reconnect path as a suspended phone.
    if(session.role==='player'&&room.state?.status!=='LOBBY'){
      if(!confirm(t.disconnectConfirm))return;
      setNewSession(null);
-     go('/join?code='+session.code);
+     if(home)goHome();else go('/join?code='+session.code);
      return;
    }
    if(!confirm(session.role==='host'?t.closeConfirm:t.leaveConfirm))return;
    // Only the Worker's acknowledgement releases the seat. A delayed or
    // rejected LEAVE must not strand the host outside an active room.
-   if(!room.send({type:'LEAVE'}))room.setError(t.waitBeforeLeaving);
+   if(room.send({type:'LEAVE'}))leaveForHome.current=home;
+   else room.setError(t.waitBeforeLeaving);
+ };
+ const exit=()=>leave();
+ const brandClick=()=>{
+   if(!session||room.ended||room.state?.status==='CLOSED')goHome();
+   else leave(true);
  };
  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"})},[mode]);
  const isRoom=Boolean(role&&session);
@@ -183,7 +196,7 @@ function App(){
  const currentGame=gameById(room.state?.gameId??gameId);
  useEffect(()=>{document.title=mode==='host'||isRoom?currentGame.name+' · PartyBoard':'PartyBoard'},[currentGame,mode,isRoom]);
  return <div data-game={currentGame.id} style={themeFor(currentGame,role==='player')} className={'app '+(isRoom?(role==='host'?'host-shell':'player-shell'):'home-shell')}>
-  <header className="topbar"><button className="brand" onClick={()=>!isRoom&&go('/')} aria-label="PartyBoard"><img className="brand-mark" src={queen} alt="" aria-hidden="true"/><span>Party<span>Board</span></span></button>
+  <header className="topbar"><button className="brand" onClick={brandClick} aria-label="PartyBoard"><img className="brand-mark" src={queen} alt="" aria-hidden="true"/><span>Party<span>Board</span></span></button>
    <div className="top-controls">{isRoom&&<span className={'connection '+room.connection} data-testid="connection-status"><i/>{t[room.connection==='online'?'connected':room.connection]}</span>}
    {isRoom&&role==='host'&&<button className="icon-btn full" title={t.fullscreen} aria-label={t.fullscreen} onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.()}}><Icon name="fullscreen"/></button>}
    <RulesDialog t={t} gameId={room.state?.gameId??gameId} active={room.state?.status==='IN_GAME'}/><details className="audio"><summary title={t.sound}><Icon name={sound?'sound':'muted'}/></summary><label>{t.volume}<input aria-label={t.volume} type="range" min="0" max="100" value={sound} onChange={e=>setSound(+e.target.value)}/></label></details>

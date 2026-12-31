@@ -305,8 +305,9 @@ export class ThreeScene {
       const {x,z,standY}=pos,h=Math.max(.018,standY-.066);
       this.append(stems,x,.066+h/2,z,1,h,1,0);
       this.append(stands,x,standY+.012,z,1,1,1,0);
-      this.append(pieces,x,standY+.025,z,.18,.18,.18,0,playerColor(m.player,this.gameProps.colors));
-      if(!this.first&&!this.reduced&&!this.previousPieces.has([m.x,m.y,m.player,m.featureId].join(':'))){
+      const [sx,sy,sz]=m.piece==="large"?[.25,.25,.25]:m.piece==="pig"?[.22,.10,.15]:m.piece==="builder"?[.13,.25,.13]:[.18,.18,.18];
+      this.append(pieces,x,standY+.025,z,sx,sy,sz,0,playerColor(m.player,this.gameProps.colors));
+      if(!this.first&&!this.reduced&&!this.previousPieces.has([m.x,m.y,m.player,m.featureId,m.piece??'normal'].join(':'))){
         for(const batch of [stems,stands,pieces])this.arrivals.add(batch.mesh,batch.count-1,'figure');
       }
     }
@@ -403,7 +404,7 @@ export class ThreeScene {
     this.gameProps=props;
     const game=props.game;if(!game){this.clearInstances(this.terrain);this.clearInstances(this.figures);this.clearInstances(this.accents);this.drawScore(props);this.scoreHash="";this.clearPulses();this.labels.clear();this.first=true;this.invalidate();return;}
     const bh=game.board.map(t=>[t.x,t.y,t.tileId,t.rotation].join(':')).join('|');
-    const fh=game.meeples.map(t=>[t.x,t.y,t.player,t.featureId,playerColor(t.player,props.colors)].join(':')).join('|');
+    const fh=game.meeples.map(t=>[t.x,t.y,t.player,t.featureId,t.piece??'normal',playerColor(t.player,props.colors)].join(':')).join('|');
     const last=game.lastPlaced?key(game.lastPlaced):'';
     const newKeys=new Set(game.board.map(key));
     // Reconnect snapshots may include many turns. Draw that state directly,
@@ -443,7 +444,7 @@ export class ThreeScene {
       this.rebuildFigures(game);this.figureHash=fh;
       const current=new Set<string>();
       for(const m of game.meeples){
-        const id=[m.x,m.y,m.player,m.featureId].join(':');current.add(id);
+        const id=[m.x,m.y,m.player,m.featureId,m.piece??'normal'].join(':');current.add(id);
         if(!this.first&&!this.previousPieces.has(id)){
           const t=game.board.find(t=>t.x===m.x&&t.y===m.y),p=t&&this.featureWorld(t,m.featureId);
           if(p)this.makePulse(p.x,p.standY+.023,p.z,.10,playerColor(m.player,props.colors),1000);

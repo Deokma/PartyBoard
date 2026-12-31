@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  TILE_COUNTS,TILE_DEFS,applyGameAction,autoTurn,createGame,featureComponents,isLegalPlacement,
+  TILE_COUNTS,TILE_DEFS,EXPANSION_COUNTS,GOODS,goodsStandings,tileDeckCounts,pieceOptions,applyGameAction,autoTurn,createGame,featureComponents,isLegalPlacement,
   legalPlacements,meepleOptions,publicGame,rotateAnchor,rotatedEdge,rotatePort,
   type GameState,type PlacedTile,type Meeple,
 } from "./index";
@@ -20,7 +20,7 @@ const end=(s:GameState)=>applyGameAction(s,s.currentPlayer,{type:"END_TURN"});
 describe("tile definitions and placement",()=>{
   it("uses 72 tiles, including start, with all ports uniquely and correctly assigned",()=>{
     expect(Object.values(TILE_COUNTS).reduce((a,b)=>a+b,0)).toBe(72);
-    expect(Object.keys(TILE_COUNTS).sort()).toEqual(Object.keys(TILE_DEFS).sort());
+    expect(Object.keys({...TILE_COUNTS,...EXPANSION_COUNTS.inns,...EXPANSION_COUNTS.traders}).sort()).toEqual(Object.keys(TILE_DEFS).sort());
     for(const d of Object.values(TILE_DEFS)){
       expect(d.features.flatMap(f=>f.ports).sort((a,b)=>a-b)).toEqual(Array.from({length:12},(_,i)=>i));
       expect(new Set(d.features.map(f=>f.id)).size).toBe(d.features.length);
@@ -333,5 +333,168 @@ describe("authoritative game loop",()=>{
     s=end(s);
     expect(s.discarded).toBe(1);
     expect(s.currentTile).toBe("abbey");
+  });
+});
+
+
+describe("optional classic expansions",()=>{
+  it("adds only selected tiles, initializes inventories and keeps base games unchanged",()=>{
+    for(const [inns,traders,total] of [[false,false,72],[true,false,90],[false,true,96],[true,true,114]] as const){
+      const game=createGame(["a","b"],{inns,traders});
+      expect(game.deck.length+game.board.length+Number(!!game.currentTile)).toBe(total);
+      expect(!!game.players[0]!.large).toBe(inns);
+      expect(!!game.players[0]!.builder).toBe(traders);
+      expect(!!game.players[0]!.pig).toBe(traders);
+      expect(game.deck.every(id=>!id.startsWith("inns-")||inns)).toBe(true);
+      expect(game.deck.every(id=>!id.startsWith("traders-")||traders)).toBe(true);
+    }
+    const game=createGame(["a","b"],{short:true,inns:true,traders:true});
+    expect(game.deck.length+game.board.length+Number(!!game.currentTile)).toBe(36);
+  });
+  it("keeps short games equally short, preserves each base class and all enabled special mechanics",()=>{
+    for(let n=2;n<=8;n++)for(const [inns,traders] of [[false,false],[true,false],[false,true],[true,true]]){
+      const options={short:true,inns,traders},plan=tileDeckCounts(n,options);
+      const game=createGame(Array.from({length:n},(_,i)=>"p"+i),options);
+      const cards=[...game.deck,game.currentTile!];
+      expect(cards).toHaveLength(n>5?Math.ceil(35/n)*n:35);
+      expect(plan.total).toBe(cards.length);
+      expect(cards.filter(id=>id.startsWith("inns-"))).toHaveLength(plan.inns);
+      expect(cards.filter(id=>id.startsWith("traders-"))).toHaveLength(plan.traders);
+      const base=cards.filter(id=>!id.startsWith("inns-")&&!id.startsWith("traders-"));
+      expect(base).toHaveLength(plan.base);
+      expect(new Set(base)).toEqual(new Set(Object.keys(TILE_COUNTS).filter(id=>id!=="start")));
+      for(const id of new Set(cards))expect(cards.filter(x=>x===id).length).toBeLessThanOrEqual(({...TILE_COUNTS,...EXPANSION_COUNTS.inns,...EXPANSION_COUNTS.traders})[id]!);
+      const features=cards.flatMap(id=>TILE_DEFS[id]!.features);
+      expect(features.some(f=>f.inn)).toBe(inns);
+      expect(features.some(f=>f.cathedral)).toBe(inns);
+      for(const good of GOODS)expect(features.some(f=>f.goods?.includes(good))).toBe(traders);
+    }
+  });
+  it("doubles completed inn roads and triples cathedral cities; incomplete bonuses score zero",()=>{
+    const road=[pt("abbey-road",0,-1),pt("inns-straight-inn",0,0),pt("abbey-road",0,1,2)];
+    const rs=skip(fixture(road,[man("a",0,0,"r")]));
+    expect(rs.players[0]!.score).toBe(6);
+    expect(rs.scoreLedger![0]!.pointsPerUnit).toBe(2);
+    const city=[pt("inns-cathedral-three",0,0),pt("city-cap",0,-1,2),pt("city-cap",1,0,3),pt("city-cap",-1,0,1)];
+    const cs=skip(fixture(city,[man("a",0,0,"c")]));
+    expect(cs.players[0]!.score).toBe(12);
+    expect(cs.scoreLedger![0]!.pointsPerUnit).toBe(3);
+    for(const [id,f] of [["inns-straight-inn","r"],["inns-cathedral-three","c"]]){
+      const done=skip({...fixture([pt(id!,0,0)],[man("a",0,0,f!)]),deck:[]});
+      expect(done.players[0]!.score).toBe(0);
+      expect(done.scoreLedger![0]!.pointsPerUnit).toBe(0);
+    }
+  });
+  it("large meeples count double but are returned separately from the seven regulars",()=>{
+    const board=[pt("abbey-road",0,-1),pt("straight",0,0),pt("abbey-road",0,1,2)];
+    const s=fixture(board,[{...man("a",0,-1,"r"),piece:"large"},man("b",0,1,"r")]);
+    s.expansions={inns:true};s.players[0]!.meeples=7;s.players[0]!.large=false;
+    const done=skip(s);
+    expect(done.players[0]).toMatchObject({score:3,meeples:7,large:true});
+    expect(done.players[1]).toMatchObject({score:0,meeples:7});
+    expect(done.scoreLedger![0]!.awards[0]).toMatchObject({meeples:2,majority:true});
+    const free=fixture([pt("abbey",0,0)]);free.expansions={inns:true};free.players[0]!.large=true;free.players[0]!.meeples=0;
+    expect(pieceOptions(free)).toMatchObject({large:["f","m"]});
+    const placed=applyGameAction(free,"a",{type:"PLACE_MEEPLE",featureId:"f",piece:"large"});
+    expect(placed.players[0]!.large).toBe(false);
+    expect(placed.players[0]!.meeples).toBe(0);
+    expect(()=>applyGameAction(fixture([pt("abbey",0,0)]),"a",{type:"PLACE_MEEPLE",featureId:"m",piece:"large"})).toThrow("ILLEGAL_MEEPLE");
+  });
+  it("derives per-good standings with positive ties, losing quantities, and empty categories",()=>{
+    const rows=goodsStandings([{id:"a",goods:{wine:2,grain:0,cloth:1}},{id:"b",goods:{wine:2,grain:0,cloth:3}},{id:"c"}]);
+    expect(rows[0]).toMatchObject({good:"wine",maximum:2,leaders:["a","b"],awards:[{player:"a",quantity:2,points:10},{player:"b",quantity:2,points:10},{player:"c",quantity:0,points:0}]});
+    expect(rows[1]).toMatchObject({good:"grain",maximum:0,leaders:[],awards:[{points:0},{points:0},{points:0}]});
+    expect(rows[2]).toMatchObject({good:"cloth",maximum:3,leaders:["b"],awards:[{points:0},{points:10},{points:0}]});
+  });
+  it("awards goods to the closing player even without ownership, and final tie bonuses once",()=>{
+    const board=[pt("traders-wine-city-cap",0,0),pt("city-cap",0,-1,2)];
+    const s=fixture(board,[man("b",0,0,"c")]);s.expansions={traders:true};
+    s.players.forEach(p=>p.goods={wine:0,grain:0,cloth:0});
+    s.players[2]!.goods!.wine=1;
+    const closed=skip(s);
+    expect(closed.players[0]!.goods!.wine).toBe(1);
+    expect(closed.players[1]!.score).toBe(4);
+    expect(s.players[0]!.goods!.wine).toBe(0);
+    const next=skip({...closed,phase:"meeple",deck:[]});
+    expect(next.players.map(p=>p.score)).toEqual([10,4,10]);
+    expect(next.players.map(p=>p.tradeBonus??0)).toEqual([10,0,10]);
+    expect(publicGame(next).scoreSummary?.map(p=>p.untracked)).toEqual([0,0,0]);
+    expect(autoTurn(next).players).toEqual(next.players);
+    const unclaimed=fixture(board);unclaimed.expansions={traders:true};unclaimed.deck=[];
+    expect(skip(unclaimed).players[0]!.score).toBe(10);
+  });
+  it("builder can join only one's own feature and grants at most one extra turn",()=>{
+    const board=[pt("abbey-road",0,-1),pt("straight",0,0)];
+    const s=fixture(board,[man("a",0,-1,"r")]);s.expansions={traders:true};s.players[0]!.builder=true;
+    expect(pieceOptions(s).builder).toEqual(["r"]);
+    expect(pieceOptions(s).normal).not.toContain("r");
+    const placed=applyGameAction(s,"a",{type:"PLACE_MEEPLE",featureId:"r",piece:"builder"});
+    expect(placed.currentPlayer).toBe("b");
+    expect(placed.players[0]!.builder).toBe(false);
+    expect(placed.meeples.some(m=>m.piece==="builder")).toBe(true);
+    const a={...placed,currentPlayer:"a",currentTile:"straight",phase:"tile" as const,deck:["abbey","straight"]};
+    const extended=applyGameAction(a,"a",{type:"PLACE_TILE",x:0,y:1,rotation:0});
+    expect(extended.builderTriggered).toBe(true);
+    const bonus=skip(extended);
+    expect(bonus).toMatchObject({currentPlayer:"a",extraTurn:true,phase:"tile",currentTile:"straight"});
+    const again=applyGameAction(bonus,"a",{type:"PLACE_TILE",x:0,y:2,rotation:0});
+    expect(skip(again)).toMatchObject({currentPlayer:"b",extraTurn:false});
+    const rival={...s,currentPlayer:"b",players:s.players.map(p=>({...p,builder:true}))};
+    expect(pieceOptions(rival).builder).toBeUndefined();
+  });
+  it("automatically draws an identical tile on a builder turn with no meeple options",()=>{
+    const s=fixture([pt("abbey-road",0,-1),pt("straight",0,0)],[man("a",0,-1,"r"),{...man("a",0,0,"r"),piece:"builder"}]);
+    s.expansions={traders:true};s.simplified=true;s.players[0]!.builder=false;s.players[0]!.meeples=6;
+    const before={...s,currentPlayer:"a",phase:"tile" as const,currentTile:"straight",deck:["abbey","straight"]};
+    const after=applyGameAction(before,"a",{type:"PLACE_TILE",x:0,y:1,rotation:0});
+    expect(after).toMatchObject({currentPlayer:"a",phase:"tile",currentTile:"straight",extraTurn:true});
+    expect(after.board.length).toBe(before.board.length+1);
+  });
+  it("returns builder on completion without adding claiming influence",()=>{
+    const s=fixture([pt("abbey-road",0,-1),pt("straight",0,0),pt("abbey-road",0,1,2)],
+        [man("a",0,-1,"r"),{...man("a",0,0,"r"),piece:"builder"},man("b",0,1,"r")]);
+    s.expansions={traders:true};s.players[0]!.meeples=6;s.players[0]!.builder=false;
+    const r=skip(s);
+    expect(r.players[0]).toMatchObject({score:3,meeples:7,builder:true});
+    expect(r.players[1]!.score).toBe(3);
+  });
+  it("pig increases only its owner's winning final farm score",()=>{
+    const board=[pt("city-twins",0,0),pt("city-cap",0,-1,2),pt("city-cap",0,1),pt("abbey",1,0),pt("abbey",1,1),pt("abbey",1,-1)];
+    const s=fixture(board,[man("a",0,0,"f"),{...man("a",1,1,"f"),piece:"pig"},man("b",1,-1,"f")]);
+    s.expansions={traders:true};s.players[0]!.meeples=6;s.players[0]!.pig=false;s.deck=[];
+    const r=skip(s);
+    expect(r.players[0]!.score).toBe(8);
+    expect(r.players[1]!.score).toBe(6);
+    expect(r.scoreLedger?.find(e=>e.kind==="field")?.awards[0]).toMatchObject({pigBonus:2});
+    const pending=fixture(board,[man("a",0,0,"f")]);pending.expansions={traders:true};pending.players[0]!.pig=true;
+    expect(pieceOptions(pending).pig).toEqual(["f"]);
+    expect(pieceOptions({...pending,simplified:true}).pig).toBeUndefined();
+  });
+  it("combines both expansions through complete matches without losing pieces or points",()=>{
+    for(let i=0;i<5;i++){
+      let game=createGame(["a","b","c","d"],{inns:true,traders:true,short:i%2===0});
+      let actions=0;
+      const total=game.deck.length+game.board.length+1;
+      while(game.phase!=="finished"&&actions++<total*3){
+        if(game.phase==="tile"){
+          const move=legalPlacements(game.board,game.currentTile!)[actions%legalPlacements(game.board,game.currentTile!).length]!;
+          game=applyGameAction(game,game.currentPlayer,{type:"PLACE_TILE",...move});
+        }else{
+          const options=pieceOptions(game);
+          const choices=Object.entries(options).flatMap(([piece,ids])=>ids.map(id=>({piece:piece as "normal"|"large"|"builder"|"pig",id})));
+          const chosen=choices[actions%Math.max(1,choices.length)];
+          game=chosen?applyGameAction(game,game.currentPlayer,{type:"PLACE_MEEPLE",piece:chosen.piece,featureId:chosen.id}):skip(game);
+        }
+        for(const p of game.players){
+          const placed=game.meeples.filter(m=>m.player===p.id);
+          expect(p.meeples+placed.filter(m=>(m.piece??"normal")==="normal").length).toBe(7);
+          for(const piece of ["large","builder","pig"] as const)expect(Number(p[piece])+placed.filter(m=>m.piece===piece).length).toBe(1);
+        }
+      }
+      expect(game.phase).toBe("finished");
+      expect(game.board.length+game.discarded).toBe(total);
+      expect(game.meeples).toHaveLength(0);
+      expect(publicGame(game).scoreSummary?.every(s=>s.untracked===0)).toBe(true);
+    }
   });
 });

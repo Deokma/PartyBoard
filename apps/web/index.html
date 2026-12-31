@@ -19,7 +19,9 @@
     <script>
     (() => {
       const base = "%BASE_URL%";
-      if(location.hash.startsWith("#/")) { location.replace(base+"games/"+location.search+location.hash); return; }
+      const legacy=()=>{if(!location.hash.startsWith("#/"))return false; location.replace(base+"games/"+location.search+location.hash);return true;};
+      if(legacy())return;
+      addEventListener("hashchange",legacy);
       addEventListener("pageshow", () => { delete document.body.dataset.leaving; });
       document.addEventListener("click", event => {
         if(event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;

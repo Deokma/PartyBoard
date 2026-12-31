@@ -123,3 +123,9 @@ button.practice-entry,.home-guide-card button.practice-entry{display:inline-flex
 button.practice-entry:hover{background:#ffdf97}
 .feature-details .practice-entry,.mobile-ready .practice-entry{width:100%;margin-block:4px}
 
+
+.tk-dlc-guide{display:grid;gap:8px;margin-top:12px}
+.tk-dlc-guide article{border:1px solid #a68e60;border-radius:12px;padding:12px;background:#f5ebd2;color:#23483d}
+.tk-dlc-guide h4{margin:0 0 8px}
+.tk-guide-equations{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tk-guide-equations span{font-size:.85rem;padding:5px 8px;border-radius:7px;background:#e6dec6;border:1px solid #a68e6044}
