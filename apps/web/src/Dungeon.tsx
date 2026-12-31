@@ -7,6 +7,7 @@ import {useCountdown} from './serverClock';
 import {gearSlots,type Card,type Monster,type PublicDungeon,type GearSlot} from '../../../packages/games/loot-betrayal/src/index';
 import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey,type CardArtIdentity} from './DungeonIllustrations';
 import {DungeonHeroPortrait} from './DungeonHeroes';
+import {DungeonGearTrade} from './DungeonGearTrade';
 import {resolveDungeonHeroes,type Player} from '../../../packages/protocol/src/index';
 import {describeAbility,abilityBonus,type Ability} from '../../../packages/games/loot-betrayal/src/abilities';
 import {battleOutlook, gearOutlook} from './dungeonOutlook';
@@ -18,7 +19,7 @@ const names={gear:['Снаряжение','Equipment'],boost:['Усиление'
 const logText:Record<string,[string,string]>={
   gear:['Экипировка','Equipped'],boost:['Усиление','Boost'],hex:['Подстава','Sabotage'],aid:['Помощь герою','Help'],
   loot:['Сокровище','Treasure'],trap:['Ловушка','Trap'],monster:['Начало боя','Encounter'],
-  pass:['Пропуск','Passed'],win:['Победа','Victory'],lose:['Поражение','Defeat'],retreat:['Отступление','Retreat']
+  trade_offer:['Запрос обмена','Exchange offered'],trade_complete:['Обмен состоялся','Gear exchanged'],trade_decline:['Обмен отклонён','Exchange declined'],trade_cancel:['Обмен отменён','Exchange canceled'],trade_expired:['Запрос обмена истёк','Exchange expired'],pass:['Пропуск','Passed'],win:['Победа','Victory'],lose:['Поражение','Defeat'],retreat:['Отступление','Retreat']
 };
 type DungeonEvent=PublicDungeon['events'][number];
 type DungeonProps={t:Copy;state:RoomState<PublicDungeon>;session:Session;available:boolean;send:(a:RoomAction)=>boolean;exit:()=>void};
@@ -205,7 +206,7 @@ function Vault({hero,g,ru,playerName,heroFor}:{hero:Hero}&SceneProps){
       {art&&<DungeonIllustration kind={art} identity={eventIdentity(last)}/>}
       <span>{playerName(last.actor)} · {eventLabel(last,ru)} {eventValue(last,ru)}{last.ability&&' · '+describeAbility(last.ability,ru)}{last.outcome&&' · '+outcomeText(last,ru)}</span>
     </div>}
-    <div className="vault-banner">
+    {g.gearOffer&&<DungeonGearTrade g={g} ru={ru} playerName={playerName} available={false}/>}<div className="vault-banner">
       <Portrait player={heroFor(hero.id)}/>
       <div>
         <span className="eyebrow">{ru?'У двери':'At the door'}</span>
@@ -307,7 +308,7 @@ function Stage({state,...props}:{state:DungeonProps['state']} & SceneProps){
   </div>
 }
 
-function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor}:{me:Hero;send:DungeonProps['send'];turn:boolean;ready:boolean;paused:boolean}&SceneProps){
+function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor,tradeAvailable}:{me:Hero;send:DungeonProps['send'];turn:boolean;ready:boolean;paused:boolean;tradeAvailable:boolean}&SceneProps){
   const [selected,setSelected]=useState<string|null>(null);
   const inspected=g.hand.find(c=>c.id===selected);
   const actionable=ready&&!!inspected&&canUse(inspected,g);
@@ -349,6 +350,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor}:{me:Hero;send:
       <DungeonArt monster={combat.monster}/>
     </section>}
     {combat?.guarded&&<p className="phone-monster-ability">{ru?'Уровень защищён при проигрыше':'Level protected on defeat'}</p>}{combat?.monster.ability&&<p className="phone-monster-ability" data-testid="dungeon-monster-ability">{describeAbility(combat.monster.ability,ru)}{combat.monsterBonus?' · +'+combat.monsterBonus:''}{combat.gearBonus?' · '+(ru?'Снаряжение +':'Gear +')+combat.gearBonus:''}</p>}
+    {g.phase==='prepare'&&<DungeonGearTrade g={g} me={me} ru={ru} playerName={playerName} available={tradeAvailable} send={send}/>}
     {g.encounter?<Encounter g={g} ru={ru} playerName={playerName} heroFor={heroFor} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
       <header><h2>{ru?'Мои карты':'My hand'} <small>{g.hand.length}/7</small></h2>
         <span>{ready&&playable?(ru?'Можно сыграть · ':'Playable · ')+playable:(ru?'Коснитесь для просмотра':'Tap to inspect')}</span>
@@ -364,7 +366,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor}:{me:Hero;send:
       </div>
       {!g.hand.length&&<p>{ru?'В руке пока нет карт.':'Your hand is empty.'}</p>}
       {!!me.gear.length&&<div className="equipped"><h3>{ru?'Экипировано':'Equipped'}</h3>
-        {me.gear.map(c=><span key={c.id}><DungeonIllustration kind={artKeyForCard(c)} identity={{family:'hand',name:c.en}}/>{ru?c.name:c.en} <b>+{c.power+abilityBonus(me,c)}</b>{c.ability&&<small>{describeAbility(c.ability,ru)}</small>}</span>)}
+        {me.gear.map(c=><span key={c.id} data-equipped-card-id={c.id}><DungeonIllustration kind={artKeyForCard(c)} identity={{family:'hand',name:c.en}}/>{ru?c.name:c.en} <b>+{c.power+abilityBonus(me,c)}</b>{c.ability&&<small>{describeAbility(c.ability,ru)}</small>}</span>)}
       </div>}
     </section>}
     <section className="phone-action">
@@ -427,6 +429,6 @@ export function DungeonMatch({t,state,session,available,send,exit}:DungeonProps)
         <button className="secondary big" onClick={exit}>{t.leave}</button>}
     </section>:host?<Stage state={state} g={g} ru={ru} playerName={playerName} heroFor={heroFor}/>:
       me&&<Hand g={g} ru={ru} me={me} turn={turn} paused={state.paused}
-        ready={turn&&available&&!state.paused} send={send} playerName={playerName} heroFor={heroFor}/>}
+        ready={turn&&available&&!state.paused} tradeAvailable={available&&!state.paused} send={send} playerName={playerName} heroFor={heroFor}/>}
   </main>
 }

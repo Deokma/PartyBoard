@@ -31,3 +31,9 @@ it('only parses fixed cosmetic hero IDs and preserves valid legacy choices',()=>
  expect(players[1].dungeonHero).toBe('knight');expect(new Set(players.map(p=>p.dungeonHero)).size).toBe(3);
  expect(resolveDungeonHeroes(players)).toEqual(players);
 });
+
+it('validates strictly scoped equipment trade protocol actions',()=>{
+ const make=(action:unknown)=>({v:1,type:'ACTION',id:'trade',revision:0,action});
+ for(const action of [{type:'DUNGEON_GEAR_OFFER',target:'p',give:'a',want:'b'},{type:'DUNGEON_GEAR_REPLY',offerId:1,accept:true},{type:'DUNGEON_GEAR_REPLY',offerId:2,accept:false},{type:'DUNGEON_GEAR_CANCEL',offerId:2}])expect(parseClientMessage(make(action))).toMatchObject({action});
+ for(const action of [{type:'DUNGEON_GEAR_OFFER',target:'p',give:'a',want:'a'},{type:'DUNGEON_GEAR_REPLY',offerId:0,accept:true},{type:'DUNGEON_GEAR_REPLY',offerId:1,accept:'yes'},{type:'DUNGEON_GEAR_CANCEL',offerId:'1'}])expect(()=>parseClientMessage(make(action))).toThrow();
+});

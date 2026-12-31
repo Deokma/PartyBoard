@@ -1,0 +1,23 @@
+
+.gear-trade{background:#152f40;border:1px solid #ffdc8555;border-radius:12px;padding:10px;color:#fff4da;text-align:center;min-width:0}
+.gear-trade-create{background:#112635;border-color:#ffc87533}
+.gear-trade h3{font-size:1rem;margin:0 0 5px}
+.gear-trade p,.gear-trade>small{font-size:.77rem;line-height:1.3;margin:4px 0 8px;color:#cfedf2}
+.gear-trade select{width:100%;margin:4px 0 9px;padding:7px;min-width:0;background:#fff0d3;color:#263c49;border:0;border-radius:7px;font-size:.83rem}
+.gear-trade-items{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:4px;margin:6px 0 8px}
+.gear-trade-items>span{font-size:1.35rem;color:#ffc978;font-weight:800}
+.gear-trade-item{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:5px;border:1px solid #c6ad72;color:#fff4da;border-radius:8px;overflow:hidden;background:#213e4d}
+.gear-trade-item img{width:100%;height:auto;max-height:90px;aspect-ratio:3/2;object-fit:cover;border-radius:4px}
+.gear-trade-item strong{font-size:.8rem;line-height:1.25;overflow-wrap:anywhere}
+.gear-trade-item small,.gear-trade-item b{font-size:.69rem;line-height:1.2;color:#d9ebef;overflow-wrap:anywhere}
+.gear-trade-item b{color:#8fddae}.gear-trade-item b.negative{color:#ffc0ac}
+.gear-trade-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.gear-trade button{font-size:.82rem;padding:8px 11px;min-height:36px}
+.dungeon-host .gear-trade{width:min(440px,92%);max-height:36cqh;overflow:auto;z-index:2;flex:none}
+.dungeon-host .gear-trade-item img{max-height:50px}
+.dungeon-host .gear-trade .gear-trade-items{margin:2px 0}
+.dungeon-phone .gear-trade{margin-block:6px}
+
+.dungeon-phone .gear-trade{flex:none;max-height:min(53vh,365px);overflow-y:auto;scrollbar-width:thin}
+
+.dungeon-phone .gear-trade-actions{position:sticky;bottom:0;padding:4px 0;background:#152f40;z-index:1}

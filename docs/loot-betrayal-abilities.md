@@ -27,3 +27,6 @@ All 168 card and artwork identifiers remain unchanged. The 33 typed ability vari
 | Standard | 6 | 45/61.5/67 | 258/323.5/348 |
 | Standard | 7 | 47/71/95 | 291/419/531 |
 | Standard | 8 | 58/72/94 | 369/468/591 |
+
+## Voluntary equipment trading
+A player may offer one exchange during their preparation step, before opening the door. Both items must be publicly equipped in the same slot (weapon, armor, head, footwear or charm); a role cannot be traded. The recipient sees both card images, special effects and the resulting change in each hero’s power, then accepts or declines. The proposer can cancel. Only one valid offer can be active; accepting swaps the two physical cards simultaneously, does not alter hands or advance the turn, and clears the offer permanently. Opening a door, changing the offered equipped item or changing the turn expires the request. Reconnect restores a still-valid offer. The game never waits for a reply or prolongs a turn.

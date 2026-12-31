@@ -427,6 +427,7 @@ export class Room extends DurableObject<Env> {
     }
     if(session.role!=="player")return fail(403,"Player permission required");
     if(room.status!=="IN_GAME"||room.paused||!room.game)return fail(409,"Game is not running");
+    if(room.gameId==="loot-betrayal"&&type==="DUNGEON_GEAR_OFFER"&&!room.players.some(p=>p.id===action.target&&!p.revoked))return fail(409,"Gear recipient unavailable");
     const adapter=requireGame(room.gameId);
     const previousTurn=adapter.turn(room.game);const previous=previousTurn.player;
     try{room.game=adapter.apply(room.game,session.id,action);}catch(e){return fail(409,e instanceof Error?e.message.slice(0,200):"Illegal move");}

@@ -36,6 +36,9 @@ export type Action =
  | {type:'PLACE_MEEPLE';featureId:string;piece?:'normal'|'large'|'builder'|'pig'}
  | {type:'DUNGEON_OPEN'|'DUNGEON_PASS'|'DUNGEON_FIGHT'|'DUNGEON_RETREAT'}
  | {type:'DUNGEON_CARD';cardId:string}
+ | {type:'DUNGEON_GEAR_OFFER';target:string;give:string;want:string}
+ | {type:'DUNGEON_GEAR_REPLY';offerId:number;accept:boolean}
+ | {type:'DUNGEON_GEAR_CANCEL';offerId:number}
  | {type:'DUNGEON_CHOICE';choice:'safe'|'risk'}
  | {type:'COURT_DRAFT';role:CourtRole}
  | {type:'COURT_MARK';role:CourtRole|null}
@@ -80,6 +83,9 @@ export function parseClientMessage(input:unknown):ClientMessage {
   else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
   else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='DUNGEON_HERO'&&isDungeonHero(a.hero))action={type:a.type,hero:a.hero};
+  else if(a.type==='DUNGEON_GEAR_OFFER'&&str(a.target,96)&&str(a.give,64)&&str(a.want,64)&&a.give!==a.want)action={type:a.type,target:a.target,give:a.give,want:a.want};
+  else if(a.type==='DUNGEON_GEAR_REPLY'&&integer(a.offerId,1,Number.MAX_SAFE_INTEGER)&&typeof a.accept==='boolean')action={type:a.type,offerId:a.offerId,accept:a.accept};
+  else if(a.type==='DUNGEON_GEAR_CANCEL'&&integer(a.offerId,1,Number.MAX_SAFE_INTEGER))action={type:a.type,offerId:a.offerId};
   else if(a.type==='DUNGEON_CARD'&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='DUNGEON_CHOICE'&&(a.choice==='safe'||a.choice==='risk'))action={type:a.type,choice:a.choice};
   else if(a.type==='PLACE_TILE'&&integer(a.x,-114,114)&&integer(a.y,-114,114)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};

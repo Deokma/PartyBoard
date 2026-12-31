@@ -10,6 +10,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 import worker, { Room, type Env } from "../../apps/server/src/index";
+import {publicGame,type State as DungeonState,type Card} from "../../packages/games/loot-betrayal/src/index";
 import { requireGame } from "../../packages/core/src/index";
 
 const START = Date.UTC(2026, 0, 1);
@@ -46,7 +47,7 @@ class MemoryStorage {
 
 class TestSocket {
   readyState = 1;
-  lastMessage: { type: string; message?: string; state?: {players:RoomSnapshot['players']} } | null = null;
+  lastMessage: { type: string; message?: string; state?: {players:RoomSnapshot['players'];game?:unknown} } | null = null;
   private attachment: unknown = {
     sessionId: null, openedAt: Date.now(), windowAt: Date.now(), count: 0
   };
@@ -368,4 +369,21 @@ it('does not expose portraits or permit portrait selections in other games',asyn
  expect(game.host.lastMessage?.state?.players.every(p=>p.dungeonHero===undefined)).toBe(true);
  await game.sendAction(game.players[0],{type:'DUNGEON_HERO',hero:'pirate'});
  expect(game.players[0].lastMessage?.type).toBe('ERROR');
+});
+
+it('authenticates trade proposals and recipient replies through real room actor, keeps preparation and offer through reconnect',async()=>{
+ const game=await setup(30,true,3);const room=(await game.snapshot())!,s=room.game as DungeonState;
+ const get=(seat:number)=>{const groups=[s.deck,...s.players.map(p=>p.hand)];for(const g of groups){const i=g.findIndex(c=>c.slot==='weapon');if(i>=0){const c:Card=g.splice(i,1)[0];s.players[seat].gear.push(c);return c}}throw Error('No weapon')};
+ const a=get(0),b=get(1),offer={type:'DUNGEON_GEAR_OFFER' as const,target:game.sessions[1].id,give:a.id,want:b.id};await game.storage.put('room',{...room,game:s});
+ await game.sendAction(game.host,offer);expect(game.host.lastMessage?.type).toBe('ERROR');
+ await game.sendAction(game.players[1],offer);expect(game.players[1].lastMessage?.type).toBe('ERROR');
+ await game.action(game.players[0],offer);const state=(await game.snapshot())!.game as DungeonState,id=state.gearOffer!.id;
+ expect(publicGame(state).gearOffer?.to).toBe(game.sessions[1].id);
+ await game.sendAction(game.players[2],{type:'DUNGEON_GEAR_REPLY',offerId:id,accept:true});expect(game.players[2].lastMessage?.type).toBe('ERROR');
+ await game.disconnect(game.players[1]);const recipient=await game.connect(game.sessions[1]);
+ expect((recipient.lastMessage?.state?.game as ReturnType<typeof publicGame>).gearOffer?.id).toBe(id);
+ await game.action(recipient,{type:'DUNGEON_GEAR_REPLY',offerId:id,accept:true});
+ const result=(await game.snapshot())!.game as DungeonState;
+ expect(result.players[0].gear).toContainEqual(b);expect(result.players[1].gear).toContainEqual(a);expect(result.gearOffer).toBeNull();expect(result.active).toBe(0);expect((await game.snapshot())!.deadline).toBe(room.deadline);
+ await game.sendAction(recipient,{type:'DUNGEON_GEAR_REPLY',offerId:id,accept:true});expect(recipient.lastMessage?.type).toBe('ERROR');
 });
