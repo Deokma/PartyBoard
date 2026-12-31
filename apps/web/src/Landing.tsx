@@ -110,6 +110,12 @@ export function Landing({t,go}:MenuProps){
             <Icon name="book"/>{t.showRules}<Icon name="down"/>
           </button>
         </div>
+        <a className="party-teaser" href={import.meta.env.BASE_URL+'party/'}>
+          <span className="party-teaser-mark" aria-hidden="true">✦</span>
+          <strong>PartyBoard Party</strong>
+          <span className="party-teaser-soon">{ru?'Скоро':'Coming soon'}</span>
+          <Icon name="right"/>
+        </a>
       </div>
     </section>
     <section id="guide" aria-labelledby="guide-title"><div>

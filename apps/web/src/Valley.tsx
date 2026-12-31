@@ -5,6 +5,28 @@ import * as T from 'three';
 
 const {sin,cos,PI,exp}=Math;
 const clamp=(v:number)=>Math.min(1,Math.max(0,v));
+const originalRoad=(z:number)=>8-(z-3)*.43+2.35*sin((z-3)*.54);
+const approachStart=4.6,approachEnd=10.4;
+// The gate is centered on x=8. Keep its threshold straight, then join the
+// existing winding road with matching position and tangent at the far end.
+export function valleyRoad(z:number){
+ if(z<=approachStart)return 8;
+ if(z>=approachEnd)return originalRoad(z);
+ const span=approachEnd-approachStart,t=(z-approachStart)/span;
+ const end=originalRoad(approachEnd),tangent=span*(-.43+2.35*.54*cos((approachEnd-3)*.54));
+ return (2*t**3-3*t*t+1)*8+(-2*t**3+3*t*t)*end+(t**3-t*t)*tangent;
+}
+const roadHalfWidth=(z:number)=>.82+.05*(z-3);
+function intersectsApproach(x:number,z:number,radius:number){
+ const min=Math.max(3,z-radius),max=Math.min(approachEnd,z+radius);
+ if(min>max)return false;
+ // Sample the nearside edges as well as the center to allow for the curve.
+ for(let i=0;i<=4;i++){
+  const zz=min+(max-min)*i/4;
+  if(Math.abs(x-valleyRoad(zz))<roadHalfWidth(zz)+radius+.12)return true;
+ }
+ return false;
+}
 const hill=(x:number,z:number)=>.5*sin(x*.32+z*.18)+.32*sin(z*.58-x*.2)+
   4.65*exp(-((x-8)**2/56+z*z/54))+2*exp(-((x+5)**2/46+(z-2)**2/32))+
   1.65*exp(-((x-15)**2/27+(z-14)**2/38));
@@ -78,7 +100,7 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
   mesh.receiveShadow=true;scene.add(mesh);
  }
  strip(68,86,(j,i)=>{const x=j*.8-34,z=i*.8-30;return [x,hill(x,z),z]},turf);
- function road(z:number){return 8-(z-3)*.43+2.35*sin((z-3)*.54)}
+ const road=valleyRoad;
  strip(112,4,(j,i)=>{const z=3+i*.2,x=road(z)+(j-2)*(.41+.005*i);return [x,hill(x,z)+.078,z]},['#f5cb83','#ebc383','#efc986']);
  for(let i=0;i<3;i++){
   const peaks=Array.from({length:34},()=>rand()*6);
@@ -148,8 +170,10 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
  for(const x of [5.99,10.01])tower(x,3.55,7.81,.68);
  for(let i=0;i<145;i++){
   const a=rand()*PI*2,r=4.8+rand()*2.2,x=8+sin(a)*r,z=cos(a)*r;
-  if(z>0&&Math.abs(x-road(z))<1.38)continue;
-  place('ball',pick(['#b2a782','#8a8869','#bbb188']),x,hill(x,z),z,1+rand(),1+rand()*2.5,1.4,a);
+  if(z>0&&Math.abs(x-originalRoad(z))<1.38)continue;
+  // Consume the same seeded samples even when clearing the revised road.
+  const color=pick(['#b2a782','#8a8869','#bbb188']),w=1+rand(),h=1+rand()*2.5;
+  if(!intersectsApproach(x,z,Math.max(w,1.4)/2))place('ball',color,x,hill(x,z),z,w,h,1.4,a);
  }
  const chimneys:T.Vector3[]=[];
  function house(x:number,z:number,s:number,yaw:number){
@@ -184,14 +208,17 @@ function createValley(canvas:HTMLCanvasElement,onReady:()=>void) {
  for(const [x,z,s,a] of village){if(x===3.9&&z===8.9){rand();continue}house(x,z,s,a)}
  for(let i=0;i<1300;i++){
   const x=rand()*64-28,z=rand()*41-19,y=hill(x,z);
-  if((z>=3&&Math.abs(x-road(z))<2.86+.042*(z-3))||
+  if((z>=3&&Math.abs(x-originalRoad(z))<2.86+.042*(z-3))||
      (z>=5&&x>-4&&x<11&&rand()<.77)||
      (Math.hypot(x-8,z)<6)||village.some(([a,b])=>Math.hypot(x-a,z-b)<1.86))continue;
-  const s=.55+rand()*(z>3?.81:1.04);
-  box(oak,x,y+.55*s,z,.17*s,1.46*s,.17*s);
+  const s=.55+rand()*(z>3?.81:1.04),clear=!intersectsApproach(x,z,.8*s);
+  if(clear)box(oak,x,y+.55*s,z,.17*s,1.46*s,.17*s);
   if(rand()<.52){
-   for(let j=0;j<2;j++)place('pine',j?'#338459':'#1f684d',x,y+(1.08+j*.76)*s,z,(1.3-j*.26)*s,1.57*s,(1.3-j*.26)*s);
-  }else place('leaf',pick(['#66a037','#82b33c','#4f9440','#c3be36']),x,y+1.24*s,z,1.34*s,1.6*s,1.41*s);
+   if(clear)for(let j=0;j<2;j++)place('pine',j?'#338459':'#1f684d',x,y+(1.08+j*.76)*s,z,(1.3-j*.26)*s,1.57*s,(1.3-j*.26)*s);
+  }else{
+   const color=pick(['#66a037','#82b33c','#4f9440','#c3be36']);
+   if(clear)place('leaf',color,x,y+1.24*s,z,1.34*s,1.6*s,1.41*s);
+  }
  }
  for(let i=0;i<550;i++){
   const z=8+rand()*14,x=road(z)+(rand()<.5?-1:1)*(1.26+(z-8)*.04+rand()*3);

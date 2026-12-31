@@ -107,7 +107,7 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
     const texture=response.url().match(/terrain-(grass|road|roof|stone)(?:[-.?]|\.webp)/);
     if(texture&&response.ok()&&(response.headers()['content-type']||'').startsWith('image/'))loadedTextures.add(texture[1]);
   });
-  await page.goto('/');
+  await page.goto('/games/');
   await expect(page.getByTestId('create-room')).toBeInViewport();
   await noHorizontalOverflow(page);
   await expect(page.locator('.scenery.live canvas')).toBeVisible({timeout:20_000});
@@ -132,7 +132,7 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
         }
       });
       phone.on('pageerror',error=>errors.push(nickname+': '+error.message));
-      await phone.goto('/');
+      await phone.goto('/games/');
       await phone.getByTestId('join-room').click();
       await phone.getByTestId('join-code').fill(roomCode);
       await phone.getByTestId('nickname').fill(nickname);

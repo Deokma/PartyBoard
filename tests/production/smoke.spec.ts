@@ -99,7 +99,7 @@ for (const game of games) {
     const root=new URL(baseURL!);
     const failures: string[]=[];
     const hostLoadedThree=await observe(host, root, failures);
-    await host.goto('./');
+    await host.goto('./games/');
     await expect(host.locator('script[type="module"][src^="/PartyBoard/assets/"]')).toHaveCount(1);
     await expect(host.locator('.home-game')).toHaveCount(games.length);
     await loaded(host);
@@ -112,7 +112,7 @@ for (const game of games) {
     await loaded(host);
     await host.locator('.lobby-link summary').click();
     const invite=await host.locator('.lobby-link input').inputValue();
-    expect(invite===new URL('#/join?code='+code, root).href, 'Invite keeps the Pages base path').toBe(true);
+    expect(invite===new URL('games/#/join?code='+code, root).href, 'Invite keeps the Pages base path').toBe(true);
 
     const contexts=await Promise.all(screens.map(viewport=>browser.newContext({
       ...devices['iPhone 13'], viewport, deviceScaleFactor:1, serviceWorkers:'block',

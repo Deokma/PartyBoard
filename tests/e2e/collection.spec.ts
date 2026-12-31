@@ -11,7 +11,7 @@ async function expectLightMenu(page: Page) {
       modules.push(request.url());
     }
   });
-  await page.goto(ORIGIN+'/');
+  await page.goto(ORIGIN+'/games/');
   const covers = page.getByTestId('home-game-list').locator('.home-game img');
   await expect(covers).toHaveCount(5);
   await expect.poll(() => covers.evaluateAll(nodes => nodes.every(node =>
@@ -55,7 +55,7 @@ test('slow or missing cover art keeps the shelf and the 320 px picker usable',as
     return route.continue();
   });
   try{
-    await page.goto('/',{waitUntil:'domcontentloaded'});
+    await page.goto('/games/',{waitUntil:'domcontentloaded'});
     await expect(page.locator('.home-game>svg')).toHaveCount(5);
     await expect(page.locator('.home-game .painting[data-ready=true]')).toHaveCount(0);
     await expect(page.getByTestId('create-room')).toBeInViewport({ratio:.99});
@@ -75,7 +75,7 @@ test('slow or missing cover art keeps the shelf and the 320 px picker usable',as
 test('losing the graphics context restores the illustrated home screen',async({page})=>{
   const errors:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/games/');
   const canvas=page.locator('.scenery.live canvas');
   await expect(canvas).toBeVisible({timeout:25_000});
   await canvas.dispatchEvent('webglcontextlost',{cancelable:true});
@@ -115,7 +115,7 @@ test('the landscape and the canvas board remain visible without WebGL', async ({
   });
   const errors: string[]=[];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/games/');
   await expect(page.locator('.scenery canvas')).toBeAttached({timeout:20000});
   await expect(page.locator('.scenery.live')).toHaveCount(0);
   await expect.poll(()=>page.locator('.landscape').evaluate(node=>

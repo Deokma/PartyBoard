@@ -270,3 +270,13 @@ html:has(.landing),body:has(.landing){background:#123f38}
   .shelf-copy{padding:0 9px 7px}
   .shelf-meta{margin-top:3px;font-size:10px}
 }
+
+/* A separate, non-playable PartyBoard Party announcement; keep the six-slot game grid intact. */
+.party-teaser{width:min(100%,440px);min-height:44px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 14px;border:1px solid #ffe6aa80;border-radius:15px;background:linear-gradient(125deg,#302e44,#724657);color:#fff3dc;text-decoration:none;box-shadow:0 3px 0 #302638,0 7px 16px #17372f66;transition:transform .2s,filter .2s;text-align:left}
+.party-teaser strong{font:700 clamp(.91rem,1.35vw,1.14rem)/1.15 var(--display);letter-spacing:-.025em}
+.party-teaser-mark{color:#ffdc98;font-size:1.2rem;line-height:1}
+.party-teaser-soon{font-size:.77rem;line-height:1;font-weight:850;padding:6px 10px;background:#ffdb91;color:#573749;border-radius:20px;white-space:nowrap}
+.party-teaser>svg{width:16px;height:16px;flex:none;margin-left:auto}
+.party-teaser:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.party-teaser:hover{transform:translateY(-2px);filter:brightness(1.08)}}
+@media(max-width:380px){.party-teaser{gap:6px;padding:8px 10px}.party-teaser-soon{font-size:.7rem;padding-inline:7px}}

@@ -1,7 +1,7 @@
 import {test,expect,devices} from '@playwright/test';
 import {workerReady} from './helpers';
 test('all five game guides have goal, turns, example and bilingual accessible dialog',async({page,browser})=>{
- await page.goto('/');await page.getByTestId('open-rules').click();await expect(page.getByTestId('rules-dialog')).toBeVisible();
+ await page.goto('/games/');await page.getByTestId('open-rules').click();await expect(page.getByTestId('rules-dialog')).toBeVisible();
  for(const id of ['tile-kingdom','loot-betrayal','crown-conspiracy','island-traders','seven-horizons']){
   await page.getByTestId('rules-tab-'+id).click();const content=page.getByTestId('rules-dialog').getByTestId('rules-'+id);await expect(content.locator('li')).toHaveCount(3);await expect(content.locator('.rules-example')).toBeVisible();
  }
@@ -11,7 +11,7 @@ test('all five game guides have goal, turns, example and bilingual accessible di
  await page.getByTestId('rules-understood').click();await expect(page.getByTestId('rules-dialog')).not.toBeVisible();
  const ctx=await browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium',viewport:{width:320,height:680}});
  try{
- const p=await ctx.newPage();await p.goto('http://localhost:5173/');await p.getByTestId('open-rules').click();await p.getByTestId('rules-tab-island-traders').click();
+ const p=await ctx.newPage();await p.goto('http://localhost:5173/games/');await p.getByTestId('open-rules').click();await p.getByTestId('rules-tab-island-traders').click();
  await expect(p.getByTestId('rules-dialog').getByTestId('rules-island-traders')).toBeVisible();
  expect(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2)).toBe(true);
  expect(await p.locator('.rules-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+2)).toBe(true);

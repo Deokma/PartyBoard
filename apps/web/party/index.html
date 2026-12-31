@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#091522" />
+  <meta name="description" content="PartyBoard Party — новый формат игр для компании. Скоро." />
+  <link rel="icon" href="/src/art/queen.svg" />
+  <title>PartyBoard Party — Скоро</title>
+</head>
+<body>
+  <header class="party-top">
+    <a class="brand" href="%BASE_URL%" aria-label="PartyBoard"><img src="/src/art/queen.svg" alt="" />PartyBoard</a>
+    <div class="top-end">
+      <a href="%BASE_URL%games/" data-copy="gamesNav">Игры</a>
+      <button type="button" class="language" id="language" aria-label="English">EN</button>
+    </div>
+  </header>
+  <main class="party-stage">
+    <section class="party-feature" aria-labelledby="party-heading">
+      <div class="party-art" aria-hidden="true">
+        <div class="orbit"></div>
+        <div class="orbit orbit-inner"></div>
+        <div class="party-card card-left"><span>✦</span></div>
+        <div class="party-card card-right"><span>◆</span></div>
+        <div class="party-card card-front">
+          <svg width="86" height="86" viewBox="0 0 86 86" fill="none">
+            <path d="M22 61 39 15l26 52-43-6Z" fill="#e1a858" stroke="#fff1d2" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M28 44 53 60M33 31l12 20M38 22l7 13" stroke="#733f4d" stroke-width="4" stroke-linecap="round"/>
+            <path d="m60 14 2 9 9 2-9 2-2 9-2-9-9-2 9-2 2-9ZM15 25l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" fill="#fff1d2"/>
+            <path d="m71 42 5-7m-46-24 2-5m44 57 5 3" stroke="#fff1d2" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <b>PARTY</b>
+        </div>
+        <span class="star star-one">✦</span><span class="star star-two">✧</span><span class="star star-three">✦</span>
+      </div>
+      <div class="party-copy">
+        <span class="soon"><i></i><span data-copy="soon">Скоро</span></span>
+        <p class="eyebrow" data-copy="eyebrow">НОВЫЙ ФОРМАТ</p>
+        <h1 id="party-heading">PartyBoard <em>Party</em></h1>
+        <p class="party-description" data-copy="description">Больше смеха, неожиданных ответов и безумных моментов. Игры для вечеринок, в которые можно войти с телефона. Мы ещё готовим их к запуску.</p>
+        <a class="cta" href="%BASE_URL%games/"><span data-copy="games">К настольным играм</span><span aria-hidden="true">→</span></a>
+        <a class="back" href="%BASE_URL%" data-copy="back">На главную</a>
+      </div>
+    </section>
+  </main>
+  <footer><span>PartyBoard</span><span data-copy="footer">Игры для друзей</span></footer>
+  <script type="module" src="/src/party.ts"></script>
+</body>
+</html>

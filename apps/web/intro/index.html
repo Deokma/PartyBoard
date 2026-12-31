@@ -8,12 +8,32 @@
     <meta property="og:title" content="PartyBoard — один экран, вся компания" />
     <meta property="og:description" content="Настольные игры для друзей прямо в браузере. Посмотрите трейлер и выберите игру для своего вечера." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://deokma.github.io/PartyBoard/intro/" />
+    <meta property="og:url" content="https://deokma.github.io/PartyBoard/" />
     <meta property="og:image" content="https://deokma.github.io/PartyBoard/game-night.webp" />
     <meta property="og:image:alt" content="Друзья играют в PartyBoard с телефонов у общего экрана" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/src/art/queen.svg" />
     <link rel="preload" as="image" href="/game-night.webp" fetchpriority="high" />
+    <link rel="canonical" href="https://deokma.github.io/PartyBoard/" />
+    <style>@media(prefers-reduced-motion:no-preference){body:not([data-leaving]){animation:page-arrival .36s ease both}body[data-leaving]{opacity:0;transition:opacity .24s ease}@keyframes page-arrival{from{opacity:0}to{opacity:1}}}</style>
+    <script>
+    (() => {
+      const base = "%BASE_URL%";
+      if(location.hash.startsWith("#/")) { location.replace(base+"games/"+location.search+location.hash); return; }
+      addEventListener("pageshow", () => { delete document.body.dataset.leaving; });
+      document.addEventListener("click", event => {
+        if(event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const link=event.target instanceof Element && event.target.closest("a[href]");
+        if(!link || link.target || link.hasAttribute("download")) return;
+        const url=new URL(link.href,location.href);
+        if(url.origin!==location.origin || ![base+"games/",base+"party/"].includes(url.pathname)) return;
+        event.preventDefault();
+        if(document.body.hasAttribute("data-leaving")) return;
+        document.body.dataset.leaving="";
+        setTimeout(() => location.assign(url.href),240);
+      });
+    })();
+    </script>
     <title>PartyBoard — один экран, вся компания</title>
   </head>
   <body>

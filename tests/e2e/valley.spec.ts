@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 test('animated valley: castle entrance, clouds and flags',async({page},info)=>{
  await page.setViewportSize({width:1280,height:720});
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('/');
+ await page.goto('/games/');
  const canvas=page.locator('.scenery.live canvas');
  await expect(canvas).toBeVisible({timeout:20000});
  const dir=resolve(__dirname,'../..','test-results','valley');
