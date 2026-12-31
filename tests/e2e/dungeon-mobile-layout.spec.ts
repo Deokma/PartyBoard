@@ -53,3 +53,9 @@ test('resolved door loot, trap and event are illustrated to host and owner only'
   await show(page,'b',scene);await expect(card).toHaveCount(0);await expect(page.getByTestId('dungeon-open')).toBeEnabled();
  }
 });
+
+test('inspect actual equipped bonuses without revealing private hands',async({page})=>{
+ await page.setViewportSize({width:1280,height:720});await show(page,'host','rich');
+ await page.getByTestId('dungeon-gear-inspect-a').click();const modal=page.getByTestId('dungeon-gear-inspector');await expect(modal).toBeVisible();await expect(modal.getByTestId('dungeon-public-gear')).toHaveCount(1);await expect(modal).toContainText('Базовая сила');await page.getByTestId('dungeon-close-gear').click();
+ await page.setViewportSize({width:320,height:568});await show(page,'b','rich');await page.getByTestId('dungeon-gear-inspect-b').click();await modal.getByTestId('dungeon-gear-select').selectOption('a');await expect(modal.getByTestId('dungeon-public-gear')).toHaveCount(1);await expect(modal).toContainText('Базовая сила');await expect(modal).not.toContainText('Термос');await page.getByTestId('dungeon-close-gear').click();await expect(page.getByTestId('dungeon-pass')).toBeEnabled();
+});

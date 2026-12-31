@@ -190,9 +190,28 @@ function CardDialog({card,ru,allowed,close,play,g,me}:{card:Card;ru:boolean;allo
   </dialog>
 }
 
+function GearInspector({g,ru,playerName,heroFor,initial,compact=false}:{initial:string;compact?:boolean}&SceneProps){
+  const [open,setOpen]=useState(false),[selected,setSelected]=useState(initial);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const hero=g.players.find(p=>p.id===selected)??g.players[0];
+  useEffect(()=>{const d=dialog.current;if(open&&d&&!d.open)d.showModal()},[open]);
+  const close=()=>{dialog.current?.close();setOpen(false)};
+  return <><button type="button" className={'gear-inspect-button '+(compact?'compact':'')} data-testid={'dungeon-gear-inspect-'+initial} onClick={()=>{setSelected(initial);setOpen(true)}}>{compact?(ru?'Экипировка':'Gear'):(ru?'Экипировка героев':'Hero equipment')}</button>
+    {open&&<dialog ref={dialog} className="loot-dialog gear-inspect-dialog" data-testid="dungeon-gear-inspector" aria-label={ru?'Экипировка героев':'Hero equipment'} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===e.currentTarget)close()}}>
+      <div className="loot-dialog-body">
+        <button type="button" className="loot-close" data-testid="dungeon-close-gear" aria-label={ru?'Закрыть':'Close'} onClick={close}>×</button>
+        <h2>{ru?'Экипировка героев':'Hero equipment'}</h2>
+        <label>{ru?'Герой':'Hero'} <select value={hero.id} data-testid="dungeon-gear-select" onChange={e=>setSelected(e.target.value)}>{g.players.map(p=><option key={p.id} value={p.id}>{playerName(p.id)}</option>)}</select></label>
+        <div className="gear-inspect-hero"><Portrait player={heroFor(hero.id)}/><b>{playerName(hero.id)} · {ru?'Сила':'Power'} {hero.power}</b></div>
+        {hero.gear.length?hero.gear.map(c=><article key={c.id} className="gear-inspect-item" data-testid="dungeon-public-gear"><DungeonIllustration kind={artKeyForCard(c)} identity={{family:'hand',name:c.en}}/><div><b>{ru?c.name:c.en}</b><small>{ru?'Базовая сила':'Base power'} +{c.power}{abilityBonus(hero,c)?' · '+(ru?'Активный бонус':'Active bonus')+' +'+abilityBonus(hero,c):''}</small><p>{explanation(c,ru)}</p></div></article>):<p>{ru?'У героя пока нет экипировки.':'This hero has no equipment yet.'}</p>}
+      </div>
+    </dialog>}
+  </>;
+}
+
 // Only public state is passed to the shared screen. A combatant and the player
 // answering the encounter need not be the same person.
-function HeroList({g,ru,playerName,state}:{state:DungeonProps['state']} & SceneProps){
+function HeroList({g,ru,playerName,heroFor,state}:{state:DungeonProps['state']} & SceneProps){
   return <section className="dungeon-panel dungeon-roster">
     <h2>{ru?'Герои':'Heroes'} <small>{ru?'Цель — ур. ':'Goal · lvl '}{g.target}</small></h2>
     {g.catalog&&<p className="dungeon-deck-count" data-testid="dungeon-catalog">{g.catalog.total} {ru?'карт в наборе':'cards in set'} · {g.doorsCount} {ru?'дверей':'doors'} · {g.deckCount} {ru?'в колоде':'in deck'}</p>}
@@ -202,6 +221,7 @@ function HeroList({g,ru,playerName,state}:{state:DungeonProps['state']} & SceneP
         {pp&&<PlayerToken p={pp}/>}
         <div><strong>{playerName(p.id)}</strong>
           <small>{ru?'Сила':'Power'} {p.power} · {ru?'Карт':'Cards'} {p.handCount}</small>
+            <GearInspector g={g} ru={ru} playerName={playerName} heroFor={heroFor} initial={p.id} compact/>
           <div className="level-track" aria-hidden="true"><i style={{width:p.level/g.target*100+'%'}}/></div>
         </div>
         <b key={p.level}><small>{ru?'Ур.':'Lvl'}</small>{p.level}</b>
@@ -380,6 +400,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused,heroFor,tradeAvailable}
     {g.encounter&&turn?<Encounter g={g} ru={ru} playerName={playerName} heroFor={heroFor} turn={turn} ready={ready} send={send}/>:<section className="dungeon-hand">
       <DoorResult g={g} ru={ru} playerName={playerName} heroFor={heroFor} viewer={me.id}/>
       {g.phase==='prepare'&&<DungeonGearTrade g={g} me={me} ru={ru} playerName={playerName} available={tradeAvailable} send={send}/>}
+      <GearInspector g={g} ru={ru} playerName={playerName} heroFor={heroFor} initial={me.id}/>
       <header><h2>{ru?'Мои карты':'My hand'} <small>{g.hand.length}/7</small></h2>
         <span>{ready&&playable?(ru?'Можно сыграть · ':'Playable · ')+playable:(ru?'Коснитесь для просмотра':'Tap to inspect')}</span>
       </header>
