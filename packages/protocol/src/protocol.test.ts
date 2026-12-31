@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {parseClientMessage} from './index';
+import {parseClientMessage,DUNGEON_HEROES,resolveDungeonHeroes} from './index';
 describe('wire protocol',()=>{
   it('accepts versioned authenticated messages',()=>expect(parseClientMessage({v:1,type:'AUTH',token:'session'})).toEqual({v:1,type:'AUTH',token:'session'}));
   it('validates placement',()=>{expect(parseClientMessage({v:1,type:'ACTION',id:'1',revision:4,action:{type:'PLACE_TILE',x:-3,y:2,rotation:3}}).type).toBe('ACTION');expect(()=>parseClientMessage({v:1,type:'ACTION',id:'1',revision:4,action:{type:'PLACE_TILE',x:0,y:0,rotation:4}})).toThrow()});
@@ -21,4 +21,13 @@ it('validates explicit dungeon encounter decisions',()=>{
  const msg=(action:unknown)=>({v:1,type:'ACTION',id:'encounter',revision:0,action});
  for(const choice of ['safe','risk'])expect(parseClientMessage(msg({type:'DUNGEON_CHOICE',choice}))).toMatchObject({action:{type:'DUNGEON_CHOICE',choice}});
  for(const choice of [undefined,null,42,'win'])expect(()=>parseClientMessage(msg({type:'DUNGEON_CHOICE',choice}))).toThrow();
+});
+
+it('only parses fixed cosmetic hero IDs and preserves valid legacy choices',()=>{
+ const message=(hero:unknown)=>({v:1,type:'ACTION',id:'hero',revision:0,action:{type:'DUNGEON_HERO',hero}});
+ for(const hero of DUNGEON_HEROES)expect(parseClientMessage(message(hero))).toMatchObject({action:{hero}});
+ for(const hero of [null,undefined,'unknown','Knight',1,{}])expect(()=>parseClientMessage(message(hero))).toThrow();
+ const players=resolveDungeonHeroes([{color:'red'},{color:'blue',dungeonHero:'knight'},{color:'#aaaaaa'}]);
+ expect(players[1].dungeonHero).toBe('knight');expect(new Set(players.map(p=>p.dungeonHero)).size).toBe(3);
+ expect(resolveDungeonHeroes(players)).toEqual(players);
 });

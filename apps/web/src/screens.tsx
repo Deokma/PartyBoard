@@ -1,6 +1,6 @@
 import {Practice} from './learn/Practice';
 import {useEffect,useRef,useState,type FormEvent,type CSSProperties} from 'react';
-import {MAX_PLAYERS} from '../../../packages/protocol/src/index';
+import {MAX_PLAYERS,resolveDungeonHeroes} from '../../../packages/protocol/src/index';
 import {tileDeckCounts} from '../../../packages/games/tile-kingdom/src/index';
 import {GameIcon} from './GameIcon';
 import {gameById} from './catalog';
@@ -8,11 +8,12 @@ import {getSession,isRoomCode,type RoomState,type Session,type Settings,type Roo
 import {copy,roomMessage,type Copy} from './i18n';
 import {GUIDES} from './GameRules';
 import './lobby.css';
+import {DungeonHeroPortrait,HeroPicker} from './DungeonHeroes';
 import {palette,hex} from '../../../packages/ui/src/index';
 export {hex} from '../../../packages/ui/src/index';
 export function Crest(){return <svg viewBox="0 0 48 52" aria-hidden="true"><path fill="#144c46" d="M2 4Q24-3 46 4v25Q45 41 24 51 3 41 2 29Z"/><path fill="#227366" d="M24 2Q35 1 44 5v24q-2 11-20 19Z"/><path fill="#fff3cd" d="M9 14h5v5h6v-9h8v9h6v-5h5v19H28v-5a4 4 0 0 0-8 0v5H9Z"/><path fill="#ffb452" d="m24 34 4 4-4 5-4-5Z"/></svg>}
 export function Meeple(){return <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M12 9a6 6 0 1 1 12 0l-2 5 8 4 2 6-5 2-4-4v9h-5l-1-8-1 8h-5v-9l-4 4-5-2 2-6 10-4Z" fill="currentColor" stroke="rgba(0,0,0,.29)" strokeWidth="1.2" strokeLinejoin="round"/></svg>}
-export function PlayerToken({p}:{p:Player}){return <span className="player-token" style={{'--player-color':hex(p.color)} as CSSProperties}><Meeple/></span>}
+export function PlayerToken({p}:{p:Player}){return <span className="player-token" style={{'--player-color':hex(p.color)} as CSSProperties}>{p.dungeonHero?<DungeonHeroPortrait hero={p.dungeonHero}/>:<Meeple/>}</span>}
 export function JoinPanel({t,initialCode,working,error,onEdit,onJoin,onResume,back}:{
  t:Copy;initialCode:string;working:boolean;error:string;onEdit:()=>void;
  onJoin:(code:string,nickname:string,color:string)=>void;onResume:(session:Session)=>void;back:()=>void;
@@ -69,6 +70,7 @@ const modes:Record<string,{quick:[string,string];full:[string,string];first:[str
  'seven-horizons':{quick:['3 эпохи · 9 выборов','3 eras · 9 picks'],full:['3 эпохи · 12 выборов','3 eras · 12 picks'],first:['Все одновременно выберут по одной личной карте.','Everyone simultaneously selects one private card.']},
 };
 export function Lobby({t,state,session,available,send,exit}:{t:Copy;state:RoomState<unknown>;session:Session;available:boolean;send:(a:RoomAction)=>boolean;exit:()=>void}){
+ if(state.gameId==='loot-betrayal')state={...state,players:resolveDungeonHeroes(state.players)};
  const host=session.role==='host',me=state.players.find(p=>p.id===session.id),ru=t===copy.ru,lang=ru?0:1,tr=(r:string,e:string)=>ru?r:e;
  const game=gameById(state.gameId);
  const guide=GUIDES.find(g=>g.id===state.gameId)??GUIDES[0],meta=modes[guide.id],connected=state.players.filter(p=>p.connected).length,ready=state.players.filter(p=>p.connected&&p.ready).length;
@@ -101,6 +103,6 @@ export function Lobby({t,state,session,available,send,exit}:{t:Copy;state:RoomSt
  {state.settings.traders&&state.settings.simplified&&<small>{tr('В простом режиме поля и свинка не участвуют.','Farms and pigs are disabled in simplified mode.')}</small>}
  </fieldset></>}
  <details><summary>{t.showRules}</summary><p>{guide.goal[lang]} {meta.first[lang]}</p></details><div className="lobby-start"><p role="status" data-testid="lobby-start-status" className={canStart&&ready===connected?'all-ready':''}>{status}</p><button className="primary big" data-testid="game-start" disabled={!canStart} onClick={()=>send({type:'START_GAME'})}>{t.start}</button></div></section>
- </div>:<><section className="parchment mobile-ready"><div className="eyebrow">{t.roomCode} <strong data-testid="room-code">{state.code}</strong></div>{me&&<PlayerToken p={me}/>}<h2>{me?.nickname||t.you}</h2><p>{t.waitingHost}</p>{facts}<button className={me?.ready?'secondary big':'primary big'} data-testid="turn-ready" aria-pressed={!!me?.ready} disabled={!available} onClick={()=>send({type:'READY',ready:!me?.ready})}>{me?.ready?'✓ '+t.ready:t.readyToggle}</button><Practice id={game.id} ru={lang===0}/><small className="lobby-first">{meta.first[lang]}</small></section><section className="parchment lobby-mobile-roster"><h2>{t.players}</h2>{meter}{roster(false)}</section></>}
+ </div>:<><section className="parchment mobile-ready"><div className="eyebrow">{t.roomCode} <strong data-testid="room-code">{state.code}</strong></div>{me&&<PlayerToken p={me}/>}<h2>{me?.nickname||t.you}</h2><p>{t.waitingHost}</p>{facts}{state.gameId==='loot-betrayal'&&me&&<HeroPicker players={state.players} me={me} ru={ru} available={available} select={hero=>send({type:'DUNGEON_HERO',hero})}/>}<button className={me?.ready?'secondary big':'primary big'} data-testid="turn-ready" aria-pressed={!!me?.ready} disabled={!available} onClick={()=>send({type:'READY',ready:!me?.ready})}>{me?.ready?'✓ '+t.ready:t.readyToggle}</button><Practice id={game.id} ru={lang===0}/><small className="lobby-first">{meta.first[lang]}</small></section><section className="parchment lobby-mobile-roster"><h2>{t.players}</h2>{meter}{roster(false)}</section></>}
  </main>
 }

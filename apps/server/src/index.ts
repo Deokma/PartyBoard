@@ -1,10 +1,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { usageDashboard, type UsageEnv } from "./usage";
 import { DEFAULT_GAME_ID, getGame, requireGame } from "../../../packages/core/src/index";
-import { MAX_PLAYERS, parseClientMessage, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
+import { MAX_PLAYERS, parseClientMessage, resolveDungeonHeroes, isDungeonHero, type DungeonHero, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
 type RoomStatus = "LOBBY" | "IN_GAME" | "FINISHED" | "CLOSED";
 type Settings = RoomSettings;
-type Session = { id: string; hash: string; role: Role; nickname: string; color: string; ready: boolean; connected: boolean; seen: string[]; revoked?: boolean; disconnectedAt?: number | null };
+type Session = { id: string; hash: string; role: Role; nickname: string; color: string; ready: boolean; connected: boolean; seen: string[]; revoked?: boolean; disconnectedAt?: number | null; dungeonHero?: DungeonHero };
 type StoredRoom = {
   code: string; createdAt: number; lastActivity: number; status: RoomStatus; revision: number;
   host: Session; players: Session[]; settings: Settings; gameId: string; game: unknown | null;
@@ -152,11 +152,12 @@ export class Room extends DurableObject<Env> {
   private async read():Promise<StoredRoom|undefined> {
     const room=await this.ctx.storage.get<StoredRoom>("room");
     if(room && !room.gameId)room.gameId=DEFAULT_GAME_ID;
+    if(room?.gameId==="loot-betrayal")room.players=resolveDungeonHeroes(room.players);
     return room;
   }
   private sessions(room:StoredRoom):Session[] { return [room.host,...room.players]; }
   private publicState(room:StoredRoom,viewer?:string): RoomState & {gameId:string} {
-    return {code:room.code,status:room.status,revision:room.revision,gameId:room.gameId,players:room.players.map(({id,nickname,color,ready,connected})=>({id,nickname,color,ready,connected})),
+    return {code:room.code,status:room.status,revision:room.revision,gameId:room.gameId,players:room.players.map(({id,nickname,color,ready,connected,dungeonHero})=>({id,nickname,color,ready,connected,...(room.gameId==="loot-betrayal"?{dungeonHero}:{})})),
       settings:room.settings,game:room.game!==null ? requireGame(room.gameId).view(room.game,viewer) : null,paused:room.paused,deadline:room.deadline,serverTime:Date.now()};
   }
   private send(socket:WebSocket,data:unknown):void {try {socket.send(JSON.stringify(data));} catch {/* socket is closing */}}
@@ -258,6 +259,7 @@ export class Room extends DurableObject<Env> {
           if(room.players.some(p=>p.nickname.toLowerCase()===nickname.toLowerCase())) return fail(409,"Nickname already in use");
           const {session,token}=await newSession("player",nickname,color);
           room.players.push(session);
+          if(room.gameId==="loot-betrayal")room.players=resolveDungeonHeroes(room.players);
           await this.save(room);
           return json({code:room.code,id:session.id,role:session.role,token},201);
         }
@@ -364,6 +366,13 @@ export class Room extends DurableObject<Env> {
           s.timerSeconds=value.timerSeconds;
         }
         room.settings=s;return;
+      }
+      case "DUNGEON_HERO": {
+        lobby();if(session.role!=="player")return fail(403,"Player permission required");
+        if(room.gameId!=="loot-betrayal")return fail(409,"Hero portraits are only available in Loot & Betrayal");
+        if(!isDungeonHero(action.hero))return fail(400,"Invalid hero portrait");
+        if(room.players.some(p=>p.id!==session.id&&p.dungeonHero===action.hero))return fail(409,"Hero portrait already in use");
+        if(session.dungeonHero!==action.hero){session.dungeonHero=action.hero;session.ready=false;}return;
       }
       case "READY": {
         lobby();if(session.role!=="player")return fail(403,"Player permission required");

@@ -426,3 +426,10 @@ button.encounter-option:focus-visible{outline:2px solid #ffdc95;outline-offset:3
 @media(max-width:860px){.vault-gear{display:none}}
 
 .loot-effect-tag{position:absolute;bottom:3px;right:3px;z-index:1;padding:2px 6px;border:1px solid #e6c982;border-radius:20px;background:#252632df;color:#fff4d4;font-size:clamp(.55rem,2.1vw,.72rem);font-weight:750;line-height:1.15}
+
+/* Conditional card abilities and actual combat modifiers. */
+.phone-monster-ability{padding:7px 10px;margin:0;background:#23475b;color:#ffe4a0;border-radius:8px;font-size:.8rem;line-height:1.3;text-align:center}
+.battle-summary .monster-ability{font-size:.85rem;color:#ffe4a0;line-height:1.2;margin:3px 0}
+.arena-played small{font-size:.72rem;max-width:38ch;line-height:1.15}
+.equipped>span small{font-size:.68rem;line-height:1.2;color:#fff4da;max-width:20ch}
+.loot-effect-tag{max-width:calc(100% - 8px);white-space:normal;line-height:1.15}

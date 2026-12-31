@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Action, Session } from "../../packages/protocol/src/index";
+import type { Action, Session, DungeonHero } from "../../packages/protocol/src/index";
 
 // Exercise the real Room actor, protocol and game adapters against in-memory
 // Durable Object storage and sockets. Cloudflare removes a due alarm on delivery.
@@ -16,7 +16,7 @@ const START = Date.UTC(2026, 0, 1);
 const DAY = 24 * 60 * 60 * 1000;
 
 type RoomSnapshot = {
-  players: {id:string; revoked?:boolean}[];
+  players: {id:string; revoked?:boolean; dungeonHero?:DungeonHero; ready:boolean; color:string}[];
   status: string;
   revision: number;
   lastActivity: number;
@@ -46,7 +46,7 @@ class MemoryStorage {
 
 class TestSocket {
   readyState = 1;
-  lastMessage: { type: string; message?: string } | null = null;
+  lastMessage: { type: string; message?: string; state?: {players:RoomSnapshot['players']} } | null = null;
   private attachment: unknown = {
     sessionId: null, openedAt: Date.now(), windowAt: Date.now(), count: 0
   };
@@ -58,7 +58,7 @@ class TestSocket {
   asWebSocket() { return this as unknown as WebSocket; }
 }
 
-async function setup(timerSeconds: number) {
+async function setup(timerSeconds: number,start=true,count=2,gameId="loot-betrayal") {
   const storage = new MemoryStorage();
   const sockets: TestSocket[] = [];
   const ctx = {
@@ -84,13 +84,13 @@ async function setup(timerSeconds: number) {
     expect(socket.lastMessage?.type).toBe("STATE");
     return socket;
   }
-  async function action(socket: TestSocket, action: Action) {
+  async function sendAction(socket: TestSocket, action: Action) {
     await room.webSocketMessage(socket.asWebSocket(), JSON.stringify({
       v: 1, type: "ACTION", id: "action-" + nextId++,
       revision: (await snapshot())!.revision, action
     }));
-    expect(socket.lastMessage?.type).toBe("STATE");
   }
+  async function action(socket:TestSocket,value:Action){await sendAction(socket,value);expect(socket.lastMessage?.type).toBe("STATE");}
   async function disconnect(socket: TestSocket) {
     socket.close();
     await room.webSocketClose(socket.asWebSocket());
@@ -101,16 +101,14 @@ async function setup(timerSeconds: number) {
     storage.alarm = null;
     await room.alarm();
   }
-  const hostSession = await post("create", {code: "ABCD", gameId: "loot-betrayal"});
-  const sessions = [
-    await post("join", {nickname: "Alice", color: "red"}),
-    await post("join", {nickname: "Bob", color: "blue"})
-  ];
+  const hostSession = await post("create", {code: "ABCD", gameId});
+  const sessions:Session[]=[];
+  for(const [i,color] of ["red","blue","green","yellow","purple","orange","pink","cyan"].slice(0,count).entries())sessions.push(await post("join",{nickname:i===0?"Alice":i===1?"Bob":"Player "+i,color}));
   const host = await connect(hostSession);
-  const players = [await connect(sessions[0]), await connect(sessions[1])];
+  const players:TestSocket[]=[];for(const session of sessions)players.push(await connect(session));
   await action(host, {type: "SETTINGS", settings: {timerSeconds}});
-  await action(host, {type: "START_GAME"});
-  return {room, storage, snapshot, host, players, sessions, connect, action, disconnect, fireAlarm, sockets};
+  if(start)await action(host, {type: "START_GAME"});
+  return {room, storage, snapshot, host, players, sessions, connect, action, sendAction, disconnect, fireAlarm, sockets};
 }
 
 describe("Room lifecycle", () => {
@@ -336,4 +334,38 @@ describe("Room admission", () => {
     sockets[0].close();
     expect((await upgrade("a".repeat(64))).status).toBe(101);
   });
+});
+
+it('authoritatively selects unique hero portraits for eight seats, re-readies and reconnects',async()=>{
+ const game=await setup(0,false,8);
+ const heroes=(await game.snapshot())!.players.map(p=>p.dungeonHero);
+ expect(new Set(heroes).size).toBe(8);expect(heroes.every(Boolean)).toBe(true);
+ await game.action(game.players[0],{type:'READY',ready:true});
+ await game.action(game.players[0],{type:'DUNGEON_HERO',hero:'pirate'});
+ expect((await game.snapshot())!.players[0]).toMatchObject({dungeonHero:'pirate',ready:false});
+ expect(game.host.lastMessage?.state?.players[0].dungeonHero).toBe('pirate');
+ for(const [socket,hero] of [[game.players[1],'pirate'],[game.host,'druid'],[game.players[0],'invalid']] as const){
+  await game.sendAction(socket,{type:'DUNGEON_HERO',hero} as Action);expect(socket.lastMessage?.type).toBe('ERROR');
+ }
+ expect((await game.snapshot())!.players[0].dungeonHero).toBe('pirate');
+ await game.disconnect(game.players[0]);const restored=await game.connect(game.sessions[0]);
+ expect(restored.lastMessage?.state?.players[0].dungeonHero).toBe('pirate');
+ await game.action(game.host,{type:'START_GAME'});
+ await game.sendAction(restored,{type:'DUNGEON_HERO',hero:'druid'});expect(restored.lastMessage?.type).toBe('ERROR');
+ expect((await game.snapshot())!.players[0].dungeonHero).toBe('pirate');
+});
+it('allocates legacy missing and duplicate portraits without overwriting a valid reservation; stable on reconnect',async()=>{
+ const game=await setup(0,false,8);const saved=(await game.snapshot())!;
+ delete saved.players[0].dungeonHero;saved.players[1].dungeonHero='knight';saved.players[2].dungeonHero='knight';
+ await game.storage.put('room',saved);
+ await game.disconnect(game.players[0]);const restored=await game.connect(game.sessions[0]);
+ const heroes=restored.lastMessage!.state!.players.map(p=>p.dungeonHero);
+ expect(new Set(heroes).size).toBe(8);expect(heroes[1]).toBe('knight');expect(heroes[0]).not.toBe('knight');
+ expect((await game.snapshot())!.players.map(p=>p.dungeonHero)).toEqual(heroes);
+});
+it('does not expose portraits or permit portrait selections in other games',async()=>{
+ const game=await setup(0,false,2,'tile-kingdom');
+ expect(game.host.lastMessage?.state?.players.every(p=>p.dungeonHero===undefined)).toBe(true);
+ await game.sendAction(game.players[0],{type:'DUNGEON_HERO',hero:'pirate'});
+ expect(game.players[0].lastMessage?.type).toBe('ERROR');
 });

@@ -1,0 +1,23 @@
+
+.dungeon-hero-portrait{display:block;object-fit:cover;aspect-ratio:1;border-radius:inherit;min-width:0;background:#123346}
+.dungeon-hero-portrait[style]{box-shadow:inset 0 0 0 2px var(--hero-color);outline:2px solid var(--hero-color);outline-offset:-2px}
+.player-token:has(.dungeon-hero-portrait){padding:0;overflow:hidden;border:2px solid var(--player-color);background:#173145}
+.player-token .dungeon-hero-portrait{width:100%;height:100%}
+.hero-picker{width:100%;text-align:left;margin:16px 0;padding-top:12px;border-top:1px solid #d5bd8d}
+.hero-picker h3{margin:0 0 6px;font-size:1.04rem}
+.hero-picker p{font-size:.77rem;line-height:1.35;margin:0 0 9px;color:#625b4b}
+.hero-picker-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hero-picker-choice{min-width:0;padding:3px;background:#fff2d6;color:#263c49;border:2px solid transparent;border-radius:9px;display:grid;gap:3px;text-align:center;align-content:start;cursor:pointer}
+.hero-picker-choice img{width:100%;border-radius:5px}
+.hero-picker-choice strong{font-weight:800;font-size:clamp(10px,2.7vw,12px);line-height:1.15;overflow-wrap:anywhere}
+.hero-picker-choice small{font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+.hero-picker-choice.selected{border-color:#227366;background:#e1eadb}
+.hero-picker-choice.taken{opacity:.55;cursor:not-allowed}
+.dungeon-log-entry .dungeon-hero-portrait{width:27px;height:27px;border-radius:50%;flex:none}
+.phone-stats .dungeon-hero-portrait{flex:none;width:38px;height:38px;border-radius:9px}
+.phone-stats .hero-owner{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.phone-stats .hero-owner>div{min-width:0;flex:1}
+.victor-portrait{width:86px!important;height:86px!important;align-self:center;border-radius:16px}
+.vault-turn .dungeon-hero-portrait{width:28px;height:28px;border-radius:7px}
+.vault-turn-name{display:flex;align-items:center;gap:8px;min-width:0}
+@media (max-width:380px){.hero-picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-picker-choice strong{font-size:11px}}

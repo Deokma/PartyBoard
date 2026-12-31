@@ -3,8 +3,19 @@ export const VERSION = 1 as const;
 export const MAX_PLAYERS = 8;
 export type Language = 'ru' | 'en';
 export type Role = 'host' | 'player';
+export const DUNGEON_HEROES=['knight','ranger','mage','alchemist','bard','rogue','paladin','barbarian','cleric','dwarf','druid','pirate'] as const;
+export type DungeonHero=typeof DUNGEON_HEROES[number];
+export function isDungeonHero(value:unknown):value is DungeonHero{return typeof value==='string'&&(DUNGEON_HEROES as readonly string[]).includes(value)}
+const heroByColor:Record<string,DungeonHero>={red:'knight',blue:'mage',green:'ranger',yellow:'paladin',purple:'bard',orange:'barbarian',pink:'alchemist',cyan:'rogue',teal:'cleric'};
+/** Preserve valid prior selections; allocate deterministic unique portraits to legacy seats. */
+export function resolveDungeonHeroes<T extends {color:string;dungeonHero?:DungeonHero}>(players:readonly T[]): (T&{dungeonHero:DungeonHero})[]{
+ const taken=new Set<DungeonHero>();
+ const reserved=players.map(p=>{if(isDungeonHero(p.dungeonHero)&&!taken.has(p.dungeonHero)){taken.add(p.dungeonHero);return p.dungeonHero}return undefined});
+ return players.map((p,i)=>{const preferred=heroByColor[p.color.toLowerCase()];const hero=reserved[i]??(preferred&&!taken.has(preferred)?preferred:DUNGEON_HEROES.find(id=>!taken.has(id))!);taken.add(hero);return {...p,dungeonHero:hero}});
+}
+
 export interface Session {code:string; token:string; role:Role; id:string}
-export interface Player {id:string; nickname:string; color:string; connected:boolean; ready:boolean}
+export interface Player {id:string; nickname:string; color:string; connected:boolean; ready:boolean; dungeonHero?:DungeonHero}
 export interface RoomSettings {short:boolean; timerSeconds:number; assistance:boolean; simplified?:boolean; inns?:boolean; traders?:boolean}
 export interface RoomState<Game=unknown> {
   code:string; gameId?:string; status:'LOBBY'|'IN_GAME'|'FINISHED'|'CLOSED'; revision:number;
@@ -19,6 +30,7 @@ export type Action =
  | {type:'START_GAME'|'PAUSE'|'RESUME'|'RESET'|'SKIP_MEEPLE'|'END_TURN'|'LEAVE'|'REQUEST_STATE'}
  | {type:'KICK';playerId:string}
  | {type:'READY';ready?:boolean}
+ | {type:'DUNGEON_HERO';hero:DungeonHero}
  | ({type:'SETTINGS';settings?:Partial<RoomSettings>} & Partial<RoomSettings>)
  | {type:'PLACE_TILE';x:number;y:number;rotation:number}
  | {type:'PLACE_MEEPLE';featureId:string;piece?:'normal'|'large'|'builder'|'pig'}
@@ -67,6 +79,7 @@ export function parseClientMessage(input:unknown):ClientMessage {
   else if(a.type==='COURT_MARK'&&(a.role===null||courtRole(a.role)))action={type:a.type,role:a.role};
   else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
   else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
+  else if(a.type==='DUNGEON_HERO'&&isDungeonHero(a.hero))action={type:a.type,hero:a.hero};
   else if(a.type==='DUNGEON_CARD'&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
   else if(a.type==='DUNGEON_CHOICE'&&(a.choice==='safe'||a.choice==='risk'))action={type:a.type,choice:a.choice};
   else if(a.type==='PLACE_TILE'&&integer(a.x,-114,114)&&integer(a.y,-114,114)&&integer(a.rotation,0,3)) action={type:a.type,x:a.x,y:a.y,rotation:a.rotation};
