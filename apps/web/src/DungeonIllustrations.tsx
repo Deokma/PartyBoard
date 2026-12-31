@@ -1,6 +1,7 @@
 import {useArtwork} from './useArtwork';
 import {useId,type ReactNode} from 'react';
 import type {Card,Monster} from '../../../packages/games/loot-betrayal/src/index';
+import {monsters} from '../../../packages/games/loot-betrayal/src/cards';
 
 export type ArtKey='pan'|'mop'|'helmet'|'receipts'|'elixir'|'cheese'|'tax'|'inspection'|'help'|'sandwich'|'rat'|'skull'|'goblin'|'ogre'|'dragon'|'demon'|'door'|'treasure'|'trap'|'victory';
 const cardArts:Record<string,ArtKey>={
@@ -12,11 +13,17 @@ export function artKeyForCard(card:Pick<Card,'en'|'kind'|'art'>):ArtKey{return c
 export function artKeyForMonster(monster?:Monster):ArtKey{
  const key=monster?.icon;return key==='rat'||key==='skull'||key==='goblin'||key==='ogre'||key==='dragon'||key==='demon'?key:'door'
 }
-export function artKeyForEvent(en?:string):ArtKey|undefined{return en?cardArts[en]:undefined}
+const monsterArts:Record<string,ArtKey>=Object.fromEntries(monsters.map(monster=>[monster.en,artKeyForMonster(monster)]));
+export function artKeyForEvent(en?:string):ArtKey|undefined{return en?cardArts[en]??monsterArts[en]:undefined}
 const artAssets=import.meta.glob<string>('./art/loot-illustrations/*.svg',{eager:true,query:'?url',import:'default'});
 const items=import.meta.glob<string>('./art/loot-paintings/*.webp',{eager:true,query:'?url',import:'default'});
 const opponents=import.meta.glob<string>('./art/dungeon-paintings/*.webp',{eager:true,query:'?url',import:'default'});
+const individual=import.meta.glob<string>('./art/loot-card-art/*.webp',{eager:true,query:'?url',import:'default'});
+export type CardArtIdentity={family:'hand'|'monster'|'door'|'encounter';name:string};
+export function cardArtSlug(name:string){return name.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+export function individualArtworkUrl(identity?:CardArtIdentity){return identity?individual['./art/loot-card-art/'+identity.family+'-'+cardArtSlug(identity.name)+'.webp']:undefined}
 export function artworkUrl(kind:ArtKey){return items['./art/loot-paintings/'+kind+'.webp']??opponents['./art/dungeon-paintings/'+kind+'.webp']}
+export function preferredArtworkUrl(kind:ArtKey,identity?:CardArtIdentity){return individualArtworkUrl(identity)??artworkUrl(kind)}
 const ink='#43352b',dark='#403023',gold='#d49f4c',light='#f8e6b5',steel='#919c94',rust='#a6543c',green='#7f9260';
 function Hatch({d,opacity=.38}:{d:string;opacity?:number}){return <path d={d} fill="none" stroke="#4c372a" strokeWidth=".9" opacity={opacity} strokeLinecap="round"/>}
 function Stars({color=gold}:{color?:string}){return <g fill={color} stroke="none"><path d="M27 38 30 45 37 48 30 51 27 59 24 51 17 48 24 45Z"/><path d="m168 27 3 6 6 3-6 2-3 6-3-6-6-2 6-3Z"/><path d="m159 129 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><circle cx="43" cy="24" r="2"/><circle cx="179" cy="94" r="2"/></g>}
@@ -48,10 +55,11 @@ function Picture({kind}:{kind:ArtKey}):ReactNode{
  case 'victory':return <><Stars/><path d="M63 39h74l-8 62q-4 16-29 23-25-7-29-23Z" fill="#dba94f"/><path d="M63 48H36q-4 38 35 39m66-39h27q4 38-35 39" stroke="#bf8b42" strokeWidth="8" fill="none"/><path d="M100 123v20m-26 0h52v10H74Z" fill="#bf8b42" strokeWidth="5"/><path d="M77 45h46m-44 7 8 42" stroke="#f9e0a0" strokeWidth="4"/><path d="m100 62 5 10 11 2-8 8 2 12-10-5-10 5 2-12-8-8 11-2Z" fill="#f6d583"/></>;
  }
 }
-export function DungeonIllustration({kind,className='',decorative=true}:{kind:ArtKey;className?:string;decorative?:boolean}){
+export function DungeonIllustration({kind,identity,className='',decorative=true}:{kind:ArtKey;identity?:CardArtIdentity;className?:string;decorative?:boolean}){
  const id=useId().replace(/:/g,'');
- const {src,onError}=useArtwork(artworkUrl(kind),artAssets['./art/loot-illustrations/'+kind+'.svg']);
- if(src)return <img className={"dungeon-illustration "+className} data-art={kind} data-art-source="illustration" src={src} alt={decorative?"":kind} aria-hidden={decorative||undefined} decoding="async" onError={onError}/>;
+ const specific=individualArtworkUrl(identity);
+ const {src,onError}=useArtwork(preferredArtworkUrl(kind,identity),specific?artworkUrl(kind):artAssets['./art/loot-illustrations/'+kind+'.svg'],specific?artAssets['./art/loot-illustrations/'+kind+'.svg']:undefined);
+ if(src)return <img className={"dungeon-illustration "+className} data-art={kind} data-art-source="illustration" data-card-art={identity?identity.family+'-'+cardArtSlug(identity.name):undefined} src={src} alt={decorative?"":kind} aria-hidden={decorative||undefined} decoding="async" onError={onError}/>;
  return <svg className={'dungeon-illustration '+className} data-art={kind} viewBox="0 0 200 170" xmlns="http://www.w3.org/2000/svg" aria-hidden={decorative||undefined} role={decorative?undefined:'img'}>
   <defs><pattern id={id+'grain'} width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 1h1m4 5h1" stroke="#735f49" strokeWidth=".6" opacity=".18"/></pattern><radialGradient id={id+'paper'}><stop stopColor="#fbebc9"/><stop offset="1" stopColor="#d6bd89"/></radialGradient></defs>
   <rect width="200" height="170" rx="3" fill={'url(#'+id+'paper)'}/><rect width="200" height="170" rx="3" fill={'url(#'+id+'grain)'}/>

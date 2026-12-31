@@ -5,7 +5,7 @@ import {GameIcon} from './GameIcon';
 import type {RoomState,Session,RoomAction} from './network';
 import {useCountdown} from './serverClock';
 import {gearSlots,type Card,type Monster,type PublicDungeon,type GearSlot} from '../../../packages/games/loot-betrayal/src/index';
-import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey} from './DungeonIllustrations';
+import {DungeonIllustration,artKeyForCard,artKeyForMonster,artKeyForEvent,type ArtKey,type CardArtIdentity} from './DungeonIllustrations';
 import knight from './art/dungeon-paintings/knight.webp';
 import {battleOutlook, gearOutlook} from './dungeonOutlook';
 import {encounterOptions, encounterArt, encounterLog} from './dungeonEncounters';
@@ -23,11 +23,19 @@ type DungeonProps={t:Copy;state:RoomState<PublicDungeon>;session:Session;availab
 type SceneProps={ru:boolean;g:PublicDungeon;playerName:(id?:string)=>string};
 type Hero=PublicDungeon['players'][number];
 
+function eventIdentity(event:DungeonEvent):CardArtIdentity|undefined{
+  if(event.encounter)return {family:'encounter',name:event.encounter};
+  if(!event.en)return undefined;
+  if(event.key==='trap'||event.key==='loot')return {family:'door',name:event.en};
+  if(event.key==='monster'||event.key==='win'||event.key==='lose')return {family:'monster',name:event.en};
+  if(['gear','boost','hex','aid'].includes(event.key))return {family:'hand',name:event.en};
+  return undefined;
+}
 function eventArt(event:DungeonEvent):ArtKey|undefined{
   if(event.encounter)return encounterArt[event.encounter];
   if(event.key==='trap')return 'trap';
   if(event.key==='loot')return 'treasure';
-  if(event.key==='win')return 'victory';
+  if(event.key==='win'||event.key==='monster'||event.key==='lose')return artKeyForEvent(event.en)??(event.key==='win'?'victory':'door');
   return event.art??artKeyForEvent(event.en);
 }
 function eventValue(event:DungeonEvent,ru:boolean){
@@ -48,7 +56,7 @@ function Countdown({deadline,paused}:{deadline:number|null;paused:boolean}){
 }
 
 export function DungeonArt({monster,kind}:{monster?:Monster;kind?:ArtKey}){
-  return <div className="dungeon-art"><DungeonIllustration kind={kind??artKeyForMonster(monster)}/></div>
+  return <div className="dungeon-art"><DungeonIllustration kind={kind??artKeyForMonster(monster)} identity={monster?{family:'monster',name:monster.en}:undefined}/></div>
 }
 
 function explanation(card:Card,ru:boolean){
@@ -76,7 +84,7 @@ export function CardFace({card,ru,allowed,compact=false}:{card:Card;ru:boolean;a
       <span className="loot-card-type">{card.kind==='gear'?slot:names[card.kind][ru?0:1]}</span>
       <span className="loot-power">+{card.power}</span>
     </div>
-    <div className="loot-art-window"><DungeonIllustration kind={artKeyForCard(card)}/>{(card.effect||card.trait)&&<span className="loot-effect-tag">{card.effect==='draw'?(ru?'＋1 карта':'＋1 card'):card.effect==='discard'?(ru?'Сброс':'Discard'):(ru?'Особая роль':'Special role')}</span>}</div>
+    <div className="loot-art-window"><DungeonIllustration kind={artKeyForCard(card)} identity={{family:'hand',name:card.en}}/>{(card.effect||card.trait)&&<span className="loot-effect-tag">{card.effect==='draw'?(ru?'＋1 карта':'＋1 card'):card.effect==='discard'?(ru?'Сброс':'Discard'):(ru?'Особая роль':'Special role')}</span>}</div>
     <div className="loot-card-title"><strong>{compact?title.replace('Подозрительный','Подозри\u00adтельный'):title}</strong></div>
     {compact?<small className="loot-hint">{card.effect==='draw'?(ru?'＋1 карта · ':'＋1 card · '):card.effect==='discard'?(ru?'Сброс · ':'Discard · '):card.trait?(ru?'Защита/бонус · ':'Perk · '):''}{allowed?(ru?'Можно сыграть':'Playable'):card.kind==='gear'?(ru?'До двери':'Before door'):card.kind==='boost'?(ru?'Мой бой':'My fight'):(ru?'Чужой бой':'Rival’s fight')}</small>:
       <><p className="loot-description">{explanation(card,ru)}</p>
@@ -154,7 +162,7 @@ function Chronicle({g,ru,playerName}:SceneProps){
     <div>{g.events.slice().reverse().map((e,i)=>{
       const art=eventArt(e);
       return <div className="dungeon-log-entry" key={i}>
-        {art?<DungeonIllustration kind={art}/>:<span aria-hidden="true">{e.key==='pass'||e.key==='retreat'?'↷':<GameIcon id="loot-betrayal"/>}</span>}
+        {art?<DungeonIllustration kind={art} identity={eventIdentity(e)}/>:<span aria-hidden="true">{e.key==='pass'||e.key==='retreat'?'↷':<GameIcon id="loot-betrayal"/>}</span>}
         <p><strong>{playerName(e.actor)}</strong> {eventValue(e,ru)}
           <small>{eventLabel(e,ru)}{e.en?' · '+(ru?e.name:e.en):''}</small>
         </p>
@@ -168,7 +176,7 @@ function Vault({hero,g,ru,playerName}:{hero:Hero}&SceneProps){
   const last=g.events.at(-1),art=last&&eventArt(last);
   return <>
     {last&&<div className="vault-news" key={last.actor+':'+last.key+':'+last.en}>
-      {art&&<DungeonIllustration kind={art}/>}
+      {art&&<DungeonIllustration kind={art} identity={eventIdentity(last)}/>}
       <span>{playerName(last.actor)} · {eventLabel(last,ru)} {eventValue(last,ru)}</span>
     </div>}
     <div className="vault-banner">
@@ -183,7 +191,7 @@ function Vault({hero,g,ru,playerName}:{hero:Hero}&SceneProps){
           const item=hero.gear.find(c=>c.slot===slot);
           const title=slots[slot][ru?0:1];
           return <span key={slot} title={item?(ru?item.name:item.en):title}>
-            {item?<><DungeonIllustration kind={artKeyForCard(item)}/><b>+{item.power}</b></>:title}
+            {item?<><DungeonIllustration kind={artKeyForCard(item)} identity={{family:'hand',name:item.en}}/><b>+{item.power}</b></>:title}
           </span>
         })}
       </div>
@@ -195,7 +203,7 @@ function Battle({g,playerName,ru}:SceneProps){
   const {monster,heroPower,monsterPower,remaining}=g.combat!;
   const hero=g.players.find(p=>p.id===g.activePlayer)!;
   const last=g.events.at(-1);
-  const art=last?.art??artKeyForEvent(last?.en);
+  const art=last&&['gear','boost','hex','aid'].includes(last.key)?eventArt(last):undefined;
   const {winning:strong,needed}=battleOutlook(g.combat!);
   const label=ru?'Сила':'Power';
   return <>
@@ -222,7 +230,7 @@ function Battle({g,playerName,ru}:SceneProps){
     <div className="battle-summary">
       <div className="battle-meter" aria-hidden="true"><i style={{width:heroPower/(heroPower+monsterPower)*100+'%'}}/></div>
       {art&&last?<div className="arena-played" key={last.en+':'+heroPower+':'+monsterPower}>
-        <DungeonIllustration kind={art}/><span><b>{playerName(last.actor)}</b> · {ru?last.name:last.en}</span>
+        <DungeonIllustration kind={art} identity={eventIdentity(last)}/><span><b>{playerName(last.actor)}</b> · {ru?last.name:last.en}</span>
         <strong className={last.key==='hex'?'monster-gain':''}>+{last.value}</strong>
       </div>:<p>{strong?(ru?'Герой сильнее':'The hero leads'):heroPower===monsterPower?
         (ru?'При равной силе побеждает монстр':'The monster wins ties'):(ru?'Монстр сильнее':'The monster leads')}</p>}
@@ -238,7 +246,7 @@ function Encounter({g,ru,playerName,send,ready=false,turn=false}:{send?:DungeonP
   const options=encounterOptions(e,ru,turn?g.hand.at(0):undefined);
   return <section className="dungeon-encounter" data-testid="dungeon-encounter">
     <div className="encounter-title">
-      <DungeonIllustration kind={encounterArt[e.id]}/>
+      <DungeonIllustration kind={encounterArt[e.id]} identity={{family:'encounter',name:e.id}}/>
       <div><span className="eyebrow">{ru?'Событие за дверью':'Door event'}</span><h2>{ru?e.name:e.en}</h2><p>{options.intro}</p></div>
     </div>
     <div className="encounter-options">
@@ -328,7 +336,7 @@ function Hand({g,ru,me,send,turn,ready,playerName,paused}:{me:Hero;send:DungeonP
       </div>
       {!g.hand.length&&<p>{ru?'В руке пока нет карт.':'Your hand is empty.'}</p>}
       {!!me.gear.length&&<div className="equipped"><h3>{ru?'Экипировано':'Equipped'}</h3>
-        {me.gear.map(c=><span key={c.id}><DungeonIllustration kind={artKeyForCard(c)}/>{ru?c.name:c.en} <b>+{c.power}</b></span>)}
+        {me.gear.map(c=><span key={c.id}><DungeonIllustration kind={artKeyForCard(c)} identity={{family:'hand',name:c.en}}/>{ru?c.name:c.en} <b>+{c.power}</b></span>)}
       </div>}
     </section>}
     <section className="phone-action">
