@@ -31,8 +31,7 @@ test('the 320 px menu and join form use small covers and skip game renderers', a
     await phone.getByTestId('join-code').fill('q5j8');
     await expect(phone.getByTestId('join-code')).toHaveValue('Q5J8');
     await phone.getByTestId('nickname').fill('Марта');
-    await phone.getByTestId('color-yellow').click();
-    await expect(phone.getByTestId('color-yellow')).toHaveAttribute('aria-pressed','true');
+    await expect(phone.locator('.color-palette')).toHaveCount(0);
     await expect(phone.getByTestId('join-submit')).toBeEnabled();
     expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   } finally { await phone.close(); }

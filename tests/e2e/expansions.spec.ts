@@ -29,7 +29,7 @@ test('Tile Kingdom expansions selectable and synced to phones, with large piece 
    const phone=phones[i]!;
    await phone.goto(ORIGIN+'/#/join?code='+code);
    await phone.getByTestId('nickname').fill(i?'Bob':'Alice');
-   await phone.getByTestId('color-'+(i?'blue':'red')).click();
+
    await phone.getByTestId('join-submit').click();
    await expect(phone.getByTestId('lobby-game-goal')).toHaveText('35 плиток + старт');
    await expect(phone.getByText('Трактиры и соборы · Купцы и строители')).toBeVisible();

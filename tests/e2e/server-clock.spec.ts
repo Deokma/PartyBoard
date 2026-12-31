@@ -22,7 +22,7 @@ test('host and phones use server countdown despite different device clocks',asyn
       await phone.clock.setFixedTime(new Date(Date.now()-(i+1)*300_000));
       await phone.goto(ORIGIN+'/#/join?code='+code);
       await phone.getByTestId('nickname').fill(['FastHostPhone1','FastHostPhone2'][i]);
-      await phone.getByTestId('color-'+['red','blue'][i]).click();
+
       await phone.getByTestId('join-submit').click();
       await expect(phone.getByTestId('room-code')).toHaveText(code);
     }

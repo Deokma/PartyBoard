@@ -26,7 +26,7 @@ test('two mobile controllers finish all three eras and review civilization score
  const code=await page.getByTestId('room-code').innerText(),contexts=await Promise.all([browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'}),browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})]);
  try{
  const phones=await Promise.all(contexts.map(c=>c.newPage()));
- for(let i=0;i<2;i++){const p=phones[i];await p.goto('http://localhost:5173/#/join?code='+code);await p.getByTestId('nickname').fill(i?'Bob':'Alice');await p.getByTestId(i?'color-blue':'color-red').click();await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code)}
+ for(let i=0;i<2;i++){const p=phones[i];await p.goto('http://localhost:5173/#/join?code='+code);await p.getByTestId('nickname').fill(i?'Bob':'Alice');await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code)}
  await expect(page.getByTestId('room-player')).toHaveCount(2);await page.getByTestId('settings-short').click();await page.getByTestId('game-start').click();
  await expect(phones[0].locator('.horizon-card')).toHaveCount(4);await expect(phones[1].locator('.horizon-card')).toHaveCount(4);await expect(page.locator('.horizon-card')).toHaveCount(0);
  await phones[0].screenshot({path:'test-results/horizon-phone.jpg',type:'jpeg',quality:90});

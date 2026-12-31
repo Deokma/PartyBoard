@@ -1,7 +1,8 @@
+import {hex as playerColorHex} from '../../../packages/ui/src/index';
 import { DurableObject } from "cloudflare:workers";
 import { usageDashboard, type UsageEnv } from "./usage";
 import { DEFAULT_GAME_ID, getGame, requireGame } from "../../../packages/core/src/index";
-import { MAX_PLAYERS, parseClientMessage, resolveDungeonHeroes, isDungeonHero, type DungeonHero, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
+import { MAX_PLAYERS, PLAYER_COLORS, isPlayerColor, parseClientMessage, resolveDungeonHeroes, isDungeonHero, type DungeonHero, type Role, type RoomState, type RoomSettings } from "../../../packages/protocol/src/index";
 type RoomStatus = "LOBBY" | "IN_GAME" | "FINISHED" | "CLOSED";
 type Settings = RoomSettings;
 type Session = { id: string; hash: string; role: Role; nickname: string; color: string; ready: boolean; connected: boolean; seen: string[]; revoked?: boolean; disconnectedAt?: number | null; dungeonHero?: DungeonHero };
@@ -21,7 +22,7 @@ const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_JSON = 4096, MAX_SOCKETS = 16, MAX_PENDING_PER_IP = 6, MAX_MESSAGES = 40, WINDOW_MS = 10000;
 const LOBBY_TTL = 2 * 60 * 60 * 1000, GAME_TTL = 24 * 60 * 60 * 1000;
 const AUTH_TIMEOUT = 15000, DISCONNECT_TIMEOUT = 90000, LOBBY_SESSION_TTL = 15 * 60 * 1000;
-const colors = new Set(["red","blue","green","yellow","purple","orange","pink","cyan","teal"]);
+
 const initialSettings: Settings = { short:false, timerSeconds:0, assistance:true, simplified:false };
 class ClientError extends Error { constructor(public status: number, message: string) { super(message); } }
 const json = (body: unknown, status=200) => Response.json(body, { status, headers:{"Cache-Control":"no-store"} });
@@ -253,9 +254,9 @@ export class Room extends DurableObject<Env> {
           // ZWJ joins emoji such as 👩‍💻 and 🏳️‍🌈; keep it in the displayed name.
           const visibleNickname=nickname.replace(/\u200D/g,"");
           if(!visibleNickname.trim()||nickname.length>24||/[\p{C}<>]/u.test(visibleNickname)) return fail(400,"Invalid nickname");
-          const color=typeof input.color==="string" ? input.color.toLowerCase() : "";
-          if(!colors.has(color)&&!/^#[0-9a-f]{6}$/.test(color)) return fail(400,"Invalid color");
-          if(room.players.some(p=>p.color===color)) return fail(409,"Color already in use");
+          const color=input.color===undefined?PLAYER_COLORS.find(c=>!room.players.some(p=>playerColorHex(p.color)===playerColorHex(c))):typeof input.color==="string"?input.color.toLowerCase():undefined;
+          if(!color||(!isPlayerColor(color)&&!/^#[0-9a-f]{6}$/.test(color))) return fail(400,"Invalid color");
+          if(room.players.some(p=>playerColorHex(p.color)===playerColorHex(color))) return fail(409,"Color already in use");
           if(room.players.some(p=>p.nickname.toLowerCase()===nickname.toLowerCase())) return fail(409,"Nickname already in use");
           const {session,token}=await newSession("player",nickname,color);
           room.players.push(session);
@@ -366,6 +367,13 @@ export class Room extends DurableObject<Env> {
           s.timerSeconds=value.timerSeconds;
         }
         room.settings=s;return;
+      }
+      case "TILE_COLOR": {
+        lobby();if(session.role!=="player")return fail(403,"Player permission required");
+        if(room.gameId!=="tile-kingdom")return fail(409,"Color selection is only available in Tile Kingdoms");
+        const color=action.color;if(!isPlayerColor(color))return fail(400,"Invalid color");
+        if(room.players.some(p=>p.id!==session.id&&playerColorHex(p.color)===playerColorHex(color)))return fail(409,"Color already in use");
+        if(session.color!==color){session.color=color;session.ready=false;}return;
       }
       case "DUNGEON_HERO": {
         lobby();if(session.role!=="player")return fail(403,"Player permission required");

@@ -13,7 +13,7 @@ test('eight heroes choose unique portraits in the lobby and retain them in the m
   for(const [i,p] of phones.entries()){
    await p.goto(ORIGIN+'/#/join?code='+code);
    await p.getByTestId('nickname').fill('Hero '+i);
-   await p.getByTestId('color-'+colors[i]).click();
+
    await p.getByTestId('join-submit').click();
    await expect(p.getByTestId('dungeon-hero-picker')).toBeVisible();await expect(p.getByTestId('dungeon-hero-toggle')).toBeInViewport();await expect(p.getByTestId('turn-ready')).toBeInViewport();
   }

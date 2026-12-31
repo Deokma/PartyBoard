@@ -8,7 +8,7 @@ const hand = (page:Page)=>page.locator('.horizon-card').evaluateAll(cards=>
 async function join(phone:Page, code:string, index:number){
   await phone.goto(ORIGIN+'/#/join?code='+code);
   await phone.getByTestId('nickname').fill(index?'Марк':'Алиса');
-  await phone.getByTestId(index?'color-blue':'color-red').click();
+
   await phone.getByTestId('join-submit').click();
   await expect(phone.getByTestId('room-code')).toHaveText(code);
 }
@@ -116,7 +116,7 @@ test('leaving the lobby frees the seat, closing the room returns remaining playe
   }finally{await phone.close()}
 });
 
-test('join form explains collisions in both languages and keeps the entered name',async({browser,page,request})=>{
+test('join form explains name collisions in both languages and keeps the entered name',async({browser,page,request})=>{
   await workerReady(request);
   await page.goto('/#/host?game=seven-horizons');
   await page.getByTestId('host-create-submit').click();
@@ -132,15 +132,11 @@ test('join form explains collisions in both languages and keeps the entered name
     await expect(submit).toBeDisabled();
     await expect(feedback).toContainText('I, O, 0');
     await second.getByTestId('join-code').fill(code);
-    await second.getByTestId('color-red').click();
+    await expect(second.locator('.color-palette')).toHaveCount(0);
     await submit.click();
-    await expect(feedback).toContainText('цвет уже занят');
+    await expect(feedback).toContainText('имя уже занято');
     await expect(submit).toBeInViewport({ratio:0.98});
     await second.locator('.language').click();
-    await expect(feedback).toContainText('color is taken');
-    await second.getByTestId('color-blue').click();
-    await expect(feedback).toHaveCount(0);
-    await submit.click();
     await expect(feedback).toContainText('name is taken');
     await expect(second.getByTestId('nickname')).toHaveValue('Алиса');
     await second.getByTestId('nickname').fill('Вера');

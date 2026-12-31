@@ -3,6 +3,9 @@ export const VERSION = 1 as const;
 export const MAX_PLAYERS = 8;
 export type Language = 'ru' | 'en';
 export type Role = 'host' | 'player';
+export const PLAYER_COLORS=['red','blue','green','yellow','purple','orange','pink','cyan','teal'] as const;
+export type PlayerColor=typeof PLAYER_COLORS[number];
+export function isPlayerColor(value:unknown):value is PlayerColor{return typeof value==='string'&&(PLAYER_COLORS as readonly string[]).includes(value)}
 export const DUNGEON_HEROES=['knight','ranger','mage','alchemist','bard','rogue','paladin','barbarian','cleric','dwarf','druid','pirate'] as const;
 export type DungeonHero=typeof DUNGEON_HEROES[number];
 export function isDungeonHero(value:unknown):value is DungeonHero{return typeof value==='string'&&(DUNGEON_HEROES as readonly string[]).includes(value)}
@@ -31,6 +34,7 @@ export type Action =
  | {type:'KICK';playerId:string}
  | {type:'READY';ready?:boolean}
  | {type:'DUNGEON_HERO';hero:DungeonHero}
+ | {type:'TILE_COLOR';color:PlayerColor}
  | ({type:'SETTINGS';settings?:Partial<RoomSettings>} & Partial<RoomSettings>)
  | {type:'PLACE_TILE';x:number;y:number;rotation:number}
  | {type:'PLACE_MEEPLE';featureId:string;piece?:'normal'|'large'|'builder'|'pig'}
@@ -82,7 +86,8 @@ export function parseClientMessage(input:unknown):ClientMessage {
   else if(a.type==='COURT_MARK'&&(a.role===null||courtRole(a.role)))action={type:a.type,role:a.role};
   else if(a.type==='COURT_INCOME'&&(a.choice==='coins'||a.choice==='blueprints'))action={type:a.type,choice:a.choice};
   else if((a.type==='COURT_BUILD'||a.type==='COURT_DISCARD')&&str(a.cardId,64))action={type:a.type,cardId:a.cardId};
-  else if(a.type==='DUNGEON_HERO'&&isDungeonHero(a.hero))action={type:a.type,hero:a.hero};
+  else if(a.type==='TILE_COLOR'&&isPlayerColor(a.color))action={type:a.type,color:a.color};
+    else if(a.type==='DUNGEON_HERO'&&isDungeonHero(a.hero))action={type:a.type,hero:a.hero};
   else if(a.type==='DUNGEON_GEAR_OFFER'&&str(a.target,96)&&str(a.give,64)&&str(a.want,64)&&a.give!==a.want)action={type:a.type,target:a.target,give:a.give,want:a.want};
   else if(a.type==='DUNGEON_GEAR_REPLY'&&integer(a.offerId,1,Number.MAX_SAFE_INTEGER)&&typeof a.accept==='boolean')action={type:a.type,offerId:a.offerId,accept:a.accept};
   else if(a.type==='DUNGEON_GEAR_CANCEL'&&integer(a.offerId,1,Number.MAX_SAFE_INTEGER))action={type:a.type,offerId:a.offerId};

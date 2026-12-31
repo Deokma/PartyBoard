@@ -7,7 +7,7 @@ test('card RPG joins two phones, hides hands, and runs a real combat',async({bro
  const code=await page.getByTestId('room-code').innerText();const contexts=await Promise.all([browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'}),browser.newContext({...devices['iPhone 13'],defaultBrowserType:'chromium'})]);
  try{
  const phones=await Promise.all(contexts.map(c=>c.newPage()));
- for(let i=0;i<2;i++){const p=phones[i];await p.goto('http://localhost:5173/#/join?code='+code);await p.getByTestId('nickname').fill(i?'Second':'First');await p.getByTestId(i?'color-blue':'color-red').click();await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code);}
+ for(let i=0;i<2;i++){const p=phones[i];await p.goto('http://localhost:5173/#/join?code='+code);await p.getByTestId('nickname').fill(i?'Second':'First');await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code);}
  await phones[0].setViewportSize({width:320,height:640});
  await expect(page.getByTestId('room-player')).toHaveCount(2);
  await page.getByTestId('settings-short').click();

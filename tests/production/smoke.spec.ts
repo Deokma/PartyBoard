@@ -124,7 +124,7 @@ for (const game of games) {
         await phone.goto(invite);
         expect(await phone.getByTestId('join-code').inputValue()===code).toBe(true);
         await phone.getByTestId('nickname').fill(i?'Bob':'Ada');
-        await phone.getByTestId(i?'color-blue':'color-red').click();
+
         await phone.getByTestId('join-submit').click();
         if(i===0){
           const launch=phone.locator('.mobile-ready').getByTestId('practice-'+game);

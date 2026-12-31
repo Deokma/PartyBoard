@@ -52,6 +52,7 @@ const roomErrors:Record<string,readonly [string,string]>={
  'Nickname already in use':['Это имя уже занято. Выберите другое.','This name is taken. Choose another one.'],
  'Color already in use':['Этот цвет уже занят. Выберите другой.','This color is taken. Choose another one.'],
  'Invalid nickname':['Проверьте имя. Используйте до 24 символов.','Check your name. Use up to 24 characters.'],
+ 'Color selection is only available in Tile Kingdoms':['Цвет фигурок можно менять только в Tile Kingdoms.','Meeple colors can only be changed in Tile Kingdoms.'],
  'Invalid color':['Выберите цвет игрока.','Select your player color.'],
  'Rate exceeded':['Слишком много попыток. Попробуйте чуть позже.','Too many attempts. Please wait and try again.'],
  'Request timed out':['Сервер не ответил вовремя. Проверьте связь и попробуйте снова.','The server took too long to respond. Check your connection and try again.'],

@@ -37,3 +37,5 @@ it('validates strictly scoped equipment trade protocol actions',()=>{
  for(const action of [{type:'DUNGEON_GEAR_OFFER',target:'p',give:'a',want:'b'},{type:'DUNGEON_GEAR_REPLY',offerId:1,accept:true},{type:'DUNGEON_GEAR_REPLY',offerId:2,accept:false},{type:'DUNGEON_GEAR_CANCEL',offerId:2}])expect(parseClientMessage(make(action))).toMatchObject({action});
  for(const action of [{type:'DUNGEON_GEAR_OFFER',target:'p',give:'a',want:'a'},{type:'DUNGEON_GEAR_REPLY',offerId:0,accept:true},{type:'DUNGEON_GEAR_REPLY',offerId:1,accept:'yes'},{type:'DUNGEON_GEAR_CANCEL',offerId:'1'}])expect(()=>parseClientMessage(make(action))).toThrow();
 });
+
+it('accepts only named tile lobby colors',()=>{const msg=(color:unknown)=>({v:1,type:'ACTION',id:'color',revision:0,action:{type:'TILE_COLOR',color}});expect(parseClientMessage(msg('teal'))).toMatchObject({action:{color:'teal'}});for(const color of [null,undefined,'unknown','#abcdef','RED'])expect(()=>parseClientMessage(msg(color))).toThrow()});

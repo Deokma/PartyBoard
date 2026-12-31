@@ -59,7 +59,7 @@ class TestSocket {
   asWebSocket() { return this as unknown as WebSocket; }
 }
 
-async function setup(timerSeconds: number,start=true,count=2,gameId="loot-betrayal") {
+async function setup(timerSeconds: number,start=true,count=2,gameId="loot-betrayal",autoColor=false) {
   const storage = new MemoryStorage();
   const sockets: TestSocket[] = [];
   const ctx = {
@@ -104,7 +104,7 @@ async function setup(timerSeconds: number,start=true,count=2,gameId="loot-betray
   }
   const hostSession = await post("create", {code: "ABCD", gameId});
   const sessions:Session[]=[];
-  for(const [i,color] of ["red","blue","green","yellow","purple","orange","pink","cyan"].slice(0,count).entries())sessions.push(await post("join",{nickname:i===0?"Alice":i===1?"Bob":"Player "+i,color}));
+  for(const [i,color] of ["red","blue","green","yellow","purple","orange","pink","cyan"].slice(0,count).entries())sessions.push(await post("join",{nickname:i===0?"Alice":i===1?"Bob":"Player "+i,...(autoColor?{}:{color})}));
   const host = await connect(hostSession);
   const players:TestSocket[]=[];for(const session of sessions)players.push(await connect(session));
   await action(host, {type: "SETTINGS", settings: {timerSeconds}});
@@ -386,4 +386,18 @@ it('authenticates trade proposals and recipient replies through real room actor,
  const result=(await game.snapshot())!.game as DungeonState;
  expect(result.players[0].gear).toContainEqual(b);expect(result.players[1].gear).toContainEqual(a);expect(result.gearOffer).toBeNull();expect(result.active).toBe(0);expect((await game.snapshot())!.deadline).toBe(room.deadline);
  await game.sendAction(recipient,{type:'DUNGEON_GEAR_REPLY',offerId:id,accept:true});expect(recipient.lastMessage?.type).toBe('ERROR');
+});
+
+it('assigns eight free colors automatically, preserves legacy join requests and validates tile-only changes',async()=>{
+ const game=await setup(0,false,8,'tile-kingdom',true);
+ expect((await game.snapshot())!.players.map(p=>p.color)).toEqual(['red','blue','green','yellow','purple','orange','pink','cyan']);
+ await game.action(game.players[0],{type:'READY',ready:true});await game.action(game.players[0],{type:'TILE_COLOR',color:'teal'});
+ expect((await game.snapshot())!.players[0]).toMatchObject({color:'teal',ready:false});expect(game.host.lastMessage?.state?.players[0].color).toBe('teal');
+ for(const [socket,color] of [[game.players[1],'teal'],[game.host,'red'],[game.players[0],'invalid']] as const){await game.sendAction(socket,{type:'TILE_COLOR',color} as Action);expect(socket.lastMessage?.type).toBe('ERROR')}
+ await game.disconnect(game.players[0]);const restored=await game.connect(game.sessions[0]);expect(restored.lastMessage?.state?.players[0].color).toBe('teal');
+ await game.action(game.host,{type:'START_GAME'});await game.sendAction(restored,{type:'TILE_COLOR',color:'red'});expect(restored.lastMessage?.type).toBe('ERROR');
+ const older=await setup(0,false,1,'tile-kingdom');const join=(nickname:string,color?:string)=>older.room.fetch(new Request('https://room.internal/join',{method:'POST',body:JSON.stringify({nickname,color})}));
+ expect((await join('Old client','red')).status).toBe(409);expect((await join('Old hex client','#b83a3d')).status).toBe(409);expect((await join('Old allowed','purple')).status).toBe(201);expect((await join('New automatic')).status).toBe(201);
+ expect((await older.snapshot())!.players.map(p=>p.color)).toEqual(['red','purple','blue']);
+ for(const gameId of ['loot-betrayal','crown-conspiracy','seven-horizons','island-traders']){const other=await setup(0,false,2,gameId,true);expect((await other.snapshot())!.players.map(p=>p.color)).toEqual(['red','blue']);await other.sendAction(other.players[0],{type:'TILE_COLOR',color:'green'});expect(other.players[0].lastMessage?.type).toBe('ERROR')}
 });

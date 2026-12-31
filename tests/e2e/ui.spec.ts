@@ -136,7 +136,7 @@ test('isometric HD TV and two mobile controllers: camera, textures, tiles, meepl
       await phone.getByTestId('join-room').click();
       await phone.getByTestId('join-code').fill(roomCode);
       await phone.getByTestId('nickname').fill(nickname);
-      await phone.getByTestId('color-'+color).click();
+
       await reachable(phone.getByTestId('join-submit'),40);
       await phone.getByTestId('join-submit').click();
       const ready=phone.getByTestId('turn-ready');

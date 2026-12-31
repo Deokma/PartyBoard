@@ -18,7 +18,7 @@ test('eight phones share lobby mode, reconnect and resolve a simultaneous draft'
   for(let i=0;i<8;i++){
    const p=phones[i];await p.goto(ORIGIN+'/#/join?code='+code);
    await p.getByTestId('nickname').fill(['Alice','Bob','Carol','Dan','Eve','Frank','Grace','Hugo'][i]);
-   await p.getByTestId('color-'+colors[i]).click();await p.getByTestId('join-submit').click();
+   await p.getByTestId('join-submit').click();
    await expect(p.getByTestId('room-code')).toHaveText(code);
    await expect(p.getByTestId('lobby-game-goal')).toHaveText('3 эпохи · 9 выборов');
    await p.getByTestId('turn-ready').click();

@@ -15,7 +15,7 @@ test('phone practice stays local and yields to a private simultaneous draft', as
     for(const [i,p] of phones.entries()){
       await p.goto(ORIGIN+'/#/join?code='+code);
       await p.getByTestId('nickname').fill(i?'Лиза':'Саша');
-      await p.getByTestId('color-'+(i?'blue':'red')).click();
+
       await p.getByTestId('join-submit').click();
       await expect(p.getByTestId('room-code')).toHaveText(code);
     }

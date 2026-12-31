@@ -16,13 +16,13 @@ export function Meeple(){return <svg viewBox="0 0 36 36" aria-hidden="true"><pat
 export function PlayerToken({p}:{p:Player}){return <span className="player-token" style={{'--player-color':hex(p.color)} as CSSProperties}>{p.dungeonHero?<DungeonHeroPortrait hero={p.dungeonHero}/>:<Meeple/>}</span>}
 export function JoinPanel({t,initialCode,working,error,onEdit,onJoin,onResume,back}:{
  t:Copy;initialCode:string;working:boolean;error:string;onEdit:()=>void;
- onJoin:(code:string,nickname:string,color:string)=>void;onResume:(session:Session)=>void;back:()=>void;
+ onJoin:(code:string,nickname:string)=>void;onResume:(session:Session)=>void;back:()=>void;
 }){
- const [code,setCode]=useState(initialCode),[nickname,setNickname]=useState(()=>{try{return localStorage.getItem('partyboard.nickname')||''}catch{return ''}}),[color,setColor]=useState(palette[0][0] as string);
+ const [code,setCode]=useState(initialCode),[nickname,setNickname]=useState(()=>{try{return localStorage.getItem('partyboard.nickname')||''}catch{return ''}});
  const resume=isRoomCode(code)?getSession(code,'player'):null;
  const invalid=code.length>=4&&!isRoomCode(code);
  const feedback=invalid?roomMessage('Invalid room code',t):error;
- const submit=(e:FormEvent)=>{e.preventDefault();if(working)return;if(resume){onResume(resume);return}if(!isRoomCode(code)||!nickname.trim())return;try{localStorage.setItem('partyboard.nickname',nickname.trim())}catch{}onJoin(code,nickname.trim(),color)};
+ const submit=(e:FormEvent)=>{e.preventDefault();if(working)return;if(resume){onResume(resume);return}if(!isRoomCode(code)||!nickname.trim())return;try{localStorage.setItem('partyboard.nickname',nickname.trim())}catch{}onJoin(code,nickname.trim())};
  return <main className="center-screen join-screen">
    <form className="parchment join-form" onSubmit={submit} onChange={onEdit} aria-busy={working}>
      <header>
@@ -45,16 +45,6 @@ export function JoinPanel({t,initialCode,working,error,onEdit,onJoin,onResume,ba
        <input data-testid="nickname" autoComplete="nickname" maxLength={24} required value={nickname} readOnly={working}
          onChange={e=>setNickname(e.target.value)} placeholder={t.enterNick}/>
      </label>
-     <fieldset>
-       <legend>{t.color}</legend>
-       <div className="color-palette">
-         {palette.map(([name,value,key])=><button type="button" className={color===name?'selected':''} key={name}
-           data-testid={'color-'+name} title={t[key]} aria-label={t[key]} aria-pressed={color===name}
-           style={{'--player-color':value} as CSSProperties} disabled={working} onClick={()=>{onEdit();setColor(name)}}>
-           <Meeple/>
-         </button>)}
-       </div>
-     </fieldset>
      <button type="submit" className="primary big" data-testid="join-submit" disabled={working||!isRoomCode(code)||!nickname.trim()}>
        {working?t.joining:t.joinSubmit}
      </button>
@@ -103,6 +93,6 @@ export function Lobby({t,state,session,available,send,exit}:{t:Copy;state:RoomSt
  {state.settings.traders&&state.settings.simplified&&<small>{tr('В простом режиме поля и свинка не участвуют.','Farms and pigs are disabled in simplified mode.')}</small>}
  </fieldset></>}
  <details><summary>{t.showRules}</summary><p>{guide.goal[lang]} {meta.first[lang]}</p></details><div className="lobby-start"><p role="status" data-testid="lobby-start-status" className={canStart&&ready===connected?'all-ready':''}>{status}</p><button className="primary big" data-testid="game-start" disabled={!canStart} onClick={()=>send({type:'START_GAME'})}>{t.start}</button></div></section>
- </div>:<><section className="parchment mobile-ready"><div className="eyebrow">{t.roomCode} <strong data-testid="room-code">{state.code}</strong></div>{state.gameId==='loot-betrayal'&&me?<HeroPicker players={state.players} me={me} ru={ru} available={available} select={hero=>send({type:'DUNGEON_HERO',hero})}/>:me&&<PlayerToken p={me}/>}<h2>{me?.nickname||t.you}</h2><p>{t.waitingHost}</p>{state.gameId!=='loot-betrayal'&&facts}<button className={me?.ready?'secondary big':'primary big'} data-testid="turn-ready" aria-pressed={!!me?.ready} disabled={!available} onClick={()=>send({type:'READY',ready:!me?.ready})}>{me?.ready?'✓ '+t.ready:t.readyToggle}</button>{state.gameId==='loot-betrayal'&&facts}<Practice id={game.id} ru={lang===0}/><small className="lobby-first">{meta.first[lang]}</small></section><section className="parchment lobby-mobile-roster"><h2>{t.players}</h2>{meter}{roster(false)}</section></>}
+ </div>:<><section className="parchment mobile-ready"><div className="eyebrow">{t.roomCode} <strong data-testid="room-code">{state.code}</strong></div>{state.gameId==='loot-betrayal'&&me?<HeroPicker players={state.players} me={me} ru={ru} available={available} select={hero=>send({type:'DUNGEON_HERO',hero})}/>:me&&<PlayerToken p={me}/>}<h2>{me?.nickname||t.you}</h2>{state.gameId==='tile-kingdom'&&me&&<fieldset className="tile-color-picker" data-testid="tile-color-picker"><legend>{tr('Цвет фигурок','Meeple color')}</legend><p>{tr('Цвет уже назначен. Можно выбрать любой свободный.','Your color is assigned. Choose any available color.')}</p><div className="color-palette">{palette.map(([name,value,key])=>{const occupied=state.players.some(p=>p.id!==me.id&&hex(p.color)===value);return <button type="button" className={hex(me.color)===value?'selected':''} key={name} data-testid={'color-'+name} title={t[key]+(occupied?tr(' · занят',' · taken'):'')} aria-label={t[key]} aria-pressed={hex(me.color)===value} disabled={!available||occupied} style={{'--player-color':value} as CSSProperties} onClick={()=>send({type:'TILE_COLOR',color:name})}><Meeple/></button>})}</div></fieldset>}<p>{t.waitingHost}</p>{state.gameId!=='loot-betrayal'&&facts}<button className={me?.ready?'secondary big':'primary big'} data-testid="turn-ready" aria-pressed={!!me?.ready} disabled={!available} onClick={()=>send({type:'READY',ready:!me?.ready})}>{me?.ready?'✓ '+t.ready:t.readyToggle}</button>{state.gameId==='loot-betrayal'&&facts}<Practice id={game.id} ru={lang===0}/><small className="lobby-first">{meta.first[lang]}</small></section><section className="parchment lobby-mobile-roster"><h2>{t.players}</h2>{meter}{roster(false)}</section></>}
  </main>
 }

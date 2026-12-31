@@ -151,7 +151,7 @@ function App(){
  const [working,setWorking]=useState(false);
  const enter=(s:Session)=>{saveSession(s);setNewSession(s);setFatal('');nav('/'+(s.role==='host'?'room':'play')+'/'+s.code)};
  const make=async()=>{if(working)return;setWorking(true);setFatal('');try{enter(await createRoom(lang,gameId))}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
- const doJoin=async(code:string,nickname:string,color:string)=>{if(working)return;setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname,color));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
+ const doJoin=async(code:string,nickname:string)=>{if(working)return;setWorking(true);setFatal('');try{const existing=getSession(code,'player');if(existing){enter(existing);return}enter(await joinRoom(code,nickname));}catch(e){setFatal((e as Error).message)}finally{setWorking(false)}};
  const go=(dest:string)=>{setFatal('');nav(dest)};
  const backToMenu=()=>{setNewSession(null);go('/')};
  const leaveForHome=useRef(false);

@@ -6,7 +6,7 @@ test('three phones negotiate a public same-slot exchange, reconnect, accept, dec
  const contexts=await Promise.all(names.map(()=>browser.newContext({...devices['iPhone 13'],viewport:{width:320,height:640},deviceScaleFactor:1})));
  try{
   const phones=await Promise.all(contexts.map(c=>c.newPage()));
-  for(const [i,p] of phones.entries()){await p.goto(ORIGIN+'/#/join?code='+code);await p.getByTestId('nickname').fill(names[i]);await p.getByTestId('color-'+colors[i]).click();await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code)}
+  for(const [i,p] of phones.entries()){await p.goto(ORIGIN+'/#/join?code='+code);await p.getByTestId('nickname').fill(names[i]);await p.getByTestId('join-submit').click();await expect(p.getByTestId('room-code')).toHaveText(code)}
   await expect(page.getByTestId('room-player')).toHaveCount(3);await page.getByTestId('game-start').click();
   async function current(){return phones[names.indexOf(await page.getByTestId('current-player').innerText())]}
   async function playGear(p:Page){while(await p.locator('.loot-card.gear[data-playable=true]').count()){const c=p.locator('.loot-card.gear[data-playable=true]').first(),id=await c.getAttribute('data-testid');await c.click();await p.getByTestId('dungeon-play-card').click();await expect(p.getByTestId(id!)).toHaveCount(0)}}

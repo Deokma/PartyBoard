@@ -56,5 +56,5 @@ async function request(path:string,body:unknown):Promise<Session>{
  }finally{clearTimeout(timeout)}
 }
 export function createRoom(language:Language,gameId="tile-kingdom"){return request('/api/rooms',{language,gameId});}
-export function joinRoom(code:string,nickname:string,color:string){return request('/api/rooms/'+encodeURIComponent(code)+'/join',{nickname,color});}
+export function joinRoom(code:string,nickname:string,color?:string){return request('/api/rooms/'+encodeURIComponent(code)+'/join',{nickname,color});}
 export function websocketUrl(code:string){const url=new URL(apiBase()+'/api/rooms/'+encodeURIComponent(code)+'/ws');url.protocol=url.protocol==='https:'?'wss:':'ws:';return url.toString();}

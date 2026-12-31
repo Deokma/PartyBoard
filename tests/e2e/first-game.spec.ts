@@ -14,7 +14,7 @@ test('selling is distinct from passing, and a private build appears only after b
     for(const [i,p] of pages.entries()){
       await p.goto('http://localhost:5173/#/join?code='+code);
       await p.getByTestId('nickname').fill(i?'Лиза':'Саша');
-      await p.getByTestId('color-'+(i?'blue':'red')).click();
+
       await p.getByTestId('join-submit').click();
       await expect(p.getByTestId('room-code')).toHaveText(code);
     }
