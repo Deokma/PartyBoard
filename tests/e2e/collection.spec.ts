@@ -87,12 +87,12 @@ test('losing the graphics context restores the illustrated home screen',async({p
 });
 
 test('role portraits, developments, loot and monster cards retain local drawings if WebP fails', async ({page}) => {
-  await page.route('**/*-paintings/*.webp*', route =>
-    route.request().resourceType()==='image' ? route.abort('failed') : route.continue()
-  );
+  const blockPaintings=(route:import('@playwright/test').Route)=>route.request().resourceType()==='image'?route.abort('failed'):route.continue();
+  await page.route('**/*-paintings/*.webp*',blockPaintings);
+  await page.route('**/loot-card-art/*.webp*',blockPaintings);
   for (const [fixture,entryPoint,expected] of [
     ['/src/new-art-gallery.fixture.tsx','showNewArtGallery',19],
-    ['/src/dungeon-gallery.fixture.tsx','showDungeonGallery',16],
+    ['/src/dungeon-gallery.fixture.tsx','showDungeonGallery',168],
   ] as const) {
     await page.goto('/#/host');
     await page.evaluate(async ([path,fn]) => (await import(path))[fn](), [fixture,entryPoint]);
